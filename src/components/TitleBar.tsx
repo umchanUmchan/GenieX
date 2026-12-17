@@ -1,0 +1,89 @@
+import { useStudioStore } from "../stores/useStudioStore";
+import type { TargetMode } from "../types/studio";
+
+const TARGET_OPTIONS: { id: TargetMode; label: string }[] = [
+  { id: "wos", label: "WoS NPU" },
+  { id: "remote", label: "Remote PIN" },
+  { id: "x64", label: "x64 Compat" },
+];
+
+export function TitleBar() {
+  const {
+    target,
+    setTarget,
+    activeModelId,
+    activeModelLane,
+    setActiveTab,
+    hardware,
+    backendMode,
+    setBackendMode,
+    isStreaming,
+  } = useStudioStore();
+
+  return (
+    <header className="h-10 shrink-0 bg-[#090A0D] border-b border-[#232734] px-3 flex items-center justify-between gap-3 select-none">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <span className="font-semibold text-[12.5px] tracking-tight text-[#E5E7EB]">
+          GenieX Studio
+        </span>
+        <span className="font-mono-tabular text-[11px] px-1.5 py-0.5 rounded bg-[#181B23] border border-[#232734] text-[#38BDF8]">
+          WORKBENCH M1
+        </span>
+        {hardware && (
+          <span className="hidden lg:inline font-mono-tabular text-[11px] text-[#8B92A5] truncate">
+            {hardware.arch.toUpperCase()}
+          </span>
+        )}
+      </div>
+
+      <div className="flex-1 max-w-[500px] h-7 bg-[#12141A] border border-[#232734] rounded-[5px] px-2.5 flex items-center justify-between gap-2 min-w-0">
+        <span className="font-mono-tabular text-[12px] text-[#E5E7EB] truncate">
+          {activeModelId} <span className="text-[#8B92A5]">({activeModelLane})</span>
+        </span>
+        <button
+          onClick={() => setActiveTab("models")}
+          className="shrink-0 bg-[#181B23] hover:bg-[#232734] text-[#8B92A5] hover:text-[#E5E7EB] px-2 py-0.5 rounded-[3px] text-[11px] cursor-pointer transition-colors"
+        >
+          Swap Model
+        </button>
+      </div>
+
+      <div className="flex items-center gap-1.5">
+      <button
+        onClick={() => setBackendMode(backendMode === "live" ? "mock" : "live")}
+        disabled={isStreaming}
+        title={
+          backendMode === "live"
+            ? "Live runtimes. Click to switch to the M0 mock simulator."
+            : "Mock simulator (no real inference). Click to go live."
+        }
+        className={`px-2 py-1 rounded-[4px] text-[11px] font-mono-tabular border cursor-pointer disabled:opacity-45 ${
+          backendMode === "live"
+            ? "border-[#34D399]/50 bg-[#34D399]/10 text-[#34D399]"
+            : "border-[#FBBF24]/50 bg-[#FBBF24]/10 text-[#FBBF24]"
+        }`}
+      >
+        {backendMode === "live" ? "LIVE" : "MOCK"}
+      </button>
+      <div className="flex items-center gap-1" role="group" aria-label="Target Mode">
+        {TARGET_OPTIONS.map((opt) => {
+          const active = target === opt.id;
+          return (
+            <button
+              key={opt.id}
+              onClick={() => setTarget(opt.id)}
+              className={`px-2.5 py-1 rounded-[4px] text-[11.5px] font-medium border cursor-pointer transition-colors ${
+                active
+                  ? "border-[#38BDF8] bg-[#38BDF8]/10 text-[#E5E7EB]"
+                  : "border-[#232734] bg-[#12141A] text-[#8B92A5] hover:text-[#E5E7EB]"
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+      </div>
+    </header>
+  );
+}
