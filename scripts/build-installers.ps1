@@ -1,0 +1,61 @@
+<#
+.SYNOPSIS
+  Builds the GenieX Studio NSIS installers (x64 and/or ARM64) with the release checks.
+
+.DESCRIPTION
+  Per-user install (no admin rights). Run from the repository root on a Windows PC with
+  Rust (MSVC), Node + pnpm and, for ARM64, the MSVC ARM64 build tools and
+  `rustup target add aarch64-pc-windows-msvc`. Tauri downloads the NSIS tool on first use.
+
+  Checks that must pass before anything is built:
+    - TypeScript, unit tests (pnpm test)
+    - license policy over the dependency tree (scripts/gen-sbom.mjs --check)
+    - no QAIRT/QNN/Genie/Hexagon file or GenieX CLI in the app (scripts/check-no-qairt.mjs)
+  After each build the generated installer script is checked again for forbidden files.
+
+.EXAMPLE
+  powershell -File scripts\build-installers.ps1 -Arch x64
+#>
+param(
+  [ValidateSet('x64', 'arm64', 'both')] [string] $Arch = 'both',
+  [switch] $SkipChecks
+)
+$ErrorActionPreference = 'Stop'
+Set-Location (Split-Path -Parent $PSScriptRoot)
+
+function Step([string] $Title, [scriptblock] $Body) {
+  Write-Host "`n== $Title" -ForegroundColor Cyan
+  & $Body
+  if ($LASTEXITCODE -ne 0) { throw "$Title failed (exit $LASTEXITCODE)" }
+}
+
+if (-not $SkipChecks) {
+  Step 'TypeScript'          { pnpm exec tsc --noEmit }
+  Step 'Unit tests'          { pnpm test }
+  Step 'License policy'      { node scripts/gen-sbom.mjs --check }
+  Step 'QAIRT guard (source)' { node scripts/check-no-qairt.mjs }
+}
+
+# Notices and SBOM are generated for the installer; they are not committed.
+Step 'SBOM and notices'      { node scripts/gen-sbom.mjs }
+# A config file, not an inline JSON string: Windows PowerShell 5.1 strips quotes from native arguments.
+$resourcesFile = Join-Path $env:TEMP 'geniex-studio-bundle-extra.json'
+[System.IO.File]::WriteAllText($resourcesFile, '{"bundle":{"resources":{"../THIRD_PARTY_NOTICES.md":"THIRD_PARTY_NOTICES.md"}}}')
+
+$targets = @()
+if ($Arch -in 'x64', 'both')   { $targets += 'x86_64-pc-windows-msvc' }
+if ($Arch -in 'arm64', 'both') { $targets += 'aarch64-pc-windows-msvc' }
+
+foreach ($triple in $targets) {
+  Step "rustup target $triple" { rustup target add $triple }
+  Step "Build $triple (NSIS)"  { pnpm tauri build --target $triple --bundles nsis --config $resourcesFile }
+
+  $nsi = Get-ChildItem "src-tauri\target\$triple\release" -Recurse -Filter installer.nsi -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($nsi) {
+    Step "QAIRT guard (installer $triple)" { node scripts/check-no-qairt.mjs --nsi $nsi.FullName }
+  } else {
+    Write-Warning "installer.nsi not found for $triple; the installer contents were not checked."
+  }
+  Get-ChildItem "src-tauri\target\$triple\release\bundle\nsis" -Filter *.exe -ErrorAction SilentlyContinue |
+    ForEach-Object { Write-Host ("built {0}  ({1:N1} MB)" -f $_.FullName, ($_.Length / 1MB)) -ForegroundColor Green }
+}
