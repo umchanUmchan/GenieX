@@ -448,7 +448,7 @@ pub struct LoadInfo {
 /// llama-server on the GGUF; GenieX Local issues the `messages: []` warm-up call.
 #[tauri::command]
 pub async fn load_model(state: State<'_, AppState>, target: String, request: ChatRequest) -> Result<LoadInfo, String> {
-    if state.cancel.lock().unwrap().is_some() {
+    if !state.cancel.lock().unwrap().is_empty() {
         return Err("A response is being generated. Stop it before loading another model.".into());
     }
     let backend: Arc<dyn InferenceBackend> = match target.as_str() {

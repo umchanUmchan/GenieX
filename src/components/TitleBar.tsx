@@ -1,4 +1,6 @@
+import { engineState, formatMb } from "../lib/telemetry";
 import { useStudioStore } from "../stores/useStudioStore";
+import { useTelemetryStore } from "../stores/useTelemetryStore";
 import type { TargetMode } from "../types/studio";
 
 const TARGET_OPTIONS: { id: TargetMode; label: string }[] = [
@@ -19,6 +21,10 @@ export function TitleBar() {
     setBackendMode,
     isStreaming,
   } = useStudioStore();
+  const latest = useTelemetryStore((t) => t.latest);
+  const eng = engineState(latest);
+  const engColor =
+    eng === "busy" ? "text-[#34D399]" : eng === "loading" ? "text-[#FBBF24]" : eng === "idle" ? "text-[#38BDF8]" : "text-[#8B92A5]";
 
   return (
     <header className="h-10 shrink-0 bg-[#090A0D] border-b border-[#232734] px-3 flex items-center justify-between gap-3 select-none">
@@ -27,7 +33,7 @@ export function TitleBar() {
           GenieX Studio
         </span>
         <span className="font-mono-tabular text-[11px] px-1.5 py-0.5 rounded bg-[#181B23] border border-[#232734] text-[#38BDF8]">
-          WORKBENCH M1
+          WORKBENCH M4
         </span>
         {hardware && (
           <span className="hidden lg:inline font-mono-tabular text-[11px] text-[#8B92A5] truncate">
@@ -49,6 +55,13 @@ export function TitleBar() {
       </div>
 
       <div className="flex items-center gap-1.5">
+      <span
+        title="Engine process for this target (from telemetry)"
+        className={`hidden lg:inline font-mono-tabular text-[11px] px-1.5 py-0.5 rounded border border-[#232734] bg-[#12141A] ${engColor}`}
+      >
+        ENGINE {eng.toUpperCase()}
+        {latest?.engine ? ` · ${formatMb(latest.engine.rssMb)}` : ""}
+      </span>
       <button
         onClick={() => setBackendMode(backendMode === "live" ? "mock" : "live")}
         disabled={isStreaming}

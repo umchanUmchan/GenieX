@@ -68,7 +68,29 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at       INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER) * 1000)
 );
 CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, seq);
+CREATE TABLE IF NOT EXISTS runs (
+    id         TEXT PRIMARY KEY,
+    kind       TEXT NOT NULL,
+    title      TEXT NOT NULL,
+    config     TEXT NOT NULL DEFAULT '{}',
+    result     TEXT NOT NULL DEFAULT '{}',
+    created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER) * 1000)
+);
+CREATE INDEX IF NOT EXISTS idx_runs_kind ON runs(kind, created_at DESC);
 ";
+
+/// An A/B arena or benchmark run: the settings that produced it and what it measured.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RunRow {
+    pub id: String,
+    pub kind: String,
+    pub title: String,
+    pub config: serde_json::Value,
+    pub result: serde_json::Value,
+    #[serde(default)]
+    pub created_at: i64,
+}
 
 impl Storage {
     pub fn open(path: &Path) -> Result<Self, String> {
@@ -208,6 +230,49 @@ impl Storage {
         })
     }
 
+    pub fn save_run(&self, r: &RunRow) -> Result<(), String> {
+        if !["arena", "bench"].contains(&r.kind.as_str()) {
+            return Err(format!("unknown run kind \"{}\"", r.kind));
+        }
+        let (config, result) = (r.config.to_string(), r.result.to_string());
+        self.with(|c| {
+            c.execute(
+                "INSERT INTO runs (id, kind, title, config, result) VALUES (?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT(id) DO UPDATE SET title = ?3, config = ?4, result = ?5",
+                params![r.id, r.kind, r.title, config, result],
+            )?;
+            Ok(())
+        })
+    }
+
+    pub fn list_runs(&self, kind: &str, limit: u32) -> Result<Vec<RunRow>, String> {
+        self.with(|c| {
+            let mut stmt = c.prepare(
+                "SELECT id, kind, title, config, result, created_at FROM runs
+                 WHERE kind = ?1 ORDER BY created_at DESC, rowid DESC LIMIT ?2",
+            )?;
+            let rows = stmt.query_map(params![kind, limit], |r| {
+                let parse = |s: String| serde_json::from_str(&s).unwrap_or(serde_json::Value::Null);
+                Ok(RunRow {
+                    id: r.get(0)?,
+                    kind: r.get(1)?,
+                    title: r.get(2)?,
+                    config: parse(r.get(3)?),
+                    result: parse(r.get(4)?),
+                    created_at: r.get(5)?,
+                })
+            })?;
+            rows.collect()
+        })
+    }
+
+    pub fn delete_run(&self, id: &str) -> Result<(), String> {
+        self.with(|c| {
+            c.execute("DELETE FROM runs WHERE id = ?1", params![id])?;
+            Ok(())
+        })
+    }
+
     #[cfg(test)]
     pub fn session_exists(&self, id: &str) -> Result<bool, String> {
         use rusqlite::OptionalExtension;
@@ -267,6 +332,34 @@ mod tests {
         assert_eq!(sessions[0].title, "첫 세션");
         assert_eq!(sessions[0].message_count, 2);
         assert_eq!(sessions[0].last_ttft_ms, Some(118));
+    }
+
+    #[test]
+    fn runs_roundtrip_filter_by_kind_and_upsert() {
+        let st = Storage::open_in_memory().unwrap();
+        let run = |id: &str, kind: &str, title: &str, v: i64| RunRow {
+            id: id.into(),
+            kind: kind.into(),
+            title: title.into(),
+            config: serde_json::json!({ "runs": 3 }),
+            result: serde_json::json!({ "winner": "a", "ratio": v }),
+            created_at: 0,
+        };
+        st.save_run(&run("r1", "arena", "first", 2)).unwrap();
+        st.save_run(&run("r2", "bench", "other kind", 9)).unwrap();
+        st.save_run(&run("r3", "arena", "second", 3)).unwrap();
+        st.save_run(&run("r1", "arena", "first (edited)", 5)).unwrap();
+
+        let arena = st.list_runs("arena", 10).unwrap();
+        assert_eq!(arena.len(), 2);
+        let first = arena.iter().find(|r| r.id == "r1").unwrap();
+        assert_eq!((first.title.as_str(), first.result["ratio"].as_i64()), ("first (edited)", Some(5)));
+        assert_eq!(first.config["runs"], 3);
+        assert_eq!(st.list_runs("arena", 1).unwrap().len(), 1);
+        assert_eq!(st.list_runs("bench", 10).unwrap().len(), 1);
+        assert!(st.save_run(&run("x", "weird", "t", 1)).unwrap_err().contains("unknown run kind"));
+        st.delete_run("r1").unwrap();
+        assert_eq!(st.list_runs("arena", 10).unwrap().len(), 1);
     }
 
     #[test]
