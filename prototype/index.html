@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GenieX Studio — Qualcomm-Native UI Prototype</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --sidebar: #0e1420;
+      --card: rgba(20, 27, 41, 0.85);
+      --content: rgba(13, 18, 29, 0.9);
+      --border: rgba(148, 163, 184, 0.18);
+      --fg: #eef2f7;
+      --muted: #94a3b8;
+      --qcom: #e31837;
+      --npu: #00e5ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, rgba(227, 24, 55, 0.12), transparent 38%),
+                  radial-gradient(circle at bottom left, rgba(0, 229, 255, 0.08), transparent 42%),
+                  var(--bg);
+      color: var(--fg);
+      font-family: "Segoe UI", "Pretendard", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .mono { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .header {
+      position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 15, 23, 0.88);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+    }
+    .header-inner {
+      max-width: 1440px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 9px; background: var(--qcom);
+      display: grid; place-items: center; font-weight: 700; color: #fff;
+      box-shadow: 0 0 18px rgba(227, 24, 55, 0.4);
+    }
+    .pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(0, 229, 255, 0.12); border: 1px solid rgba(0, 229, 255, 0.35); color: var(--npu);
+    }
+    .pill-qcom {
+      padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      background: rgba(227, 24, 55, 0.14); border: 1px solid rgba(227, 24, 55, 0.4); color: #ff6b81;
+    }
+    .seg {
+      display: inline-flex; padding: 3px; border-radius: 9px;
+      background: var(--content); border: 1px solid var(--border); gap: 4px;
+    }
+    .seg button, .btn {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .seg button.active, .btn-qcom { background: var(--qcom); color: #fff; }
+    .btn-ghost { border-color: var(--border); color: var(--fg); background: var(--card); }
+    .btn-ghost:hover { border-color: rgba(255,255,255,0.35); }
+    .shell {
+      flex: 1; max-width: 1440px; width: 100%; margin: 0 auto;
+      display: grid; grid-template-columns: 230px 1fr;
+    }
+    .sidebar {
+      border-right: 1px solid var(--border); background: var(--sidebar);
+      padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+    }
+    .nav-btn {
+      width: 100%; text-align: left; padding: 9px 12px; border-radius: 9px;
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      font-size: 13px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between;
+    }
+    .nav-btn.active { background: var(--card); color: var(--fg); border-color: var(--border); }
+    .main { padding: 16px; min-width: 0; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 14px;
+      backdrop-filter: blur(10px);
+    }
+    .subcard {
+      background: var(--content); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    }
+    .grid-chat { display: grid; grid-template-columns: 260px 1fr 270px; gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .hidden { display: none !important; }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 12px;
+      border: 1px solid var(--border); color: var(--muted);
+    }
+    .msg-user {
+      background: var(--qcom); color: #fff; border-radius: 12px; padding: 10px 14px; max-width: 82%; margin-left: auto;
+    }
+    .msg-ai {
+      background: var(--content); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; max-width: 92%;
+    }
+    textarea, input, select {
+      background: var(--card); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-size: 12px; font-family: inherit;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); }
+    .bar-bg { width: 100%; height: 10px; border-radius: 6px; background: var(--bg); overflow: hidden; margin: 4px 0 10px; }
+    @media (max-width: 1100px) {
+      .grid-chat { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 760px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="row">
+        <div class="logo">GX</div>
+        <div>
+          <div class="row" style="gap:8px">
+            <strong>GenieX Studio</strong>
+            <span class="pill-qcom">UI Prototype</span>
+          </div>
+          <div id="hud-hw" style="font-size:12px; color:var(--muted)">Snapdragon X Elite · Hexagon NPU (ARM64 Native)</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="seg">
+          <button data-t="wos" class="t-btn active">⚡ WoS Local</button>
+          <button data-t="remote" class="t-btn">🌐 Remote GenieX</button>
+          <button data-t="x64" class="t-btn">💻 x64 Compat</button>
+        </div>
+        <span id="hud-pill" class="pill">⚡ GenieX · Hexagon NPU (QAIRT)</span>
+        <div class="subcard mono" style="padding:5px 10px; font-size:12px">
+          RAM <strong id="hud-ram">11.4/32GB</strong> · <strong id="hud-accel" style="color:var(--npu)">NPU 78%</strong>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div style="display:flex; flex-direction:column; gap:4px">
+        <button data-tab="chat" class="nav-btn active"><span>1. Chat &amp; Multimodal</span><span>VLM</span></button>
+        <button data-tab="arena" class="nav-btn"><span>2. A/B Arena</span><span style="color:#ff6b81">Demo</span></button>
+        <button data-tab="models" class="nav-btn"><span>3. AI Hub Store</span><span>6</span></button>
+        <button data-tab="cloud" class="nav-btn"><span>4. Cloud BYOM</span><span>Jobs</span></button>
+        <button data-tab="console" class="nav-btn"><span>5. Telemetry</span><span>Logs</span></button>
+      </div>
+      <div class="subcard" style="display:flex; flex-direction:column; gap:8px">
+        <div style="display:flex; justify-content:space-between; font-size:12px">
+          <span style="color:var(--muted)">Loaded</span>
+          <span id="sb-lane" class="pill" style="padding:1px 6px">QAIRT</span>
+        </div>
+        <div id="sb-model" class="mono" style="font-size:12px; word-break:break-all">ai-hub-models/Qwen2.5-VL-7B-Instruct</div>
+        <button class="btn btn-ghost" onclick="switchTab('models')">Switch Model</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- Chat -->
+      <section id="tab-chat" class="tab-panel grid-chat">
+        <div style="display:flex; flex-direction:column; gap:12px">
+          <div class="card">
+            <div style="font-size:12px; color:var(--muted); font-weight:700; margin-bottom:8px">DEMO PRESETS</div>
+            <div style="display:flex; flex-direction:column; gap:8px">
+              <button class="subcard" style="text-align:left; color:var(--fg); cursor:pointer" onclick="runPreset('vlm')">
+                <strong>🖼️ VLM Board Inspection</strong><div style="font-size:12px; color:var(--muted)">Base64 image_url + QAIRT</div>
+              </button>
+              <button class="subcard" style="text-align:left; color:var(--fg); cursor:pointer" onclick="runPreset('voice')">
+                <strong>🎙️ Voice (Whisper → LLM)</strong><div style="font-size:12px; color:var(--muted)">Hybrid Audio Router</div>
+              </button>
+              <button class="subcard" style="text-align:left; color:var(--fg); cursor:pointer" onclick="runPreset('reason')">
+                <strong>🧠 Reasoning Trace</strong><div style="font-size:12px; color:var(--muted)">&lt;think&gt; 아코디언</div>
+              </button>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-size:12px; color:var(--muted); font-weight:700; margin-bottom:8px">HISTORY (SQLite)</div>
+            <div class="subcard" style="font-size:12px; margin-bottom:6px">OEM NPU Demo Rehearsal</div>
+            <div style="font-size:12px; color:var(--muted); padding:4px 8px">Qwen3-4B Latency Check</div>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex; flex-direction:column; padding:0; overflow:hidden; min-height:540px">
+          <div style="padding:10px 14px; border-bottom:1px solid var(--border); background:var(--content); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:12px">
+            <span><strong>Multimodal Session</strong> · <span class="mono" style="color:var(--muted)">Rust IPC Channel SSE</span></span>
+            <span id="audio-badge" class="pill">Audio: Whisper STT (QNN EP) → QAIRT</span>
+          </div>
+          <div id="chat-box" style="flex:1; padding:14px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; max-height:430px">
+            <div class="msg-user" style="font-size:13px">
+              <div class="mono" style="font-size:12px; background:rgba(0,0,0,0.25); padding:5px 8px; border-radius:6px; margin-bottom:6px">🖼️ snapdragon_eval_board.png (Base64 Data URL)</div>
+              보드 포트 배치와 NPU 데모 체크리스트 3줄로 정리해줘.
+            </div>
+            <div class="msg-ai">
+              <details class="subcard" style="margin-bottom:8px; font-size:12px">
+                <summary style="cursor:pointer; color:var(--muted)">Reasoning Trace (&lt;think&gt;) · 0.31s</summary>
+                <div class="mono" style="margin-top:6px; color:var(--muted)">1) Detected USB-C PD, DP, JTAG header.<br>2) Formatting offline NPU demo checklist.</div>
+              </details>
+              <div style="line-height:1.55">
+                전면 <strong>USB-C PD</strong>, 측면 <strong>DisplayPort</strong> 및 디버그 헤더가 확인됩니다.
+                <ul style="margin:6px 0; padding-left:18px; font-size:12px">
+                  <li><strong>QAIRT Context Cache</strong>: 오프라인 <code>genie_bundle</code> 사전 로드</li>
+                  <li><strong>Power Mode</strong>: 연속 데모 시 <code>Balanced</code> 유지</li>
+                  <li><strong>가속 배지</strong>: 응답 하단 <code>Hexagon NPU</code> 확인</li>
+                </ul>
+              </div>
+              <div class="mono" style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border); font-size:12px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap">
+                <span class="pill" style="padding:1px 6px">⚡ GenieX · Hexagon NPU</span>
+                <span>TTFT <strong style="color:var(--fg)">124ms</strong></span>
+                <span>Decode <strong style="color:var(--fg)">46.2 tok/s</strong></span>
+              </div>
+            </div>
+          </div>
+          <div style="padding:12px; border-top:1px solid var(--border); background:var(--content); display:flex; flex-direction:column; gap:8px">
+            <div id="att-bar" class="hidden" style="font-size:12px"></div>
+            <div style="display:flex; gap:8px; align-items:flex-end">
+              <button class="btn btn-ghost" onclick="attachImg()">🖼️ Img</button>
+              <button class="btn btn-ghost" onclick="sendVoice()">🎙️ Mic</button>
+              <textarea id="chat-in" rows="2" style="flex:1; resize:none" placeholder="프롬프트를 입력하세요..."></textarea>
+              <button class="btn btn-qcom" onclick="sendMsg()">Send</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:12px">
+          <div class="card" style="display:flex; flex-direction:column; gap:10px; font-size:12px">
+            <div style="color:var(--muted); font-weight:700">PARAMETERS</div>
+            <div><div style="display:flex; justify-content:space-between"><span>Temperature</span><span id="tv" class="mono">0.6</span></div><input type="range" min="0" max="1" step="0.1" value="0.6" style="width:100%" oninput="document.getElementById('tv').textContent=this.value"></div>
+            <div><div style="display:flex; justify-content:space-between"><span>Context (nctx)</span><span id="cv" class="mono">4096</span></div><input type="range" min="1024" max="8192" step="1024" value="4096" style="width:100%" oninput="document.getElementById('cv').textContent=this.value"></div>
+            <label style="display:flex; justify-content:space-between"><span>Power Mode</span><select><option>Burst</option><option selected>Balanced</option><option>Efficiency</option></select></label>
+          </div>
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px">
+              <span style="color:var(--muted); font-weight:700">DECODE (tok/s)</span>
+              <strong id="tps-val" class="mono" style="color:var(--npu)">46.2</strong>
+            </div>
+            <svg viewBox="0 0 220 70" style="width:100%; height:70px"><polyline fill="none" stroke="#00e5ff" stroke-width="2.5" points="0,52 25,46 50,28 75,24 100,20 125,22 150,17 175,19 200,15 220,14"/></svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Arena -->
+      <section id="tab-arena" class="tab-panel hidden" style="display:flex; flex-direction:column; gap:14px">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px">
+            <div><strong>A/B Benchmark Arena</strong><div style="font-size:12px; color:var(--muted)">동일 기기 비교는 리소스 경합 방지를 위해 순차 실행합니다.</div></div>
+            <div class="row">
+              <select id="sc-sel" onchange="updateSc()"><option value="same">동일 기기 비교 (Sequential)</option><option value="cross">크로스 기기 비교 (Parallel)</option></select>
+              <button class="btn btn-qcom" onclick="alert('A/B Benchmark Completed and saved to SQLite!')">▶ Run Benchmark</button>
+            </div>
+          </div>
+          <div id="sc-mode" class="subcard" style="font-size:12px; margin-bottom:12px; display:flex; justify-content:space-between; flex-wrap:wrap">
+            <span>실행: <strong>Sequential (모델 언로드 → 3초 쿨다운 → 순차 측정)</strong></span>
+            <span class="pill">Winner: Hexagon NPU (2.68x Faster)</span>
+          </div>
+          <div class="grid-2">
+            <div class="subcard">
+              <div style="font-size:12px; font-weight:700; color:var(--npu); margin-bottom:8px" id="ar-a">Engine A: GenieX · Hexagon NPU (QAIRT)</div>
+              <div class="card" style="font-size:12px; margin-bottom:8px">Hexagon NPU + QAIRT 사전 컴파일 컨텍스트로 최소 지연을 달성합니다.</div>
+              <div class="grid-3 mono" style="font-size:12px">
+                <div class="card">TTFT<br><strong style="color:var(--npu)">118ms</strong></div>
+                <div class="card">Prefill<br><strong>312 t/s</strong></div>
+                <div class="card">Decode<br><strong>47.4 t/s</strong></div>
+              </div>
+            </div>
+            <div class="subcard">
+              <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:8px" id="ar-b">Engine B: GenieX · CPU Fallback</div>
+              <div class="card" style="font-size:12px; margin-bottom:8px">CPU 전용 실행 시 메모리 대역폭 경합으로 생성 속도가 감소합니다.</div>
+              <div class="grid-3 mono" style="font-size:12px">
+                <div class="card">TTFT<br><strong>435ms</strong></div>
+                <div class="card">Prefill<br><strong>88 t/s</strong></div>
+                <div class="card">Decode<br><strong>17.7 t/s</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card grid-2" style="font-size:12px">
+          <div>
+            <strong>GenieX Bench Suite (Prompt 512)</strong>
+            <div style="margin-top:10px">NPU (QAIRT) — <span class="mono" style="color:var(--npu)">48.6 tok/s</span></div>
+            <div class="bar-bg"><div style="width:88%; height:100%; background:var(--npu)"></div></div>
+            <div>x64 Compat (Vulkan) — <span class="mono">21.4 tok/s</span></div>
+            <div class="bar-bg"><div style="width:42%; height:100%; background:var(--qcom)"></div></div>
+          </div>
+          <div class="subcard mono">
+            <strong>Whisper STT (QNN EP 2.x · Context Cache)</strong>
+            <div style="display:flex; justify-content:space-between; margin-top:8px"><span>Cold Compile (No Cache):</span><span>14.8 s</span></div>
+            <div style="display:flex; justify-content:space-between; color:var(--npu)"><span>EPContext Cache Load:</span><span>0.42 s (35x)</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Models -->
+      <section id="tab-models" class="tab-panel hidden card">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px">
+          <div class="row">
+            <button class="btn btn-qcom mf" onclick="setMf('aihub', this)">AI Hub Pre-compiled (NPU)</button>
+            <button class="btn btn-ghost mf" onclick="setMf('gguf', this)">Hugging Face GGUF</button>
+            <button class="btn btn-ghost mf" onclick="setMf('local', this)">Offline Bundles</button>
+          </div>
+          <input id="m-q" oninput="renderM()" placeholder="Search models..." />
+        </div>
+        <div id="m-grid" class="grid-3"></div>
+      </section>
+
+      <!-- Cloud -->
+      <section id="tab-cloud" class="tab-panel hidden card">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px">
+          <div><strong>Qualcomm AI Hub Cloud Bridge (BYOM)</strong><div style="font-size:12px; color:var(--muted)">Windows Credential Manager 토큰 저장 · Compile Job 조회</div></div>
+          <div class="row"><input type="password" value="qai_token_demo"><button class="btn btn-qcom">Sync Jobs</button></div>
+        </div>
+        <table>
+          <thead><tr><th>Job ID</th><th>Model</th><th>Device</th><th>Runtime</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody class="mono">
+            <tr><td>jg9x4m2kp</td><td>Qwen3-4B-Instruct</td><td>Snapdragon X Elite CRD</td><td>genie (w4a16)</td><td style="color:var(--npu)">SUCCESS</td><td><button class="btn btn-ghost" onclick="alert('Imported genie_bundle!')">Import</button></td></tr>
+            <tr><td>jpe81k9vz</td><td>whisper_large_v3_turbo</td><td>Snapdragon X Elite CRD</td><td>precompiled_qnn_onnx</td><td style="color:var(--npu)">SUCCESS</td><td><button class="btn btn-ghost" onclick="alert('Registered QNN EP 2.x STT!')">Register</button></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Console -->
+      <section id="tab-console" class="tab-panel hidden" style="display:flex; flex-direction:column; gap:12px">
+        <div class="grid-3">
+          <div class="card"><div style="font-size:12px; color:var(--muted)">DXCore NPU Probe</div><strong>Hexagon NPU (Core Compute)</strong></div>
+          <div class="card"><div style="font-size:12px; color:var(--muted)">Lifecycle Guard</div><strong>Job Object (KILL_ON_JOB_CLOSE)</strong></div>
+          <div class="card"><div style="font-size:12px; color:var(--muted)">Runtime Store (No externalBin)</div><strong class="mono" style="font-size:12px">%LOCALAPPDATA%\GenieXStudio\runtimes\</strong></div>
+        </div>
+        <div class="card">
+          <strong>Live Runtime Logs</strong>
+          <pre class="subcard mono" style="font-size:12px; overflow-x:auto; margin-top:8px">[hardware_probe] AMD64 · 11th Gen i7-11850H · Intel UHD · 31.7 GB RAM
+[job_object] Bound child process group with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+[ipc_proxy] POST /v1/chat/completions -> ttft=124ms decode=46.2 tok/s</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const T = {
+      wos: { hw: "Snapdragon X Elite · Hexagon NPU (ARM64 Native)", pill: "⚡ GenieX · Hexagon NPU (QAIRT)", ram: "11.4/32GB", accel: "NPU 78%", audio: "Audio: Whisper STT (QNN EP) → QAIRT", ttft: "118ms", tps: "46.8" },
+      remote: { hw: "Host: Intel i7-11850H → Target: WoS-Lab-01 (SSH)", pill: "🌐 Remote GenieX · Hexagon NPU", ram: "4.2 / 11.8GB", accel: "Remote NPU", audio: "Audio: Whisper STT → Remote QAIRT", ttft: "136ms", tps: "44.9" },
+      x64: { hw: "11th Gen Intel i7-11850H · Intel UHD (x64 Compat)", pill: "💻 x64 Compat Engine (Vulkan/CPU)", ram: "9.8/31.7GB", accel: "iGPU 64%", audio: "Audio: whisper.cpp STT → x64 GGUF", ttft: "390ms", tps: "19.4" }
+    };
+    const M = [
+      { id: "ai-hub-models/Qwen2.5-VL-7B-Instruct", cat: "aihub", lane: "QAIRT NPU", tags: ["Vision", "STT-Assisted"], ram: "5.4 GB" },
+      { id: "ai-hub-models/Qwen3-4B-Instruct-2507", cat: "aihub", lane: "QAIRT NPU", tags: ["Text", "Reasoning"], ram: "3.1 GB" },
+      { id: "ai-hub-models/whisper_large_v3_turbo", cat: "aihub", lane: "QNN EP 2.x", tags: ["HTP", "EPContext Cache"], ram: "1.2 GB" },
+      { id: "google/gemma-4-E2B-it-qat-q4_0-gguf", cat: "gguf", lane: "llama_cpp / x64", tags: ["Audio-Native", "Vision"], ram: "2.8 GB" },
+      { id: "Qwen/Qwen3-4B-GGUF", cat: "gguf", lane: "GGUF 공용", tags: ["WoS HTP", "x64 Vulkan"], ram: "2.9 GB" },
+      { id: "local/custom_oem_llama3_bundle.zip", cat: "local", lane: "Offline Bundle", tags: ["serialized.bin"], ram: "4.6 GB" }
+    ];
+    let curT = "wos", curMf = "aihub";
+
+    document.querySelectorAll(".t-btn").forEach(b => b.onclick = () => {
+      curT = b.dataset.t;
+      const c = T[curT];
+      document.getElementById("hud-hw").textContent = c.hw;
+      document.getElementById("hud-pill").textContent = c.pill;
+      document.getElementById("hud-ram").textContent = c.ram;
+      document.getElementById("hud-accel").textContent = c.accel;
+      document.getElementById("audio-badge").textContent = c.audio;
+      document.getElementById("tps-val").textContent = c.tps;
+      document.querySelectorAll(".t-btn").forEach(x => x.classList.toggle("active", x === b));
+    });
+
+    function switchTab(id) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById("tab-" + id).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+    }
+    document.querySelectorAll(".nav-btn").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+    function pushMsg(role, html) {
+      const box = document.getElementById("chat-box");
+      const el = document.createElement("div");
+      const c = T[curT];
+      if (role === "user") { el.className = "msg-user"; el.innerHTML = html; }
+      else {
+        el.className = "msg-ai";
+        el.innerHTML = `${html}<div class="mono" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap"><span class="pill" style="padding:1px 6px">${c.pill}</span><span>TTFT <strong style="color:var(--fg)">${c.ttft}</strong></span><span>Decode <strong style="color:var(--fg)">${c.tps} tok/s</strong></span></div>`;
+      }
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    }
+    function sendMsg() {
+      const inp = document.getElementById("chat-in");
+      const t = inp.value.trim(); if (!t) return;
+      inp.value = "";
+      document.getElementById("att-bar").classList.add("hidden");
+      pushMsg("user", t);
+      setTimeout(() => pushMsg("ai", `<strong>[${T[curT].pill}]</strong> 시뮬레이션 응답입니다.`), 220);
+    }
+    function runPreset(k) {
+      if (k === "vlm") { pushMsg("user", "🖼️ VLM 이미지 분석 요청"); pushMsg("ai", "Base64 Data URL로 이미지가 전달되어 비전 분석을 완료했습니다."); }
+      else if (k === "voice") { pushMsg("user", "🎙️ 음성 입력 전사됨"); pushMsg("ai", `${T[curT].audio} 파이프라인으로 처리했습니다.`); }
+      else { pushMsg("user", "왜 순차 실행하나요?"); pushMsg("ai", "동일 SoC 내 메모리 대역폭/발열 경합을 피하기 위함입니다."); }
+    }
+    function attachImg() {
+      const b = document.getElementById("att-bar");
+      b.classList.remove("hidden"); b.innerHTML = `<span class="badge mono">🖼️ screenshot.png (Base64 Data URL)</span>`;
+    }
+    function sendVoice() {
+      document.getElementById("chat-in").value = "현재 NPU 가속 상태 알려줘";
+      sendMsg();
+    }
+    function updateSc() {
+      const s = document.getElementById("sc-sel").value === "same";
+      document.getElementById("ar-a").textContent = s ? "Engine A: GenieX · Hexagon NPU (QAIRT)" : "Engine A: Remote GenieX · Snapdragon NPU";
+      document.getElementById("ar-b").textContent = s ? "Engine B: GenieX · CPU Fallback" : "Engine B: Local x64 Compat · Intel UHD Vulkan";
+    }
+    function setMf(c, btn) {
+      curMf = c;
+      document.querySelectorAll(".mf").forEach(b => { b.className = b === btn ? "btn btn-qcom mf" : "btn btn-ghost mf"; });
+      renderM();
+    }
+    function renderM() {
+      const q = (document.getElementById("m-q").value || "").toLowerCase();
+      document.getElementById("m-grid").innerHTML = M.filter(m => m.cat === curMf && m.id.toLowerCase().includes(q)).map(m => `
+        <div class="subcard" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span class="pill" style="padding:1px 6px">${m.lane}</span><span class="mono" style="color:var(--muted)">${m.ram}</span></div>
+            <strong style="font-size:12px;word-break:break-all">${m.id}</strong>
+            <div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">${m.tags.map(t=>`<span class="badge">${t}</span>`).join("")}</div>
+          </div>
+          <button class="btn btn-ghost" onclick="document.getElementById('sb-model').textContent='${m.id}';document.getElementById('sb-lane').textContent='${m.lane}';switchTab('chat')">Load Model</button>
+        </div>
+      `).join("");
+    }
+    renderM();
+  </script>
+</body>
+</html>

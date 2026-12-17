@@ -1,0 +1,333 @@
+import { create } from "zustand";
+import {
+  aihubCatalog,
+  aihubDefaultChipset,
+  aihubInstall,
+  aihubPerf,
+  aihubSetup,
+  aihubStatus,
+  geniexImportBundle,
+  geniexPull,
+  geniexRemove,
+  loadModel,
+  storeCancelTransfer,
+  storeDownloadGguf,
+  storeImportGguf,
+  storeRemoveGguf,
+  storeSnapshot,
+} from "../lib/tauri";
+import { entryView, progressPercent } from "../lib/storeLogic";
+import type {
+  AiHubCatalog,
+  BridgeStatus,
+  CatalogEntry,
+  ChatRequestPayload,
+  InstallProgress,
+  PerfRow,
+  StoreSnapshot,
+} from "../types/studio";
+import { useStudioStore } from "./useStudioStore";
+
+export interface TransferState {
+  /** Which card/panel owns it (`<entry id>|<quant>`, `import:gguf`, `bridge:setup`, ...). */
+  key: string;
+  label: string;
+  stage: string;
+  pct: number | null;
+  message: string;
+}
+
+export interface Notice {
+  ok: boolean;
+  text: string;
+}
+
+interface PerfState {
+  loading: boolean;
+  rows?: PerfRow[];
+  error?: string;
+}
+
+interface ModelStoreState {
+  snapshot: StoreSnapshot | null;
+  snapshotError: string | null;
+  transfer: TransferState | null;
+  notice: Notice | null;
+  loadingKey: string | null;
+  bridge: BridgeStatus | null;
+  hubCatalog: AiHubCatalog | null;
+  hubLoading: boolean;
+  chipset: string;
+  perf: Record<string, PerfState>;
+
+  refresh: () => Promise<void>;
+  refreshBridge: () => Promise<void>;
+  setChipset: (chipset: string) => void;
+  dismissNotice: () => void;
+  cancelTransfer: () => Promise<void>;
+
+  obtain: (entry: CatalogEntry, quant: string) => Promise<void>;
+  remove: (entry: CatalogEntry, quant: string) => Promise<void>;
+  load: (entry: CatalogEntry, quant: string) => Promise<void>;
+  /** Loads any installed model by its runnable id (imported GGUFs, local bundles). */
+  loadId: (modelId: string, label: string, key: string) => Promise<void>;
+  removeRaw: (kind: "gguf" | "geniex", id: string, label: string) => Promise<void>;
+  importGguf: (path: string) => Promise<void>;
+  importBundle: (path: string, name: string, modelType: "llm" | "vlm" | null) => Promise<void>;
+
+  setupBridge: () => Promise<void>;
+  loadHubCatalog: () => Promise<void>;
+  loadPerf: (entry: CatalogEntry) => Promise<void>;
+  installBundle: (entry: CatalogEntry, precision: string | null) => Promise<void>;
+}
+
+const errText = (err: unknown) => String(err).replace(/^Error: /, "");
+const log = (source: string, message: string) => useStudioStore.getState().appendLog(source, message);
+
+export const useModelStore = create<ModelStoreState>((set, get) => {
+  /** Runs one transfer at a time, mirroring its progress into `transfer`. */
+  async function runTransfer<T>(
+    key: string,
+    label: string,
+    task: (onProgress: (p: InstallProgress) => void) => Promise<T>,
+  ): Promise<T | undefined> {
+    if (get().transfer) {
+      set({ notice: { ok: false, text: "Another download or install is already running." } });
+      return undefined;
+    }
+    set({ transfer: { key, label, stage: "resolve", pct: null, message: "Starting", }, notice: null });
+    try {
+      const result = await task((p) =>
+        set((s) =>
+          s.transfer
+            ? { transfer: { ...s.transfer, stage: p.stage, pct: progressPercent(p), message: p.message } }
+            : s,
+        ),
+      );
+      return result;
+    } catch (err) {
+      const text = errText(err);
+      if (text === "cancelled") {
+        set({ notice: { ok: true, text: `${label}: cancelled` } });
+      } else {
+        set({ notice: { ok: false, text } });
+        log("store", `${label} failed: ${text}`);
+      }
+      return undefined;
+    } finally {
+      set({ transfer: null });
+      await get().refresh();
+      void useStudioStore.getState().refreshCatalog();
+    }
+  }
+
+  return {
+    snapshot: null,
+    snapshotError: null,
+    transfer: null,
+    notice: null,
+    loadingKey: null,
+    bridge: null,
+    hubCatalog: null,
+    hubLoading: false,
+    chipset: "qualcomm-snapdragon-x-elite",
+    perf: {},
+
+    refresh: async () => {
+      try {
+        set({ snapshot: await storeSnapshot(), snapshotError: null });
+      } catch (err) {
+        set({ snapshotError: errText(err) });
+      }
+    },
+
+    refreshBridge: async () => {
+      try {
+        set({ bridge: await aihubStatus() });
+        const cpu = useStudioStore.getState().hardware?.cpuBrand;
+        if (cpu) set({ chipset: await aihubDefaultChipset(cpu) });
+      } catch (err) {
+        log("aihub", `Status failed: ${errText(err)}`);
+      }
+    },
+
+    setChipset: (chipset) => set({ chipset }),
+    dismissNotice: () => set({ notice: null }),
+    cancelTransfer: async () => {
+      await storeCancelTransfer();
+    },
+
+    obtain: async (entry, quant) => {
+      const snap = get().snapshot;
+      if (!snap) return;
+      const view = entryView(entry, snap, useStudioStore.getState().target, quant);
+      const key = `${entry.id}|${quant}`;
+      if (view.action === "pull") {
+        const name = entry.source === "aihub" ? entry.pullName! : entry.repo!;
+        const precision = entry.source === "aihub" ? null : quant;
+        const done = await runTransfer(key, `Pull ${entry.name}`, async (onProgress) => {
+          await geniexPull(name, precision, onProgress);
+          return true;
+        });
+        if (done) set({ notice: { ok: true, text: `${entry.name} was pulled into the GenieX cache.` } });
+      } else if (view.action === "download" && entry.repo) {
+        const id = await runTransfer(key, `Download ${entry.name} ${quant}`, (onProgress) =>
+          storeDownloadGguf(entry.repo!, quant, entry.mmproj === true, onProgress),
+        );
+        if (id) set({ notice: { ok: true, text: `${entry.name} ${quant} downloaded and verified (SHA256).` } });
+      } else {
+        set({ notice: { ok: false, text: view.blocker ?? "This model cannot be installed here." } });
+      }
+    },
+
+    remove: async (entry, quant) => {
+      const snap = get().snapshot;
+      if (!snap) return;
+      const view = entryView(entry, snap, useStudioStore.getState().target, quant);
+      try {
+        if (view.action === "pull") {
+          const name = entry.source === "aihub" ? entry.pullName! : `${entry.repo}:${quant}`;
+          await geniexRemove(name);
+        } else {
+          const id = entry.installedQuants?.find((q) => q.quant === quant)?.id;
+          if (!id) return;
+          await storeRemoveGguf(id);
+        }
+        if (useStudioStore.getState().loadedModelId === view.modelId) {
+          useStudioStore.setState({ loadedModelId: null });
+        }
+        set({ notice: { ok: true, text: `${entry.name}${entry.source === "hf-gguf" ? ` ${quant}` : ""} removed.` } });
+      } catch (err) {
+        set({ notice: { ok: false, text: errText(err) } });
+      }
+      await get().refresh();
+      void useStudioStore.getState().refreshCatalog();
+    },
+
+    load: async (entry, quant) => {
+      const snap = get().snapshot;
+      if (!snap) return;
+      const view = entryView(entry, snap, useStudioStore.getState().target, quant);
+      if (!view.modelId) {
+        set({ notice: { ok: false, text: view.blocker ?? "This model is not installed yet." } });
+        return;
+      }
+      await get().loadId(view.modelId, entry.name, `${entry.id}|${quant}`);
+    },
+
+    loadId: async (modelId, label, key) => {
+      const studio = useStudioStore.getState();
+      const lane = studio.target === "wos" ? "GenieX Local" : "x64 Compat";
+      if (studio.target === "remote") {
+        set({ notice: { ok: false, text: "The remote host manages its own models. Switch the target to x64 or GenieX Local." } });
+        return;
+      }
+      if (studio.backendMode === "mock") {
+        useStudioStore.setState({ activeModelId: modelId, activeModelLane: lane, loadedModelId: modelId });
+        set({ notice: { ok: true, text: `${label} selected (mock backend).` } });
+        return;
+      }
+      const request: ChatRequestPayload = {
+        model: modelId,
+        prompt: "",
+        history: [],
+        images: [],
+        temperature: studio.temperature,
+        nCtx: studio.contextLength,
+        powerMode: studio.powerMode,
+        enableThink: studio.enableThink,
+      };
+      set({ loadingKey: key, notice: null });
+      log("store", `Loading ${modelId} on ${studio.target}`);
+      try {
+        const info = await loadModel(studio.target, request);
+        useStudioStore.setState({ activeModelId: modelId, activeModelLane: lane, loadedModelId: modelId });
+        set({ notice: { ok: true, text: `${label} is ready (${info.badge}, ${(info.loadMs / 1000).toFixed(1)} s).` } });
+        log("store", `Loaded ${modelId} in ${info.loadMs} ms`);
+      } catch (err) {
+        set({ notice: { ok: false, text: errText(err) } });
+        log("store", `Load failed: ${errText(err)}`);
+      } finally {
+        set({ loadingKey: null });
+      }
+    },
+
+    removeRaw: async (kind, id, label) => {
+      try {
+        if (kind === "gguf") await storeRemoveGguf(id);
+        else await geniexRemove(id);
+        if (useStudioStore.getState().loadedModelId === id) useStudioStore.setState({ loadedModelId: null });
+        set({ notice: { ok: true, text: `${label} removed.` } });
+      } catch (err) {
+        set({ notice: { ok: false, text: errText(err) } });
+      }
+      await get().refresh();
+      void useStudioStore.getState().refreshCatalog();
+    },
+
+    importGguf: async (path) => {
+      const id = await runTransfer("import:gguf", "Import GGUF", async () => storeImportGguf(path));
+      if (id) set({ notice: { ok: true, text: `Imported as ${id}` } });
+    },
+
+    importBundle: async (path, name, modelType) => {
+      const result = await runTransfer("import:bundle", "Import bundle", (onProgress) =>
+        geniexImportBundle(path, name.trim() === "" ? null : name.trim(), modelType, onProgress),
+      );
+      if (result) set({ notice: { ok: true, text: `Bundle imported as ${result}.` } });
+    },
+
+    setupBridge: async () => {
+      const done = await runTransfer("bridge:setup", "Install AI Hub bridge", async (onProgress) => {
+        await aihubSetup(onProgress);
+        return true;
+      });
+      await get().refreshBridge();
+      if (done) {
+        set({ notice: { ok: true, text: "AI Hub bridge installed." } });
+        await get().loadHubCatalog();
+      }
+    },
+
+    loadHubCatalog: async () => {
+      set({ hubLoading: true });
+      try {
+        set({ hubCatalog: await aihubCatalog() });
+      } catch (err) {
+        set({ hubCatalog: null, notice: { ok: false, text: errText(err) } });
+      } finally {
+        set({ hubLoading: false });
+      }
+    },
+
+    loadPerf: async (entry) => {
+      const id = entry.aihubId;
+      if (!id) return;
+      const key = `${id}|${get().chipset}`;
+      set((s) => ({ perf: { ...s.perf, [key]: { loading: true } } }));
+      try {
+        const rows = await aihubPerf(id, get().chipset);
+        set((s) => ({ perf: { ...s.perf, [key]: { loading: false, rows } } }));
+      } catch (err) {
+        set((s) => ({ perf: { ...s.perf, [key]: { loading: false, error: errText(err) } } }));
+      }
+    },
+
+    installBundle: async (entry, precision) => {
+      if (!entry.aihubId) return;
+      const result = await runTransfer(`${entry.id}|bundle`, `Download ${entry.name} bundle`, (onProgress) =>
+        aihubInstall(entry.aihubId!, get().chipset, precision, onProgress),
+      );
+      if (result) {
+        set({
+          notice: {
+            ok: true,
+            text: result.importedAs
+              ? `${entry.name} imported as ${result.importedAs}.`
+              : `${entry.name} bundle saved to ${result.bundlePath}. Copy it to a Snapdragon device and use Import Local Bundle.`,
+          },
+        });
+      }
+    },
+  };
+});

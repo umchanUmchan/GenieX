@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GenieX Studio — 4 Design Candidates Comparison</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #0b0b0e; color: #f4f4f5;
+      font-family: "Inter", "Pretendard", "Segoe UI", sans-serif;
+      height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .bar {
+      height: 50px; padding: 0 16px; border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #111115;
+      flex-shrink: 0;
+    }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.12); background: #18181e; color: #a1a1aa;
+      padding: 6px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+      text-decoration: none;
+    }
+    .btn:hover { color: #fff; border-color: rgba(255,255,255,0.28); }
+    .btn.active { background: #e31837; border-color: #e31837; color: #fff; font-weight: 600; }
+    .desc { font-size: 12px; color: #a1a1aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    iframe { flex: 1; width: 100%; border: 0; background: #09090b; }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+      <strong style="font-size:13px; white-space:nowrap;">GenieX Studio · Design Gallery</strong>
+      <div class="tabs">
+        <button class="btn active" onclick="pick(0, this)">1. Precision Dark (Raycast × Linear)</button>
+        <button class="btn" onclick="pick(1, this)">2. Apple White Minimal</button>
+        <button class="btn" onclick="pick(2, this)">3. LM Studio Pro Workbench</button>
+        <button class="btn" onclick="pick(3, this)">4. Teenage Engineering Metallic</button>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+      <span id="desc" class="desc">Raycast ⌘K + Linear 헤어라인 · 문서형 스트림</span>
+      <a id="ext" class="btn" href="./candidate_1_precision_dark.html" target="_blank">Open Tab</a>
+    </div>
+  </header>
+  <iframe id="frame" src="./candidate_1_precision_dark.html"></iframe>
+
+  <script>
+    const items = [
+      { file: "./candidate_1_precision_dark.html", desc: "Raycast ⌘K + Linear 헤어라인 · 문서형 스트림" },
+      { file: "./candidate_2_apple_minimal.html", desc: "Cupertino 화이트 스튜디오 · 프로스티드 여백 + 플로팅 캡슐" },
+      { file: "./candidate_3_lmstudio_workbench.html", desc: "IDE 3-Pane 워크벤치 + 하단 콘솔 드로어 + KV 캐시 인스펙터" },
+      { file: "./candidate_4_teenage_engineering.html", desc: "알루미늄 섀시 + OLED 리세스 스크린 + 물리 토글 & 계측기" }
+    ];
+    function pick(i, btn) {
+      document.getElementById("frame").src = items[i].file;
+      document.getElementById("ext").href = items[i].file;
+      document.getElementById("desc").textContent = items[i].desc;
+      document.querySelectorAll(".tabs .btn").forEach(b => b.classList.toggle("active", b === btn));
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+import { Cpu, RefreshCw, Sliders } from "lucide-react";
+import { useStudioStore } from "../stores/useStudioStore";
+import type { PowerMode } from "../types/studio";
+
+export function InspectorPane() {
+  const {
+    hardware,
+    target,
+    powerMode,
+    setPowerMode,
+    temperature,
+    setTemperature,
+    contextLength,
+    setContextLength,
+    refreshHardware,
+    enableThink,
+    setEnableThink,
+    backendMode,
+  } = useStudioStore();
+
+  const hasDiscreteGpu = (hardware?.adapters ?? []).some((a) =>
+    /nvidia|geforce|rtx|radeon (rx|pro)|arc [ab]/i.test(a.name),
+  );
+  const offloadLabel =
+    target === "wos"
+      ? "GenieX (HTP / hybrid)"
+      : target === "remote"
+        ? "Remote GenieX (PIN)"
+        : hasDiscreteGpu
+          ? "x64 Vulkan (GPU offload)"
+          : "x64 CPU-safe (iGPU off)";
+  const offloadPct = target === "x64" && !hasDiscreteGpu ? "12%" : "100%";
+
+  return (
+    <aside className="hidden xl:flex w-[292px] shrink-0 bg-[#12141A] flex-col min-h-0 overflow-y-auto">
+      <div className="h-[34px] shrink-0 px-3 border-b border-[#232734] flex items-center justify-between text-[11px] uppercase tracking-[0.06em] text-[#8B92A5] font-semibold">
+        <span>Runtime Inspector</span>
+        <button
+          onClick={() => void refreshHardware()}
+          title="Re-probe hardware"
+          className="text-[#8B92A5] hover:text-[#E5E7EB] flex items-center gap-1 font-mono-tabular cursor-pointer"
+        >
+          <RefreshCw className="w-3 h-3" strokeWidth={1.6} />
+          PROBE
+        </button>
+      </div>
+
+      {/* Live Host Hardware Probe */}
+      <div className="p-3 border-b border-[#232734] space-y-2 text-[12px]">
+        <div className="text-[11px] text-[#8B92A5] font-semibold flex items-center gap-1.5">
+          <Cpu className="w-3.5 h-3.5" strokeWidth={1.6} />
+          HOST HARDWARE (LIVE)
+        </div>
+        {hardware ? (
+          <div className="space-y-1.5 text-[11.5px]">
+            <div className="text-[#E5E7EB] font-medium leading-snug">{hardware.cpuBrand}</div>
+            <div className="flex justify-between text-[#8B92A5] font-mono-tabular">
+              <span>OS / Arch</span>
+              <span className="text-[#E5E7EB]">
+                {hardware.osName} ({hardware.arch})
+              </span>
+            </div>
+            <div className="flex justify-between text-[#8B92A5] font-mono-tabular">
+              <span>RAM Usage</span>
+              <span className="text-[#E5E7EB]">
+                {hardware.usedRamGb} / {hardware.totalRamGb} GB
+              </span>
+            </div>
+            <div className="pt-1 space-y-1">
+              <div className="text-[11px] text-[#8B92A5]">DXCore Adapters ({hardware.adapters.length})</div>
+              {hardware.adapters.map((a, i) => (
+                <div
+                  key={`${a.name}-${i}`}
+                  className="px-2 py-1 rounded-[4px] bg-[#0C0D10] border border-[#232734] flex items-center justify-between gap-2"
+                >
+                  <span className="truncate text-[11px] text-[#E5E7EB]">{a.name}</span>
+                  <span
+                    className={`font-mono-tabular text-[10.5px] shrink-0 ${
+                      a.kind.includes("NPU") ? "text-[#34D399]" : "text-[#38BDF8]"
+                    }`}
+                  >
+                    {a.kind}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="text-[#8B92A5] font-mono-tabular text-[11.5px]">Probing system...</div>
+        )}
+      </div>
+
+      {/* NPU Layer Offload */}
+      <div className="p-3 border-b border-[#232734] space-y-2 text-[12px]">
+        <div className="flex justify-between items-center">
+          <span className="text-[#8B92A5]">Layer Offload</span>
+          <strong className="font-mono-tabular text-[#38BDF8]">{offloadLabel}</strong>
+        </div>
+        <div className="h-1.5 bg-[#0C0D10] rounded-[3px] border border-[#232734] overflow-hidden">
+          <div className="h-full bg-[#38BDF8]" style={{ width: offloadPct }} />
+        </div>
+        <div className="flex justify-between text-[11.5px] text-[#8B92A5] font-mono-tabular">
+          <span>QNN Context Cache</span>
+          <span className="text-[#8B92A5]">M3</span>
+        </div>
+      </div>
+
+      {/* Sampling & Power */}
+      <div className="p-3 border-b border-[#232734] space-y-2.5 text-[12px]">
+        <div className="text-[11px] text-[#8B92A5] font-semibold flex items-center gap-1.5">
+          <Sliders className="w-3.5 h-3.5" strokeWidth={1.6} />
+          SAMPLING &amp; POWER
+        </div>
+        <div className="flex justify-between items-center">
+          <span className="text-[#8B92A5]">Power Mode</span>
+          <select
+            value={powerMode}
+            onChange={(e) => setPowerMode(e.target.value as PowerMode)}
+            className="bg-[#0C0D10] border border-[#232734] rounded-[4px] px-2 py-1 text-[11.5px]"
+          >
+            <option value="burst">Burst</option>
+            <option value="balanced">Balanced</option>
+            <option value="efficiency">Efficiency</option>
+          </select>
+        </div>
+        <label className="flex justify-between items-center cursor-pointer">
+          <span className="text-[#8B92A5]">Thinking (enable_think)</span>
+          <input
+            type="checkbox"
+            checked={enableThink}
+            onChange={(e) => setEnableThink(e.target.checked)}
+            className="accent-[#E31837]"
+          />
+        </label>
+        <div>
+          <div className="flex justify-between text-[#8B92A5] mb-1">
+            <span>Temperature</span>
+            <span className="font-mono-tabular text-[#E5E7EB]">{temperature.toFixed(1)}</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.1}
+            value={temperature}
+            onChange={(e) => setTemperature(parseFloat(e.target.value))}
+            className="w-full accent-[#E31837]"
+          />
+        </div>
+        <div>
+          <div className="flex justify-between text-[#8B92A5] mb-1">
+            <span>Context (nctx)</span>
+            <span className="font-mono-tabular text-[#E5E7EB]">{contextLength}</span>
+          </div>
+          <input
+            type="range"
+            min={1024}
+            max={8192}
+            step={1024}
+            value={contextLength}
+            onChange={(e) => setContextLength(parseInt(e.target.value, 10))}
+            className="w-full accent-[#E31837]"
+          />
+        </div>
+      </div>
+
+      {/* AppData Runtime Store */}
+      <div className="p-3 font-mono-tabular text-[11px] text-[#8B92A5] space-y-1">
+        <div>DB: rusqlite (bundled) · {backendMode === "live" ? "live" : "mock"}</div>
+        <div className="truncate" title={hardware?.x64RuntimeDir}>
+          Runtime Dir: {hardware?.x64RuntimeDir ?? "%LOCALAPPDATA%\\GenieXStudio\\runtimes"}
+        </div>
+      </div>
+    </aside>
+  );
+}
