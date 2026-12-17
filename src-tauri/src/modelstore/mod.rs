@@ -301,7 +301,7 @@ fn encode_path(path: &str) -> String {
 }
 
 #[allow(clippy::too_many_arguments)]
-async fn download_one(
+pub(crate) async fn download_one(
     client: &reqwest::Client,
     url: &str,
     token: Option<&str>,
@@ -420,6 +420,35 @@ pub async fn download_hf_gguf(
 
     let folder = dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     Ok(format!("{ID_PREFIX}{folder}/{}", picked.model.path))
+}
+
+/// Downloads one named file of `repo` to `dest` (verified against the listed SHA256 and size).
+pub async fn download_hf_file(
+    base: &str,
+    repo: &str,
+    file_name: &str,
+    dest: &Path,
+    progress: ProgressSink<'_>,
+    cancel: Arc<Notify>,
+) -> Result<(), String> {
+    let client = reqwest::Client::builder()
+        .user_agent("GenieXStudio-ModelStore")
+        .build()
+        .map_err(|e| e.to_string())?;
+    let token = hf_token();
+    progress(InstallProgress { stage: "resolve".into(), downloaded: 0, total: None, message: format!("Listing {repo}") });
+    let files = hf_list_files(&client, base, repo, token.as_deref()).await?;
+    let file = files
+        .into_iter()
+        .find(|f| f.path == file_name)
+        .ok_or_else(|| format!("{file_name} is not in {repo}"))?;
+    if let Some(parent) = dest.parent() {
+        tokio::fs::create_dir_all(parent).await.map_err(|e| e.to_string())?;
+    }
+    let url = format!("{base}/{repo}/resolve/main/{}", encode_path(&file.path));
+    download_one(&client, &url, token.as_deref(), dest, &file, 0, file.size, progress, &cancel).await?;
+    progress(InstallProgress { stage: "done".into(), downloaded: file.size, total: Some(file.size), message: file_name.to_string() });
+    Ok(())
 }
 
 // ---- import / remove ---------------------------------------------------------
@@ -623,6 +652,23 @@ mod tests {
         let addr = l.local_addr().unwrap();
         tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
         format!("http://{addr}")
+    }
+
+    #[tokio::test]
+    async fn downloads_a_single_named_file() {
+        let root = tmp("single");
+        let base = mock_hf(b"GGUFmodel".to_vec(), b"GGUFprojector".to_vec(), false, false).await;
+        let dest = root.join("stt").join("projector.bin");
+        let sink = |_p: InstallProgress| {};
+        download_hf_file(&base, "acme/demo-GGUF", "mmproj-F16.gguf", &dest, &sink, Arc::new(Notify::new()))
+            .await
+            .unwrap();
+        assert_eq!(std::fs::read(&dest).unwrap(), b"GGUFprojector");
+        let err = download_hf_file(&base, "acme/demo-GGUF", "missing.bin", &dest, &sink, Arc::new(Notify::new()))
+            .await
+            .unwrap_err();
+        assert!(err.contains("not in"), "{err}");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[tokio::test]

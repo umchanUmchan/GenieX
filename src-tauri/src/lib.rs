@@ -1,3 +1,5 @@
+mod capture;
+mod commands_media;
 mod commands_store;
 mod hardware;
 mod modelstore;
@@ -158,6 +160,11 @@ async fn stream_chat(
     *state.cancel.lock().unwrap() = Some(cancel.clone());
 
     let result = async {
+        // Refuse attachments the model would silently drop (or fail on) before any server starts.
+        if !request.images.is_empty() || !request.audios.is_empty() {
+            let caps = commands_media::resolve_caps(&state, &target, &request.model).await;
+            runtime::caps::check_inputs(&caps, request.images.len(), request.audios.len())?;
+        }
         backend.ensure_ready(&request).await?;
         let mut sink = |c: StreamChunk| on_chunk.send(c).map_err(|e| e.to_string());
         backend.stream_chat(&request, &mut sink, cancel).await
@@ -377,6 +384,13 @@ pub fn run() {
             list_models,
             stream_chat_mock,
             stream_chat,
+            commands_media::model_capabilities,
+            commands_media::stt_status,
+            commands_media::stt_download_runtime,
+            commands_media::stt_import_zip,
+            commands_media::stt_download_model,
+            commands_media::stt_transcribe,
+            commands_media::capture_screen,
             cancel_chat,
             runtime_status,
             x64_import_zip,
