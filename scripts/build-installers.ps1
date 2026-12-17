@@ -4,8 +4,10 @@
 
 .DESCRIPTION
   Per-user install (no admin rights). Run from the repository root on a Windows PC with
-  Rust (MSVC), Node + pnpm and, for ARM64, the MSVC ARM64 build tools and
-  `rustup target add aarch64-pc-windows-msvc`. Tauri downloads the NSIS tool on first use.
+  Rust (MSVC), Node + pnpm and, for ARM64, the MSVC ARM64 build tools,
+  `rustup target add aarch64-pc-windows-msvc` and LLVM `clang` on PATH (the `ring` crate
+  builds its ARM64 code with clang; the script stops early if clang is missing).
+  Tauri downloads the NSIS tool on first use.
 
   Checks that must pass before anything is built:
     - TypeScript, unit tests (pnpm test)
@@ -22,6 +24,17 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
+
+# ring (via reqwest/rustls) compiles its ARM64 assembly with clang; MSVC alone is not enough.
+# Fail now with a clear message instead of deep inside the cargo build. A CC override also counts.
+if ($Arch -in 'arm64', 'both') {
+  $hasClang = (Get-Command clang -ErrorAction SilentlyContinue) -or $env:CC_aarch64_pc_windows_msvc -or $env:CC
+  if (-not $hasClang) {
+    throw ("clang was not found. The ARM64 build needs LLVM clang on PATH (the ring crate compiles with it). " +
+      "Install LLVM (the official installer, for example 'winget install LLVM.LLVM', or the Visual Studio " +
+      "component 'C++ Clang Compiler for Windows'), open a new terminal, check 'clang --version', then run this script again.")
+  }
+}
 
 function Step([string] $Title, [scriptblock] $Body) {
   Write-Host "`n== $Title" -ForegroundColor Cyan

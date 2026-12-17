@@ -8,6 +8,12 @@ An on-device multimodal AI studio for Qualcomm GenieX and Qualcomm AI Hub: a Tau
 
 Status: M0 (scaffold) through M5 (multimodal: images, screen capture, audio with a native/whisper.cpp hybrid router, local TTS; live telemetry HUD, A/B arena, `llama-bench`/`geniex-bench` runner with charts and CSV/Markdown/JSON export, advanced `geniex serve` flags; AI Hub cloud bridge with the API token in Windows Credential Manager, per-model license consent, SBOM and third-party notices, NSIS installer configuration) are implemented. They are covered by unit tests and test doubles (fake `llama-server`, fake `llama-bench`, fake `geniex`, fake `whisper-cli`, fake `qai-hub` client, mock Hugging Face server). Validation on a real Windows on Snapdragon device, with the real `geniex` CLI and real model downloads, is still pending.
 
+## Prerequisites (Windows)
+
+- Node.js and pnpm, Rust (`rustup`), Visual Studio 2022 Build Tools with the "Desktop development with C++" workload and a Windows 11 SDK, and WebView2 (included in Windows 11).
+- **Building for ARM64** (on a Snapdragon PC, or cross-compiling from x64): also `rustup target add aarch64-pc-windows-msvc`, the "MSVC v143 ARM64/ARM64EC build tools" component, and **LLVM `clang` on `PATH`**. The `ring` crate (pulled in by `reqwest`/rustls) compiles its ARM64 code with clang, so without it the build stops with `failed to find tool "clang"`. Check `clang --version` in a new terminal before building.
+- The app detects Windows on Snapdragon at compile time. Build for ARM64 to use the GenieX/NPU path; an x64 build running under emulation uses the x64 compat engine instead.
+
 ## Develop
 
 ```powershell
