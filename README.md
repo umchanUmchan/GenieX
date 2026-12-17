@@ -1,0 +1,22 @@
+# GenieX Studio
+
+An on-device multimodal AI studio for Qualcomm GenieX and Qualcomm AI Hub: a Tauri v2 (Rust) + React 19 desktop workbench in the style of LM Studio.
+
+- **Windows on Snapdragon**: drives the `geniex` CLI/server (Hexagon NPU via QAIRT bundles, GGUF via llama.cpp).
+- **x64 Windows PCs**: manages a downloaded `llama-server` (Vulkan/CPU) as the "x64 Compat Engine", and can connect to a remote `geniex serve`.
+- **AI Hub & Model Store**: curated catalog, live Qualcomm AI Hub catalog and NPU metrics through `qai_hub_models_cli` (isolated Python venv), Hugging Face GGUF download with SHA256 verification, and offline bundle/GGUF import.
+
+Status: M0 (scaffold) through M2 (AI Hub & Model Store) are implemented. They are covered by unit tests and test doubles (fake `llama-server`, fake `geniex`, mock Hugging Face server). Validation on a real Windows on Snapdragon device, with the real `geniex` CLI and real model downloads, is still pending.
+
+## Develop
+
+```powershell
+pnpm install
+pnpm tauri dev          # desktop app
+pnpm test               # frontend unit tests (vitest)
+cd src-tauri; cargo test
+```
+
+Set `GENIEX_STUDIO_HOME` to point the app at a scratch data folder instead of `%LOCALAPPDATA%\GenieXStudio`.
+
+QAIRT binaries are never bundled or redistributed: runtimes and models are downloaded by the user from their official sources.
