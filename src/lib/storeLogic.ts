@@ -9,12 +9,24 @@ import type {
 
 const eq = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-/** The row `geniex list` reports for `name` (case-insensitive), if cached. */
+/**
+ * The name GenieX caches a model under. Mirrors the SDK's `canonicalize_model_name`:
+ * a bare name and the `ai-hub-models/` alias both land under `qualcomm/`, so
+ * `geniex pull ai-hub-models/Qwen3-4B` is listed as `qualcomm/Qwen3-4B`.
+ */
+export function canonicalModelName(name: string): string {
+  const i = name.indexOf("/");
+  if (i < 0) return `qualcomm/${name}`;
+  return name.slice(0, i).toLowerCase() === "ai-hub-models" ? `qualcomm/${name.slice(i + 1)}` : name;
+}
+
+/** The row `geniex list` reports for `name` (alias- and case-insensitive), if cached. */
 export function findGeniexModel(
   models: GeniexModelRow[] | null,
   name: string,
 ): GeniexModelRow | undefined {
-  return models?.find((m) => eq(m.name, name));
+  const wanted = canonicalModelName(name).toLowerCase();
+  return models?.find((m) => canonicalModelName(m.name).toLowerCase() === wanted);
 }
 
 /** Whether `geniex` has `repo` cached at `quant`. A row without precisions counts as present. */
@@ -34,6 +46,7 @@ export function entryView(
   const base: EntryView = {
     installed: false,
     modelId: null,
+    installedName: null,
     action: "none",
     blocker: null,
     npuQuant: false,
@@ -63,6 +76,7 @@ export function entryView(
       ...base,
       installed,
       action: "pull",
+      installedName: row?.name ?? null,
       modelId: installed && !blocker ? row!.name : null,
       blocker,
     };
@@ -82,6 +96,7 @@ export function entryView(
       action: "pull",
       npuQuant,
       installedQuants,
+      installedName: row ? `${row.name}:${q}` : null,
       modelId: installed && target !== "x64" ? `${repo}:${q}` : null,
       blocker:
         installed && target === "x64"

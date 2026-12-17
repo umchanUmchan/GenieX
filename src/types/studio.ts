@@ -225,6 +225,8 @@ export interface EntryView {
   installed: boolean;
   /** Id to hand to `load_model`; null when not installed or not runnable here. */
   modelId: string | null;
+  /** Name to pass to `geniex remove`: the cached name, whatever the execution target. */
+  installedName: string | null;
   /** How the model is obtained on this machine. */
   action: "download" | "pull" | "bundle-only" | "none";
   /** Why the model cannot be loaded or fetched here (shown to the user). */

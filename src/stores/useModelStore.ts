@@ -186,8 +186,7 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
       const view = entryView(entry, snap, useStudioStore.getState().target, quant);
       try {
         if (view.action === "pull") {
-          const name = entry.source === "aihub" ? entry.pullName! : `${entry.repo}:${quant}`;
-          await geniexRemove(name);
+          await geniexRemove(view.installedName ?? (entry.source === "aihub" ? entry.pullName! : `${entry.repo}:${quant}`));
         } else {
           const id = entry.installedQuants?.find((q) => q.quant === quant)?.id;
           if (!id) return;

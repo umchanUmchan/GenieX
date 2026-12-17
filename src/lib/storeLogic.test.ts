@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bestDecodeByContext,
+  canonicalModelName,
   chipsetLabel,
   entryView,
   fmtBytes,
@@ -90,6 +91,20 @@ describe("entryView on Windows on Snapdragon with geniex", () => {
 
   it("matches AI Hub models by pull name", () => {
     expect(entryView(aihub, s, "wos")).toMatchObject({ installed: true, action: "pull", modelId: "ai-hub-models/Qwen3-4B" });
+  });
+
+  it("matches the qualcomm/ name geniex lists for an ai-hub-models/ pull", () => {
+    const listed = snap({ platform: "wos", geniexFound: true, geniexModels: [{ name: "qualcomm/Qwen3-4B" }] });
+    const v = entryView(aihub, listed, "wos");
+    expect(v).toMatchObject({ installed: true, modelId: "qualcomm/Qwen3-4B", installedName: "qualcomm/Qwen3-4B" });
+  });
+
+  it("canonicalizes names like the GenieX SDK", () => {
+    expect(canonicalModelName("ai-hub-models/Qwen3-4B")).toBe("qualcomm/Qwen3-4B");
+    expect(canonicalModelName("AI-HUB-MODELS/Qwen3-4B")).toBe("qualcomm/Qwen3-4B");
+    expect(canonicalModelName("Qwen3-4B")).toBe("qualcomm/Qwen3-4B");
+    expect(canonicalModelName("unsloth/Qwen3-4B-GGUF")).toBe("unsloth/Qwen3-4B-GGUF");
+    expect(canonicalModelName("local/my-bundle")).toBe("local/my-bundle");
   });
 
   it("finds an imported bundle by its local/<aihubId> name", () => {
