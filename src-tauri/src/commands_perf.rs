@@ -1,0 +1,337 @@
+//! Tauri commands for M4: the telemetry HUD, A/B arena + benchmark history, bench tools,
+//! report export and the power-user `geniex serve` options.
+
+use crate::bench::{self, BenchCell, MatrixRow};
+use crate::commands_store::progress_sink;
+use crate::modelstore;
+use crate::runtime::advanced::{self, AdvancedOptions};
+use crate::runtime::geniex_local::GeniexLocalAdapter;
+use crate::runtime::proc::local_client;
+use crate::runtime::x64_compat::X64CompatAdapter;
+use crate::runtime::InstallProgress;
+use crate::storage::RunRow;
+use crate::telemetry::{self, pdh, EngineCounters, EngineProcess, TelemetrySample};
+use crate::{hardware, AppState};
+use serde::Serialize;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+use sysinfo::{Pid, ProcessesToUpdate, System};
+use tauri::ipc::Channel;
+use tauri::State;
+
+// ---- telemetry --------------------------------------------------------------------
+
+pub struct TelemetryState {
+    sys: System,
+    util: pdh::UtilQueries,
+    prev: Option<(String, EngineCounters)>,
+}
+
+impl TelemetryState {
+    pub fn new() -> Self {
+        Self { sys: System::new(), util: pdh::UtilQueries::open(), prev: None }
+    }
+}
+
+async fn get_text(url: &str) -> Option<String> {
+    let r = local_client().get(url).timeout(Duration::from_millis(900)).send().await.ok()?;
+    r.status().is_success().then_some(())?;
+    r.text().await.ok()
+}
+
+#[tauri::command]
+pub async fn telemetry_sample(
+    state: State<'_, AppState>,
+    target: String,
+) -> Result<TelemetrySample, String> {
+    let mut notes = Vec::new();
+
+    // Which engine process and port belong to the selected target.
+    let (pid, port): (Option<u32>, Option<u16>) = match target.as_str() {
+        "x64" => state.x64.engine_endpoint().await.map(|(p, port)| (Some(p), Some(port))).unwrap_or((None, None)),
+        "wos" => {
+            let up = state.local.server_alive().await;
+            (state.local.serve_pid().await, up.then(GeniexLocalAdapter::serve_port))
+        }
+        _ => {
+            notes.push("remote target: the remote host's counters are not polled".to_string());
+            (None, None)
+        }
+    };
+    if port.is_none() && target != "remote" {
+        notes.push("no engine is running yet: load a model or send a prompt".to_string());
+    }
+
+    let (metrics_text, status_text) = match port {
+        Some(p) => {
+            let base = format!("http://127.0.0.1:{p}");
+            let m = get_text(&format!("{base}/metrics")).await;
+            let s = if target == "wos" { get_text(&format!("{base}/status")).await } else { None };
+            if m.is_none() {
+                notes.push("engine /metrics not reachable (engine busy loading, or started without --metrics)".into());
+            }
+            (m, s)
+        }
+        None => (None, None),
+    };
+
+    let mut tele = state.telemetry.lock().await;
+    let now_counters = metrics_text.as_deref().map(|t| telemetry::engine_counters(&telemetry::parse_prometheus(t)));
+    let key = format!("{target}:{:?}:{:?}", pid, port);
+    let prev = tele.prev.as_ref().filter(|(k, _)| *k == key).map(|(_, c)| c.clone());
+    let throughput = now_counters.as_ref().map(|n| telemetry::throughput(prev.as_ref(), n));
+    if let Some(n) = &now_counters {
+        tele.prev = Some((key, n.clone()));
+    }
+
+    tele.sys.refresh_memory();
+    tele.sys.refresh_cpu_usage();
+    let me = Pid::from_u32(std::process::id());
+    let mut watch = vec![me];
+    if let Some(p) = pid {
+        watch.push(Pid::from_u32(p));
+    }
+    tele.sys.refresh_processes(ProcessesToUpdate::Some(&watch), true);
+    let rss = |p: Pid| tele.sys.process(p).map(|x| x.memory() as f64 / 1_048_576.0);
+    let engine = pid.and_then(|p| {
+        let pid = Pid::from_u32(p);
+        tele.sys.process(pid).map(|x| EngineProcess {
+            pid: p,
+            name: x.name().to_string_lossy().to_string(),
+            rss_mb: x.memory() as f64 / 1_048_576.0,
+        })
+    });
+    let app_rss_mb = rss(me).unwrap_or(0.0);
+    let gb = |b: u64| (b as f64 / 1_073_741_824.0 * 10.0).round() / 10.0;
+    let (ram_used_gb, ram_total_gb) = (gb(tele.sys.used_memory()), gb(tele.sys.total_memory()));
+    let cpu_percent = tele.sys.global_cpu_usage() as f64;
+    let (gpu, npu) = tele.util.read();
+    drop(tele);
+    if !npu.available {
+        if let Some(r) = &npu.reason {
+            notes.push(format!("NPU utilisation: {r}"));
+        }
+    }
+
+    Ok(TelemetrySample {
+        ts_ms: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0),
+        app_rss_mb,
+        ram_used_gb,
+        ram_total_gb,
+        cpu_percent,
+        engine,
+        gpu,
+        npu,
+        throughput,
+        requests_processing: now_counters.as_ref().map(|c| c.requests_processing),
+        kv_cache_ratio: now_counters.as_ref().and_then(|c| c.kv_cache_ratio),
+        status: status_text.and_then(|t| serde_json::from_str(&t).ok()).map(|v| telemetry::parse_status(&v)),
+        notes,
+    })
+}
+
+// ---- run history ------------------------------------------------------------------
+
+#[tauri::command]
+pub fn run_save(state: State<'_, AppState>, run: RunRow) -> Result<(), String> {
+    state.storage.save_run(&run)
+}
+
+#[tauri::command]
+pub fn run_list(state: State<'_, AppState>, kind: String, limit: Option<u32>) -> Result<Vec<RunRow>, String> {
+    state.storage.list_runs(&kind, limit.unwrap_or(50).min(500))
+}
+
+#[tauri::command]
+pub fn run_delete(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    state.storage.delete_run(&id)
+}
+
+/// Saves a report (CSV / JSON / Markdown) where the user picks.
+#[tauri::command]
+pub async fn save_text_file(suggested_name: String, contents: String) -> Result<Option<String>, String> {
+    let name: String = suggested_name.chars().filter(|c| c.is_ascii_alphanumeric() || "-_. ".contains(*c)).collect();
+    let picked = tokio::task::spawn_blocking(move || rfd::FileDialog::new().set_file_name(name).save_file())
+        .await
+        .map_err(|e| e.to_string())?;
+    match picked {
+        Some(p) => {
+            std::fs::write(&p, contents).map_err(|e| format!("cannot write {}: {e}", p.display()))?;
+            Ok(Some(p.to_string_lossy().to_string()))
+        }
+        None => Ok(None),
+    }
+}
+
+// ---- bench tools ------------------------------------------------------------------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolStatus {
+    pub found: bool,
+    pub path: Option<String>,
+    pub supported: bool,
+    pub note: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BenchStatus {
+    pub llama_bench: ToolStatus,
+    pub geniex_bench: ToolStatus,
+}
+
+const GENIEX_BENCH_URL: &str =
+    "https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-geniex/geniex-bench-windows-arm64.zip";
+
+fn geniex_bench_dir() -> PathBuf {
+    hardware::default_runtime_dir().join("geniex-bench")
+}
+
+fn geniex_bench_exe() -> Option<PathBuf> {
+    bench::find_exe(&geniex_bench_dir(), "geniex-bench.exe")
+}
+
+#[tauri::command]
+pub fn bench_status(state: State<'_, AppState>) -> BenchStatus {
+    let lb = state.x64.runtime_dir().join("llama-bench.exe");
+    let gb = geniex_bench_exe();
+    let arm = cfg!(target_arch = "aarch64");
+    BenchStatus {
+        llama_bench: ToolStatus {
+            found: lb.is_file(),
+            path: lb.is_file().then(|| lb.to_string_lossy().to_string()),
+            supported: true,
+            note: "Ships in the llama.cpp release ZIP next to llama-server.".into(),
+        },
+        geniex_bench: ToolStatus {
+            found: gb.is_some(),
+            path: gb.map(|p| p.to_string_lossy().to_string()),
+            supported: arm,
+            note: if arm {
+                "Standalone Windows ARM64 binary from Qualcomm's public AI Hub bucket.".into()
+            } else {
+                "geniex-bench is a Windows ARM64 / Linux ARM64 binary and cannot run on this x64 PC. Use llama-bench here.".into()
+            },
+        },
+    }
+}
+
+#[tauri::command]
+pub async fn bench_run_llama(
+    state: State<'_, AppState>,
+    model: String,
+    n_prompt: u32,
+    n_gen: u32,
+    reps: u32,
+    ngl: Option<i32>,
+) -> Result<Vec<BenchCell>, String> {
+    let path = modelstore::resolve_gguf(state.x64.models_dir(), &model)?;
+    let ngl = ngl.unwrap_or_else(|| X64CompatAdapter::default_ngl(&hardware::enumerate_dxcore_adapters()));
+    let args = bench::llama_bench_args(&path, n_prompt, n_gen, reps, ngl)?;
+    // A running chat server would compete for memory and skew the numbers: sequential by design.
+    crate::runtime::backend::InferenceBackend::shutdown(state.x64.as_ref()).await;
+    (state.log)("bench", &format!("llama-bench {}", args.join(" ")));
+    let cells = bench::run_llama_bench(&state.x64.runtime_dir().join("llama-bench.exe"), &args).await;
+    match &cells {
+        Ok(c) => (state.log)("bench", &format!("llama-bench finished: {} cell(s)", c.len())),
+        Err(e) => (state.log)("bench", &format!("llama-bench failed: {e}")),
+    }
+    cells
+}
+
+#[tauri::command]
+pub async fn bench_run_geniex(
+    state: State<'_, AppState>,
+    rows: Vec<MatrixRow>,
+    extra_args: Option<Vec<String>>,
+) -> Result<Vec<BenchCell>, String> {
+    if !cfg!(target_arch = "aarch64") {
+        return Err("geniex-bench runs on Windows/Linux ARM64 only.".into());
+    }
+    let exe = geniex_bench_exe().ok_or("geniex-bench is not installed: download it in the Bench tab.")?;
+    let tsv = bench::matrix_tsv(&rows)?;
+    let dir = std::env::temp_dir().join(format!("geniex-studio-bench-{:08x}", rand::random::<u32>()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let matrix = dir.join("matrix.tsv");
+    std::fs::write(&matrix, tsv).map_err(|e| e.to_string())?;
+    let extra = extra_args.unwrap_or_default();
+    if extra.iter().any(|a| a.contains('\n') || a.contains('\0')) {
+        return Err("invalid extra argument".into());
+    }
+    crate::runtime::backend::InferenceBackend::shutdown(state.local.as_ref()).await;
+    (state.log)("bench", &format!("geniex-bench matrix of {} row(s)", rows.len()));
+    let r = bench::run_geniex_bench(&exe, &matrix, &dir.join("out"), &extra).await;
+    let _ = std::fs::remove_dir_all(&dir);
+    r
+}
+
+#[tauri::command]
+pub async fn bench_download_geniex(
+    state: State<'_, AppState>,
+    on_progress: Channel<InstallProgress>,
+) -> Result<String, String> {
+    if !cfg!(target_arch = "aarch64") {
+        return Err("geniex-bench is a Windows ARM64 binary: it cannot run on this x64 PC.".into());
+    }
+    let guard = state.transfer.begin()?;
+    let sink = progress_sink(on_progress);
+    let dir = geniex_bench_dir();
+    tokio::fs::create_dir_all(dir.join(".download")).await.map_err(|e| e.to_string())?;
+    let zip = dir.join(".download").join("geniex-bench-windows-arm64.zip");
+    let client = reqwest::Client::builder().user_agent("GenieXStudio-BenchInstaller").build().map_err(|e| e.to_string())?;
+    // Qualcomm publishes no checksum for this archive; the size is checked against Content-Length.
+    let file = modelstore::HfFile { path: "geniex-bench-windows-arm64.zip".into(), size: 0, sha256: None };
+    modelstore::download_one(&client, GENIEX_BENCH_URL, None, &zip, &file, 0, 0, &sink, &guard.cancel).await?;
+    let n = bench::extract_all(&zip, &dir);
+    let _ = std::fs::remove_file(&zip);
+    let n = n?;
+    geniex_bench_exe().ok_or("the archive did not contain geniex-bench.exe")?;
+    Ok(format!("Installed geniex-bench ({n} files) into {}", dir.display()))
+}
+
+#[tauri::command]
+pub fn bench_import_geniex_zip(path: String) -> Result<String, String> {
+    let dir = geniex_bench_dir();
+    let n = bench::extract_all(Path::new(path.trim().trim_matches('"')), &dir)?;
+    geniex_bench_exe().ok_or("the archive did not contain geniex-bench.exe")?;
+    Ok(format!("Imported geniex-bench ({n} files) into {}", dir.display()))
+}
+
+// ---- power-user options -------------------------------------------------------------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdvancedView {
+    pub options: AdvancedOptions,
+    pub preview: String,
+    pub restarted: bool,
+}
+
+fn preview_for(opts: &AdvancedOptions) -> String {
+    let exe = GeniexLocalAdapter::find_exe().unwrap_or_else(|| PathBuf::from("geniex.exe"));
+    match advanced::build(opts) {
+        Ok(x) => advanced::command_preview(&exe, GeniexLocalAdapter::serve_port(), &x),
+        Err(e) => format!("invalid: {e}"),
+    }
+}
+
+#[tauri::command]
+pub fn advanced_get(state: State<'_, AppState>) -> AdvancedView {
+    let options = state.local.advanced();
+    AdvancedView { preview: preview_for(&options), options, restarted: false }
+}
+
+#[tauri::command]
+pub async fn advanced_set(
+    state: State<'_, AppState>,
+    options: AdvancedOptions,
+) -> Result<AdvancedView, String> {
+    let restarted = state.local.set_advanced(options.clone()).await?;
+    advanced::save(&advanced::settings_path(), &options)?;
+    (state.log)(
+        "geniex",
+        &format!("advanced options applied{}", if restarted { "; geniex serve stopped and restarts on the next request" } else { "" }),
+    );
+    Ok(AdvancedView { preview: preview_for(&options), options, restarted })
+}

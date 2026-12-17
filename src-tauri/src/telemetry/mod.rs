@@ -1,0 +1,221 @@
+//! Live telemetry for the HUD: engine process memory, the engines' own Prometheus
+//! counters (`geniex serve --metrics`, `llama-server --metrics`), `GET /status`, and
+//! Windows performance counters for GPU/NPU utilisation. Every source degrades on its
+//! own: a missing one is reported as unavailable with a reason, never as an error.
+
+pub mod pdh;
+
+use serde::Serialize;
+use serde_json::Value;
+use std::collections::HashMap;
+
+// ---- Prometheus text -----------------------------------------------------------
+
+/// `geniex:prompt_tokens_total 12` / `llamacpp:prompt_tokens_total 12` -> `prompt_tokens_total -> 12`.
+pub fn parse_prometheus(text: &str) -> HashMap<String, f64> {
+    let mut out = HashMap::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let Some((name, value)) = line.rsplit_once(' ') else { continue };
+        let name = name.split('{').next().unwrap_or(name);
+        let key = name.rsplit_once(':').map(|(_, k)| k).unwrap_or(name);
+        if let Ok(v) = value.trim().parse::<f64>() {
+            out.insert(key.to_string(), v);
+        }
+    }
+    out
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct EngineCounters {
+    pub prompt_tokens: f64,
+    pub prompt_seconds: f64,
+    pub predicted_tokens: f64,
+    pub predicted_seconds: f64,
+    pub requests_processing: f64,
+    pub kv_cache_ratio: Option<f64>,
+}
+
+pub fn engine_counters(map: &HashMap<String, f64>) -> EngineCounters {
+    let g = |k: &str| map.get(k).copied().unwrap_or(0.0);
+    EngineCounters {
+        prompt_tokens: g("prompt_tokens_total"),
+        prompt_seconds: g("prompt_seconds_total"),
+        predicted_tokens: g("tokens_predicted_total"),
+        predicted_seconds: g("tokens_predicted_seconds_total"),
+        requests_processing: g("requests_processing"),
+        kv_cache_ratio: map.get("kv_cache_usage_ratio").copied(),
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Throughput {
+    /// Tokens/s over the interval since the previous sample; `None` while idle.
+    pub prefill_tps: Option<f64>,
+    pub decode_tps: Option<f64>,
+    /// Lifetime averages of this engine process.
+    pub avg_prefill_tps: Option<f64>,
+    pub avg_decode_tps: Option<f64>,
+}
+
+fn rate(tokens: f64, seconds: f64) -> Option<f64> {
+    (seconds > 1e-6 && tokens > 0.0).then(|| tokens / seconds)
+}
+
+/// Throughput from two cumulative counter snapshots. A counter reset (engine restart)
+/// makes the deltas negative; those intervals report nothing instead of nonsense.
+pub fn throughput(prev: Option<&EngineCounters>, now: &EngineCounters) -> Throughput {
+    let (mut p, mut d) = (None, None);
+    if let Some(prev) = prev {
+        if now.prompt_tokens >= prev.prompt_tokens && now.prompt_seconds >= prev.prompt_seconds {
+            p = rate(now.prompt_tokens - prev.prompt_tokens, now.prompt_seconds - prev.prompt_seconds);
+        }
+        if now.predicted_tokens >= prev.predicted_tokens && now.predicted_seconds >= prev.predicted_seconds {
+            d = rate(now.predicted_tokens - prev.predicted_tokens, now.predicted_seconds - prev.predicted_seconds);
+        }
+    }
+    Throughput {
+        prefill_tps: p,
+        decode_tps: d,
+        avg_prefill_tps: rate(now.prompt_tokens, now.prompt_seconds),
+        avg_decode_tps: rate(now.predicted_tokens, now.predicted_seconds),
+    }
+}
+
+// ---- GET /status (geniex serve) -----------------------------------------------
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelState {
+    pub id: String,
+    pub state: String,
+    pub device: String,
+    pub runtime: String,
+    pub idle_seconds: i64,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ServeStatus {
+    pub alive: bool,
+    pub version: Option<String>,
+    pub uptime_seconds: i64,
+    pub models: Vec<ModelState>,
+}
+
+pub fn parse_status(v: &Value) -> ServeStatus {
+    let s = |x: &Value| x.as_str().unwrap_or("").to_string();
+    ServeStatus {
+        alive: v["alive"].as_bool().unwrap_or(false),
+        version: v["version"].as_str().map(str::to_string),
+        uptime_seconds: v["uptime_seconds"].as_i64().unwrap_or(0),
+        models: v["models"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|m| ModelState {
+                id: s(&m["id"]),
+                state: s(&m["state"]),
+                device: s(&m["device"]),
+                runtime: s(&m["runtime"]),
+                idle_seconds: m["idle_seconds"].as_i64().unwrap_or(0),
+            })
+            .collect(),
+    }
+}
+
+// ---- the sample the UI polls -----------------------------------------------------
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineUtil {
+    pub available: bool,
+    /// Highest utilisation among the engine instances, in percent.
+    pub percent: f64,
+    pub instances: usize,
+    /// Why it is unavailable (shown in a tooltip).
+    pub reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineProcess {
+    pub pid: u32,
+    pub name: String,
+    pub rss_mb: f64,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TelemetrySample {
+    pub ts_ms: u64,
+    pub app_rss_mb: f64,
+    pub ram_used_gb: f64,
+    pub ram_total_gb: f64,
+    pub cpu_percent: f64,
+    pub engine: Option<EngineProcess>,
+    pub gpu: EngineUtil,
+    pub npu: EngineUtil,
+    pub throughput: Option<Throughput>,
+    pub requests_processing: Option<f64>,
+    pub kv_cache_ratio: Option<f64>,
+    pub status: Option<ServeStatus>,
+    /// One line per source that could not be read, with the reason.
+    pub notes: Vec<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const GENIEX: &str = "# HELP geniex:prompt_tokens_total Number of prompt tokens processed.\n# TYPE geniex:prompt_tokens_total counter\ngeniex:prompt_tokens_total 15\ngeniex:prompt_seconds_total 1\ngeniex:tokens_predicted_total 27\ngeniex:tokens_predicted_seconds_total 3\ngeniex:requests_processing 1\n";
+
+    #[test]
+    fn parses_both_engines_prometheus_dialects() {
+        let m = parse_prometheus(GENIEX);
+        assert_eq!(m["prompt_tokens_total"], 15.0);
+        assert_eq!(m["requests_processing"], 1.0);
+        let llama = parse_prometheus("llamacpp:tokens_predicted_total 100\nllamacpp:kv_cache_usage_ratio 0.25\nllamacpp:requests_processing{slot=\"0\"} 2\nnot a metric line\n");
+        let c = engine_counters(&llama);
+        assert_eq!((c.predicted_tokens, c.kv_cache_ratio, c.requests_processing), (100.0, Some(0.25), 2.0));
+        assert!(parse_prometheus("").is_empty());
+    }
+
+    #[test]
+    fn throughput_uses_deltas_and_survives_restarts() {
+        let a = engine_counters(&parse_prometheus(GENIEX));
+        let mut b = a.clone();
+        b.prompt_tokens += 100.0;
+        b.prompt_seconds += 0.5;
+        b.predicted_tokens += 30.0;
+        b.predicted_seconds += 1.0;
+        let t = throughput(Some(&a), &b);
+        assert_eq!(t.prefill_tps, Some(200.0));
+        assert_eq!(t.decode_tps, Some(30.0));
+        assert_eq!(t.avg_decode_tps, Some(57.0 / 4.0));
+        // idle interval: no new tokens -> no rate, lifetime average stays
+        let idle = throughput(Some(&b), &b);
+        assert_eq!((idle.prefill_tps, idle.decode_tps), (None, None));
+        assert!(idle.avg_prefill_tps.is_some());
+        // engine restarted: counters went backwards
+        let reset = throughput(Some(&b), &EngineCounters::default());
+        assert_eq!((reset.prefill_tps, reset.decode_tps, reset.avg_decode_tps), (None, None, None));
+        assert_eq!(throughput(None, &a).prefill_tps, None);
+    }
+
+    #[test]
+    fn status_json_maps_to_the_hud_model() {
+        let v = json!({"alive":true,"version":"0.3.19","uptime_seconds":42,"keepalive_seconds":300,"models":[
+            {"id":"qualcomm/Qwen3-4B","type":"llm","runtime":"qairt","device":"npu","state":"active","idle_seconds":0}]});
+        let s = parse_status(&v);
+        assert!(s.alive);
+        assert_eq!(s.models[0].state, "active");
+        assert_eq!(s.models[0].device, "npu");
+        assert_eq!(parse_status(&json!({})).models.len(), 0);
+    }
+}

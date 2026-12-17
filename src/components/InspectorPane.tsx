@@ -1,6 +1,8 @@
 import { Cpu, RefreshCw, Sliders } from "lucide-react";
 import { ttsAvailable } from "../lib/tts";
 import { useStudioStore } from "../stores/useStudioStore";
+import { AdvancedSection } from "./AdvancedSection";
+import { TelemetryPanel } from "./TelemetryPanel";
 import type { PowerMode } from "../types/studio";
 
 export function InspectorPane() {
@@ -93,6 +95,8 @@ export function InspectorPane() {
         )}
       </div>
 
+      <TelemetryPanel />
+
       {/* NPU Layer Offload */}
       <div className="p-3 border-b border-[#232734] space-y-2 text-[12px]">
         <div className="flex justify-between items-center">
@@ -178,6 +182,8 @@ export function InspectorPane() {
           />
         </div>
       </div>
+
+      <AdvancedSection />
 
       {/* AppData Runtime Store */}
       <div className="p-3 font-mono-tabular text-[11px] text-[#8B92A5] space-y-1">

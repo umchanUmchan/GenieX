@@ -10,6 +10,7 @@ import { RuntimeSetupModal } from "./components/RuntimeSetupModal";
 import { ModelStoreView } from "./components/ModelStoreView";
 import { StatusBar } from "./components/StatusBar";
 import { TitleBar } from "./components/TitleBar";
+import { useTelemetryPolling } from "./lib/useTelemetryPolling";
 import { useStudioStore } from "./stores/useStudioStore";
 import type { WorkbenchTab } from "./types/studio";
 
@@ -26,6 +27,7 @@ export function App() {
   useEffect(() => {
     void init();
   }, [init]);
+  useTelemetryPolling();
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[#0C0D10] text-[#E5E7EB] overflow-hidden">

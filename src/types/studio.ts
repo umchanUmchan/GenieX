@@ -135,6 +135,8 @@ export interface ChatRequestPayload {
   nCtx: number;
   powerMode: PowerMode;
   enableThink: boolean;
+  /** Cap on generated tokens (the Arena sets it to keep runs comparable). */
+  maxTokens?: number;
 }
 
 // ---- M2: AI Hub & Model Store -------------------------------------------------
@@ -266,4 +268,116 @@ export interface Screenshot {
   dataUrl: string;
   width: number;
   height: number;
+}
+
+// ---- M4: telemetry, arena, bench ------------------------------------------------
+
+export interface EngineUtil {
+  available: boolean;
+  percent: number;
+  instances: number;
+  reason: string | null;
+}
+
+export interface Throughput {
+  prefillTps: number | null;
+  decodeTps: number | null;
+  avgPrefillTps: number | null;
+  avgDecodeTps: number | null;
+}
+
+export interface ServeModelState {
+  id: string;
+  state: string;
+  device: string;
+  runtime: string;
+  idleSeconds: number;
+}
+
+export interface ServeStatus {
+  alive: boolean;
+  version: string | null;
+  uptimeSeconds: number;
+  models: ServeModelState[];
+}
+
+export interface TelemetrySample {
+  tsMs: number;
+  appRssMb: number;
+  ramUsedGb: number;
+  ramTotalGb: number;
+  cpuPercent: number;
+  engine: { pid: number; name: string; rssMb: number } | null;
+  gpu: EngineUtil;
+  npu: EngineUtil;
+  throughput: Throughput | null;
+  requestsProcessing: number | null;
+  kvCacheRatio: number | null;
+  status: ServeStatus | null;
+  notes: string[];
+}
+
+export interface Stat {
+  median: number;
+  min: number;
+  max: number;
+  mean: number;
+  stdev: number;
+}
+
+export interface BenchCell {
+  cellId: string;
+  tool: string;
+  plugin: string;
+  device: string;
+  model: string;
+  ttftMs: Stat | null;
+  prefillTps: Stat | null;
+  decodeTps: Stat | null;
+  nPrompt: number | null;
+  nGen: number | null;
+  repetitions: number | null;
+  schemaVersion: string | null;
+}
+
+export interface MatrixRow {
+  cellId: string;
+  plugin: string;
+  device: string;
+  model: string;
+}
+
+export interface ToolStatus {
+  found: boolean;
+  path: string | null;
+  supported: boolean;
+  note: string;
+}
+
+export interface BenchStatus {
+  llamaBench: ToolStatus;
+  geniexBench: ToolStatus;
+}
+
+export interface RunRow {
+  id: string;
+  kind: "arena" | "bench";
+  title: string;
+  config: unknown;
+  result: unknown;
+  createdAt: number;
+}
+
+export interface AdvancedOptions {
+  qairtLib: string | null;
+  hexMmSelect: number | null;
+  hexMmFwht: number | null;
+  hexFaSelect: number | null;
+  hexagonDevices: number | null;
+}
+
+export interface AdvancedView {
+  options: AdvancedOptions;
+  preview: string;
+  restarted: boolean;
 }

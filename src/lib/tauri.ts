@@ -2,7 +2,14 @@ import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import catalogJson from "../../src-tauri/models.catalog.json";
 import type {
+  AdvancedOptions,
+  AdvancedView,
   AiHubCatalog,
+  BenchCell,
+  BenchStatus,
+  MatrixRow,
+  RunRow,
+  TelemetrySample,
   AiHubInstallResult,
   BridgeStatus,
   CatalogEntry,
@@ -407,4 +414,73 @@ export async function sttTranscribe(audio: string, language = "auto"): Promise<s
 export async function captureScreen(): Promise<Screenshot> {
   if (!isTauri()) throw new Error(NEEDS_TAURI);
   return invoke<Screenshot>("capture_screen");
+}
+
+// ---- M4: telemetry / arena / bench / advanced ---------------------------------------
+
+export async function telemetrySample(target: TargetMode): Promise<TelemetrySample> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<TelemetrySample>("telemetry_sample", { target });
+}
+
+export async function runSave(run: RunRow): Promise<void> {
+  if (isTauri()) await invoke("run_save", { run });
+}
+
+export async function runList(kind: RunRow["kind"], limit = 50): Promise<RunRow[]> {
+  if (!isTauri()) return [];
+  return invoke<RunRow[]>("run_list", { kind, limit });
+}
+
+export async function runDelete(id: string): Promise<void> {
+  if (isTauri()) await invoke("run_delete", { id });
+}
+
+/** Saves a report where the user picks; resolves to the path, or null if they cancelled. */
+export async function saveTextFile(suggestedName: string, contents: string): Promise<string | null> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<string | null>("save_text_file", { suggestedName, contents });
+}
+
+export async function benchStatus(): Promise<BenchStatus> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<BenchStatus>("bench_status");
+}
+
+export async function benchRunLlama(
+  model: string,
+  nPrompt: number,
+  nGen: number,
+  reps: number,
+  ngl?: number,
+): Promise<BenchCell[]> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<BenchCell[]>("bench_run_llama", { model, nPrompt, nGen, reps, ngl });
+}
+
+export async function benchRunGeniex(rows: MatrixRow[], extraArgs?: string[]): Promise<BenchCell[]> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<BenchCell[]>("bench_run_geniex", { rows, extraArgs });
+}
+
+export async function benchDownloadGeniex(onProgress: (p: InstallProgress) => void): Promise<string> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  const channel = new Channel<InstallProgress>();
+  channel.onmessage = onProgress;
+  return invoke<string>("bench_download_geniex", { onProgress: channel });
+}
+
+export async function benchImportGeniexZip(path: string): Promise<string> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<string>("bench_import_geniex_zip", { path });
+}
+
+export async function advancedGet(): Promise<AdvancedView> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<AdvancedView>("advanced_get");
+}
+
+export async function advancedSet(options: AdvancedOptions): Promise<AdvancedView> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<AdvancedView>("advanced_set", { options });
 }
