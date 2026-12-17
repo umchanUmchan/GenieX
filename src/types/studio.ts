@@ -129,6 +129,8 @@ export interface ChatRequestPayload {
   prompt: string;
   history: { role: string; content: string }[];
   images: string[];
+  /** Base64 audio Data URLs (16 kHz mono WAV) for models with a native audio encoder. */
+  audios?: string[];
   temperature: number;
   nCtx: number;
   powerMode: PowerMode;
@@ -234,4 +236,34 @@ export interface EntryView {
   /** GGUF at Q4_0: the quantization Hexagon NPU runs best. */
   npuQuant: boolean;
   installedQuants: string[];
+}
+
+// ---- M3: multimodal pipeline ----------------------------------------------------
+
+/** `null` means the capability could not be determined; the server then decides. */
+export interface ModelCaps {
+  vision: boolean | null;
+  audio: boolean | null;
+  reason: string;
+}
+
+export interface SttModel {
+  name: string;
+  file: string;
+  path: string;
+  sizeMb: number;
+}
+
+export interface SttStatus {
+  runtimeFound: boolean;
+  runtimeDir: string;
+  modelsDir: string;
+  models: SttModel[];
+  ready: boolean;
+}
+
+export interface Screenshot {
+  dataUrl: string;
+  width: number;
+  height: number;
 }

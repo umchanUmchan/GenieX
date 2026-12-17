@@ -11,10 +11,13 @@ import type {
   InstallProgress,
   LoadInfo,
   MessageRow,
+  ModelCaps,
   ModelCatalogEntry,
   RemoteInfo,
   RuntimeStatus,
   PerfRow,
+  Screenshot,
+  SttStatus,
   SessionRow,
   StoreSnapshot,
   StreamChunk,
@@ -358,4 +361,50 @@ export async function pickPath(
 export async function loadModel(target: TargetMode, request: ChatRequestPayload): Promise<LoadInfo> {
   if (!isTauri()) throw new Error(NEEDS_TAURI);
   return invoke<LoadInfo>("load_model", { target, request });
+}
+
+// ---- M3: multimodal pipeline ----------------------------------------------------
+
+export async function modelCapabilities(target: TargetMode, model: string): Promise<ModelCaps> {
+  if (!isTauri()) return { vision: null, audio: null, reason: "browser preview" };
+  return invoke<ModelCaps>("model_capabilities", { target, model });
+}
+
+export async function sttStatus(): Promise<SttStatus> {
+  if (!isTauri()) {
+    return { runtimeFound: false, runtimeDir: "", modelsDir: "", models: [], ready: false };
+  }
+  return invoke<SttStatus>("stt_status");
+}
+
+export async function sttDownloadRuntime(onProgress: (p: InstallProgress) => void): Promise<string> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  const channel = new Channel<InstallProgress>();
+  channel.onmessage = onProgress;
+  return invoke<string>("stt_download_runtime", { onProgress: channel });
+}
+
+export async function sttImportZip(path: string): Promise<string> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<string>("stt_import_zip", { path });
+}
+
+export async function sttDownloadModel(
+  name: string,
+  onProgress: (p: InstallProgress) => void,
+): Promise<string> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  const channel = new Channel<InstallProgress>();
+  channel.onmessage = onProgress;
+  return invoke<string>("stt_download_model", { name, onProgress: channel });
+}
+
+export async function sttTranscribe(audio: string, language = "auto"): Promise<string> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<string>("stt_transcribe", { audio, language });
+}
+
+export async function captureScreen(): Promise<Screenshot> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<Screenshot>("capture_screen");
 }

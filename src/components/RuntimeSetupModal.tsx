@@ -10,6 +10,7 @@ import {
   remoteHostStop,
 } from "../lib/tauri";
 import { useStudioStore } from "../stores/useStudioStore";
+import { SttSection } from "./SttSection";
 import type { InstallProgress } from "../types/studio";
 
 function Section({ title, badge, children }: { title: string; badge: ReactNode; children: ReactNode }) {
@@ -157,6 +158,8 @@ export function RuntimeSetupModal() {
               </button>
             </div>
           </Section>
+
+          <SttSection />
 
           <Section
             title="GenieX Local (Snapdragon, Hexagon NPU)"
