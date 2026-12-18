@@ -23,7 +23,9 @@ use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, Notify};
 
 const SERVER_EXE: &str = "llama-server.exe";
-const RELEASES_API: &str = "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest";
+/// The recent releases, newest first. Not `/releases/latest`: ggml-org publishes its
+/// binaries as `bNNNN` pre-releases, and "latest" can point at a release without assets.
+const RELEASES_API: &str = "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=20";
 pub const BADGE: &str = "x64 Compat Engine · Vulkan/CPU";
 
 struct Running {
@@ -161,8 +163,8 @@ impl X64CompatAdapter {
             .build()
             .map_err(|e| e.to_string())?;
 
-        emit("resolve", 0, None, "Querying latest llama.cpp release");
-        let release: Value = client
+        emit("resolve", 0, None, "Looking for the newest llama.cpp release with a Windows Vulkan build");
+        let releases: Value = client
             .get(RELEASES_API)
             .header("Accept", "application/vnd.github+json")
             .send()
@@ -173,7 +175,7 @@ impl X64CompatAdapter {
             .json()
             .await
             .map_err(|e| format!("GitHub release JSON invalid: {e}"))?;
-        let asset = select_asset(&release)?;
+        let asset = first_release_with(&releases, select_asset)?;
         (self.log)(
             "runtime_setup",
             &format!("selected asset {} ({} bytes)", asset.name, asset.size),
@@ -240,7 +242,31 @@ pub struct ReleaseAsset {
     pub sha256: Option<String>,
 }
 
-/// Picks the Windows x64 Vulkan build from a GitHub release JSON.
+/// Walks a GitHub releases list (newest first, drafts skipped) and returns what `select`
+/// finds in the first release that has it. A single release object works too.
+pub fn first_release_with<T>(
+    releases: &Value,
+    select: impl Fn(&Value) -> Result<T, String>,
+) -> Result<T, String> {
+    let list: Vec<&Value> = match releases.as_array() {
+        Some(a) => a.iter().collect(),
+        None => vec![releases],
+    };
+    let mut last_err = None;
+    for release in list {
+        if release.get("draft").and_then(Value::as_bool).unwrap_or(false) {
+            continue;
+        }
+        match select(release) {
+            Ok(found) => return Ok(found),
+            Err(e) => last_err = Some(e),
+        }
+    }
+    Err(last_err
+        .map(|e| format!("{e} (looked through the most recent releases)"))
+        .unwrap_or_else(|| "GitHub returned no releases".to_string()))
+}
+
 /// The vision/audio projector that belongs to `model`: one named after the
 /// model, `mmproj.gguf`, or the single projector of a downloaded repo folder.
 pub fn mmproj_for_model(model: &Path) -> Option<PathBuf> {
@@ -266,6 +292,7 @@ pub fn mmproj_for_model(model: &Path) -> Option<PathBuf> {
         .map(|(_, p)| p.clone())
 }
 
+/// Picks the Windows x64 Vulkan build from a GitHub release JSON.
 pub fn select_asset(release: &Value) -> Result<ReleaseAsset, String> {
     let assets = release
         .get("assets")
@@ -292,7 +319,7 @@ pub fn select_asset(release: &Value) -> Result<ReleaseAsset, String> {
             });
         }
     }
-    Err("No win-vulkan-x64 llama.cpp asset found in the latest release".to_string())
+    Err("No win-vulkan-x64 llama.cpp asset found in this release".to_string())
 }
 
 /// Extracts a llama.cpp release ZIP flat into `dest` (zip-slip safe). Any common
@@ -471,6 +498,31 @@ mod tests {
         assert_eq!(a.url, "u2");
         assert_eq!(a.sha256.as_deref(), Some("abcd"));
         assert!(select_asset(&json!({"assets":[]})).is_err());
+    }
+
+    #[test]
+    fn skips_releases_without_binaries_and_drafts() {
+        // Shape seen on ggml-org/llama.cpp: a semver release with no binaries sits first,
+        // the bNNNN pre-releases carry the ZIPs.
+        let releases = json!([
+            {"tag_name":"v1.2.0","assets":[{"name":"nightly-tag.txt","browser_download_url":"t","size":0}]},
+            {"tag_name":"b9","draft":true,"assets":[
+                {"name":"llama-b9-bin-win-vulkan-x64.zip","browser_download_url":"draft","size":1,"digest":"sha256:d"}]},
+            {"tag_name":"b8","prerelease":true,"assets":[
+                {"name":"llama-b8-bin-win-vulkan-x64.zip","browser_download_url":"good","size":3,"digest":"sha256:abc"}]},
+            {"tag_name":"b7","assets":[
+                {"name":"llama-b7-bin-win-vulkan-x64.zip","browser_download_url":"older","size":3}]},
+        ]);
+        let a = first_release_with(&releases, select_asset).unwrap();
+        assert_eq!((a.url.as_str(), a.sha256.as_deref()), ("good", Some("abc")));
+        // A single release object (the old `/releases/latest` shape) still works.
+        let one = json!({"assets":[{"name":"llama-b1-bin-win-vulkan-x64.zip","browser_download_url":"u","size":1}]});
+        assert_eq!(first_release_with(&one, select_asset).unwrap().url, "u");
+        // Nothing usable anywhere: a readable error, not a panic.
+        let none = json!([{"assets":[]}, {"assets":[{"name":"nightly-tag.txt","browser_download_url":"t"}]}]);
+        let err = first_release_with(&none, select_asset).unwrap_err();
+        assert!(err.contains("win-vulkan-x64") && err.contains("most recent releases"), "{err}");
+        assert!(first_release_with(&json!([]), select_asset).unwrap_err().contains("no releases"));
     }
 
     #[test]

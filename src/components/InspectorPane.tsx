@@ -1,7 +1,9 @@
-import { Cpu, RefreshCw, Sliders } from "lucide-react";
+import { Cpu, RefreshCw, ScrollText, Sliders } from "lucide-react";
+import { useState } from "react";
 import { ttsAvailable } from "../lib/tts";
 import { useStudioStore } from "../stores/useStudioStore";
 import { AdvancedSection } from "./AdvancedSection";
+import { LicensesModal } from "./LicensesModal";
 import { TelemetryPanel } from "./TelemetryPanel";
 import type { PowerMode } from "../types/studio";
 
@@ -23,6 +25,7 @@ export function InspectorPane() {
     backendMode,
   } = useStudioStore();
 
+  const [licensesOpen, setLicensesOpen] = useState(false);
   const hasDiscreteGpu = (hardware?.adapters ?? []).some((a) =>
     /nvidia|geforce|rtx|radeon (rx|pro)|arc [ab]/i.test(a.name),
   );
@@ -191,7 +194,15 @@ export function InspectorPane() {
         <div className="truncate" title={hardware?.x64RuntimeDir}>
           Runtime Dir: {hardware?.x64RuntimeDir ?? "%LOCALAPPDATA%\\GenieXStudio\\runtimes"}
         </div>
+        <button
+          onClick={() => setLicensesOpen(true)}
+          className="inline-flex items-center gap-1 text-[#8B92A5] hover:text-[#E5E7EB] cursor-pointer"
+        >
+          <ScrollText className="w-3 h-3" strokeWidth={1.6} />
+          Licenses &amp; notices
+        </button>
       </div>
+      {licensesOpen && <LicensesModal onClose={() => setLicensesOpen(false)} />}
     </aside>
   );
 }

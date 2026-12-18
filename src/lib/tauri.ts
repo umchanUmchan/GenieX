@@ -7,6 +7,11 @@ import type {
   AiHubCatalog,
   BenchCell,
   BenchStatus,
+  CloudJob,
+  CloudStatus,
+  Downloaded,
+  LicenseConsent,
+  TokenStatus,
   MatrixRow,
   RunRow,
   TelemetrySample,
@@ -351,6 +356,11 @@ export async function aihubInstall(
   return invoke<AiHubInstallResult>("aihub_install", { model, chipset, precision, onProgress: channelFor(onProgress) });
 }
 
+export async function openLicenseUrl(url: string): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  await invoke("open_license_url", { url });
+}
+
 export async function openBundlesDir(): Promise<void> {
   if (!isTauri()) throw new Error(NEEDS_TAURI);
   await invoke("open_bundles_dir");
@@ -483,4 +493,62 @@ export async function advancedGet(): Promise<AdvancedView> {
 export async function advancedSet(options: AdvancedOptions): Promise<AdvancedView> {
   if (!isTauri()) throw new Error(NEEDS_TAURI);
   return invoke<AdvancedView>("advanced_set", { options });
+}
+
+// ---- M5: AI Hub cloud bridge --------------------------------------------------------
+
+export async function aihubTokenStatus(): Promise<TokenStatus> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<TokenStatus>("aihub_token_status");
+}
+
+export async function aihubTokenSave(token: string): Promise<TokenStatus> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<TokenStatus>("aihub_token_save", { token });
+}
+
+export async function aihubTokenClear(): Promise<TokenStatus> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<TokenStatus>("aihub_token_clear");
+}
+
+export async function aihubCloudStatus(): Promise<CloudStatus> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<CloudStatus>("aihub_cloud_status");
+}
+
+export async function aihubCloudSetup(onProgress: (p: InstallProgress) => void): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  await invoke("aihub_cloud_setup", { onProgress: channelFor(onProgress) });
+}
+
+export async function aihubCloudCheck(): Promise<number> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<number>("aihub_cloud_check");
+}
+
+export async function aihubJobs(limit = 50): Promise<CloudJob[]> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<CloudJob[]>("aihub_jobs", { limit });
+}
+
+export async function aihubJobDownload(jobId: string): Promise<Downloaded> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<Downloaded>("aihub_job_download", { jobId });
+}
+
+// ---- M5: model license consent -----------------------------------------------------------
+
+export async function licenseConsentGet(modelId: string): Promise<LicenseConsent | null> {
+  if (!isTauri()) return null;
+  return invoke<LicenseConsent | null>("license_consent_get", { modelId });
+}
+
+export async function licenseConsentSave(modelId: string, license: string): Promise<void> {
+  if (isTauri()) await invoke("license_consent_save", { modelId, license });
+}
+
+export async function licenseConsentList(): Promise<LicenseConsent[]> {
+  if (!isTauri()) return [];
+  return invoke<LicenseConsent[]>("license_consent_list");
 }
