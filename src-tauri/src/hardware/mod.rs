@@ -44,6 +44,9 @@ pub fn probe_hardware() -> HardwareInfo {
         .first()
         .map(|c| c.brand().trim().to_string())
         .filter(|s| !s.is_empty())
+        // sysinfo reads the brand string from CPUID, which Arm64 lacks, so it
+        // comes back empty on Windows on Snapdragon. Ask the registry instead.
+        .or_else(cpu_brand_fallback)
         .unwrap_or_else(|| "Unknown Processor".to_string());
 
     let logical_cores = sys.cpus().len();
@@ -138,104 +141,216 @@ fn find_binary_in_path(name: &str) -> Option<String> {
     None
 }
 
+/// DXCore hardware-type attribute for NPUs. The `windows` 0.58 bindings do not
+/// export it; the value comes from the Windows SDK `dxcore_interface.h`.
+/// Windows exposes an NPU under this attribute, usually without D3D12 core
+/// compute, so a compute-attribute query alone never lists it.
+#[cfg(target_os = "windows")]
+const DXCORE_HARDWARE_TYPE_ATTRIBUTE_NPU: windows::core::GUID =
+    windows::core::GUID::from_u128(0xd46140c4_add7_451b_9e56_06fe8c3b58ed);
+
+/// Label shown in the Inspector. The frontend colours any kind that contains "NPU".
+fn classify_adapter_kind(
+    is_hardware: bool,
+    is_npu: bool,
+    supports_compute: bool,
+    supports_graphics: bool,
+) -> &'static str {
+    if !is_hardware {
+        "Software"
+    } else if is_npu || (supports_compute && !supports_graphics) {
+        "NPU / Compute"
+    } else {
+        "GPU"
+    }
+}
+
+#[cfg(target_os = "windows")]
+unsafe fn adapter_property_bytes(
+    adapter: &windows::Win32::Graphics::DXCore::IDXCoreAdapter,
+    property: windows::Win32::Graphics::DXCore::DXCoreAdapterProperty,
+) -> Option<Vec<u8>> {
+    use std::ffi::c_void;
+    if !adapter.IsPropertySupported(property) {
+        return None;
+    }
+    let sz = adapter.GetPropertySize(property).ok()?;
+    if sz == 0 {
+        return None;
+    }
+    let mut buf = vec![0u8; sz];
+    adapter
+        .GetProperty(property, buf.len(), buf.as_mut_ptr() as *mut c_void)
+        .ok()?;
+    Some(buf)
+}
+
+#[cfg(target_os = "windows")]
+unsafe fn collect_dxcore_adapters(
+    factory: &windows::Win32::Graphics::DXCore::IDXCoreAdapterFactory,
+    attributes: &[windows::core::GUID],
+    out: &mut Vec<DxCoreAdapterInfo>,
+    seen_luids: &mut Vec<Vec<u8>>,
+) {
+    use windows::Win32::Graphics::DXCore::{
+        DriverDescription, IDXCoreAdapter, IDXCoreAdapterList, InstanceLuid, IsHardware,
+        DXCORE_ADAPTER_ATTRIBUTE_D3D12_CORE_COMPUTE, DXCORE_ADAPTER_ATTRIBUTE_D3D12_GRAPHICS,
+    };
+
+    let Ok(list) = factory.CreateAdapterList::<IDXCoreAdapterList>(attributes) else {
+        return;
+    };
+
+    for i in 0..list.GetAdapterCount() {
+        let Ok(adapter) = list.GetAdapter::<IDXCoreAdapter>(i) else {
+            continue;
+        };
+
+        // The same adapter can answer more than one query; list it once.
+        if let Some(luid) = adapter_property_bytes(&adapter, InstanceLuid) {
+            if seen_luids.contains(&luid) {
+                continue;
+            }
+            seen_luids.push(luid);
+        }
+
+        let supports_compute =
+            adapter.IsAttributeSupported(&DXCORE_ADAPTER_ATTRIBUTE_D3D12_CORE_COMPUTE);
+        let supports_graphics =
+            adapter.IsAttributeSupported(&DXCORE_ADAPTER_ATTRIBUTE_D3D12_GRAPHICS);
+        let is_npu = adapter.IsAttributeSupported(&DXCORE_HARDWARE_TYPE_ATTRIBUTE_NPU);
+
+        let is_hardware = adapter_property_bytes(&adapter, IsHardware)
+            .and_then(|b| b.first().copied())
+            .map(|b| b != 0)
+            .unwrap_or(true);
+
+        let name = adapter_property_bytes(&adapter, DriverDescription)
+            .map(|b| {
+                String::from_utf8_lossy(&b)
+                    .trim_end_matches('\0')
+                    .trim()
+                    .to_string()
+            })
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| format!("Compute Adapter #{}", out.len()));
+
+        out.push(DxCoreAdapterInfo {
+            name,
+            kind: classify_adapter_kind(is_hardware, is_npu, supports_compute, supports_graphics)
+                .to_string(),
+            is_hardware,
+            supports_compute,
+            supports_graphics,
+        });
+    }
+}
+
 #[cfg(target_os = "windows")]
 pub fn enumerate_dxcore_adapters() -> Vec<DxCoreAdapterInfo> {
-    use std::ffi::c_void;
     use windows::Win32::Graphics::DXCore::{
-        DXCoreCreateAdapterFactory, DriverDescription, IDXCoreAdapter,
-        IDXCoreAdapterFactory, IDXCoreAdapterList, IsHardware,
+        DXCoreCreateAdapterFactory, IDXCoreAdapterFactory,
         DXCORE_ADAPTER_ATTRIBUTE_D3D12_CORE_COMPUTE,
-        DXCORE_ADAPTER_ATTRIBUTE_D3D12_GRAPHICS,
     };
 
     let mut out = Vec::new();
+    let mut seen_luids = Vec::new();
     unsafe {
         let Ok(factory) = DXCoreCreateAdapterFactory::<IDXCoreAdapterFactory>() else {
             return out;
         };
-
-        let compute_attrs = [DXCORE_ADAPTER_ATTRIBUTE_D3D12_CORE_COMPUTE];
-        let Ok(list) = factory.CreateAdapterList::<IDXCoreAdapterList>(&compute_attrs) else {
-            return out;
-        };
-
-        let count = list.GetAdapterCount();
-        for i in 0..count {
-            let Ok(adapter) = list.GetAdapter::<IDXCoreAdapter>(i) else {
-                continue;
-            };
-
-            let supports_compute =
-                adapter.IsAttributeSupported(&DXCORE_ADAPTER_ATTRIBUTE_D3D12_CORE_COMPUTE);
-            let supports_graphics =
-                adapter.IsAttributeSupported(&DXCORE_ADAPTER_ATTRIBUTE_D3D12_GRAPHICS);
-
-            let mut is_hardware = true;
-            if adapter.IsPropertySupported(IsHardware) {
-                if let Ok(sz) = adapter.GetPropertySize(IsHardware) {
-                    if sz > 0 {
-                        let mut buf = vec![0u8; sz];
-                        if adapter
-                            .GetProperty(
-                                IsHardware,
-                                buf.len(),
-                                buf.as_mut_ptr() as *mut c_void,
-                            )
-                            .is_ok()
-                        {
-                            is_hardware = buf[0] != 0;
-                        }
-                    }
-                }
-            }
-
-            let mut name = format!("Compute Adapter #{i}");
-            if adapter.IsPropertySupported(DriverDescription) {
-                if let Ok(sz) = adapter.GetPropertySize(DriverDescription) {
-                    if sz > 0 {
-                        let mut buf = vec![0u8; sz];
-                        if adapter
-                            .GetProperty(
-                                DriverDescription,
-                                buf.len(),
-                                buf.as_mut_ptr() as *mut c_void,
-                            )
-                            .is_ok()
-                        {
-                            let parsed = String::from_utf8_lossy(&buf)
-                                .trim_end_matches('\0')
-                                .trim()
-                                .to_string();
-                            if !parsed.is_empty() {
-                                name = parsed;
-                            }
-                        }
-                    }
-                }
-            }
-
-            let kind = if !is_hardware {
-                "Software"
-            } else if supports_compute && !supports_graphics {
-                "NPU / Compute"
-            } else {
-                "GPU"
-            }
-            .to_string();
-
-            out.push(DxCoreAdapterInfo {
-                name,
-                kind,
-                is_hardware,
-                supports_compute,
-                supports_graphics,
-            });
-        }
+        // Pass 1: D3D12 compute-capable adapters (GPUs and the software renderer).
+        collect_dxcore_adapters(
+            &factory,
+            &[DXCORE_ADAPTER_ATTRIBUTE_D3D12_CORE_COMPUTE],
+            &mut out,
+            &mut seen_luids,
+        );
+        // Pass 2: NPUs (Hexagon on Snapdragon), which pass 1 does not return.
+        collect_dxcore_adapters(
+            &factory,
+            &[DXCORE_HARDWARE_TYPE_ATTRIBUTE_NPU],
+            &mut out,
+            &mut seen_luids,
+        );
     }
     out
+}
+
+/// CPU model name from the registry (works on Arm64, unlike sysinfo's CPUID read).
+#[cfg(target_os = "windows")]
+fn cpu_brand_fallback() -> Option<String> {
+    use windows::core::w;
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
+
+    let mut buf = [0u16; 256];
+    let mut len = (buf.len() * 2) as u32;
+    let rc = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            w!("HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0"),
+            w!("ProcessorNameString"),
+            RRF_RT_REG_SZ,
+            None,
+            Some(buf.as_mut_ptr().cast()),
+            Some(&mut len),
+        )
+    };
+    if rc.0 != 0 {
+        return None;
+    }
+    let units = (len as usize / 2).min(buf.len());
+    let s = String::from_utf16_lossy(&buf[..units]);
+    let s = s.trim_end_matches('\0').trim().to_string();
+    (!s.is_empty()).then_some(s)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn cpu_brand_fallback() -> Option<String> {
+    None
 }
 
 #[cfg(not(target_os = "windows"))]
 pub fn enumerate_dxcore_adapters() -> Vec<DxCoreAdapterInfo> {
     Vec::new()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn npu_hardware_type_is_labelled_npu_even_without_compute_attribute() {
+        assert_eq!(classify_adapter_kind(true, true, false, false), "NPU / Compute");
+    }
+
+    #[test]
+    fn compute_only_adapter_is_still_labelled_npu() {
+        assert_eq!(classify_adapter_kind(true, false, true, false), "NPU / Compute");
+    }
+
+    #[test]
+    fn gpu_and_software_adapters_keep_their_labels() {
+        assert_eq!(classify_adapter_kind(true, false, true, true), "GPU");
+        assert_eq!(classify_adapter_kind(false, false, true, true), "Software");
+        // A software adapter is never an NPU, whatever else it reports.
+        assert_eq!(classify_adapter_kind(false, true, true, false), "Software");
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn cpu_brand_fallback_reads_a_name_from_the_registry() {
+        let name = cpu_brand_fallback().expect("registry has ProcessorNameString");
+        assert!(!name.is_empty() && !name.contains('\0'));
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn dxcore_enumeration_lists_each_adapter_once() {
+        let adapters = enumerate_dxcore_adapters();
+        let mut seen = std::collections::HashSet::new();
+        for a in &adapters {
+            assert!(seen.insert((a.name.clone(), a.kind.clone())), "duplicate: {}", a.name);
+        }
+    }
 }
