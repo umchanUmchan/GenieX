@@ -384,8 +384,14 @@ class Job:
 class M:
     def download(s, path):
         open(path, "wb").write(b"PK\x03\x04fake"); return path
+# Shape of the real qai-hub 0.61 client (checked against the installed package, 2026-12-18):
+# there is no `get_jobs`; bulk listing returns JobSummary objects with `status` (a JobStatus
+# value, not a method) and `device_name` (a string).
+class JobSummary:
+    def __init__(s, i, t, day): s.job_id = i; s.job_type = t; s.name = "model " + i; s.date = datetime.datetime(2026, 12, day, 10); s.username = "me"; s.status = St(); s.url = "https://app.aihub.qualcomm.com/jobs/" + i; s.device_name = "Snapdragon X Elite CRD"
+_SUMMARIES = [JobSummary("jcccc3", JobType.LINK, 1), JobSummary("jbbbb2", JobType.PROFILE, 2), JobSummary("jaaaa1", JobType.COMPILE, 3)]
 def get_devices(): _auth(); return [1, 2, 3]
-def get_jobs(limit=50): _auth(); return [Job("jaaaa1", JobType.COMPILE), Job("jbbbb2", JobType.PROFILE), Job("jcccc3", JobType.LINK)]
+def get_job_summaries(offset=0, limit=50, creator=None, state=None, type=None, project=None): _auth(); return [j for j in _SUMMARIES if type is None or j.job_type == type][offset:offset + limit]
 def get_job(i): _auth(); return Job(i, JobType.COMPILE)
 "#,
         )
@@ -410,6 +416,7 @@ def get_job(i): _auth(); return Job(i, JobType.COMPILE)
         let jobs = parse_jobs(&finish(code, &out, &err).unwrap()).unwrap();
         assert_eq!(jobs.iter().map(|j| j.id.as_str()).collect::<Vec<_>>(), ["jaaaa1", "jcccc3"], "profile jobs are filtered out");
         assert_eq!((jobs[0].kind.as_str(), jobs[0].state.as_str(), jobs[0].success), ("compile", "SUCCESS", true));
+        assert_eq!(jobs[0].device, "Snapdragon X Elite CRD", "summaries carry device_name");
         let outdir = base.join("dl");
         let (code, out, err) = run(vec!["download", "jaaaa1", outdir.to_str().unwrap()]).await.unwrap();
         let d = parse_download(&finish(code, &out, &err).unwrap()).unwrap();

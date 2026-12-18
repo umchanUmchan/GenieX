@@ -49,7 +49,10 @@ def kind_of(job):
 
 
 def status_of(job):
-    st = job.get_status()
+    # A job summary (what the bulk listing returns) carries `status`; a full Job has `get_status()`.
+    st = getattr(job, "status", None)
+    if st is None or callable(st):
+        st = job.get_status()
     code = getattr(st, "code", None)
     state = getattr(code, "name", None) or str(code if code is not None else getattr(st, "state", ""))
     return state.split(".")[-1], bool(getattr(st, "success", False))
@@ -58,7 +61,8 @@ def status_of(job):
 def describe(job):
     state, ok = status_of(job)
     date = getattr(job, "date", None)
-    device = getattr(getattr(job, "device", None), "name", "") or ""
+    # Summaries have `device_name` (a string); full jobs have `device.name`.
+    device = getattr(job, "device_name", None) or getattr(getattr(job, "device", None), "name", "") or ""
     return {
         "id": str(getattr(job, "job_id", "")),
         "kind": kind_of(job),
@@ -76,11 +80,46 @@ def cmd_check():
     emit({"ok": True, "devices": len(devices)})
 
 
-def cmd_list(limit):
+def _stamp(job):
+    date = getattr(job, "date", None)
     try:
-        jobs = hub.get_jobs(limit=limit)
+        return date.timestamp()
+    except Exception:
+        return 0.0
+
+
+def list_jobs(limit):
+    """Compile and link jobs, newest first.
+
+    The real client (checked against qai-hub 0.61) has no `get_jobs`: bulk listing is
+    `get_job_summaries(offset, limit, creator, state, type, project)`. Older clients
+    exposed `get_jobs`, which is still tried when `get_job_summaries` is absent.
+    """
+    if hasattr(hub, "get_job_summaries"):
+        job_type = getattr(hub, "JobType", None)
+        found = []
+        for name in ("COMPILE", "LINK"):
+            wanted = getattr(job_type, name, None)
+            try:
+                found.extend(hub.get_job_summaries(limit=limit, type=wanted) if wanted is not None else hub.get_job_summaries(limit=limit))
+            except TypeError:
+                found.extend(hub.get_job_summaries(limit=limit))
+        seen, unique = set(), []
+        for job in found:
+            key = str(getattr(job, "job_id", id(job)))
+            if key not in seen:
+                seen.add(key)
+                unique.append(job)
+        unique.sort(key=_stamp, reverse=True)
+        return unique
+    try:
+        return list(hub.get_jobs(limit=limit))
     except TypeError:
-        jobs = hub.get_jobs()
+        return list(hub.get_jobs())
+
+
+def cmd_list(limit):
+    jobs = list_jobs(limit)
     rows = []
     for job in jobs:
         if kind_of(job) in ("compile", "link"):
