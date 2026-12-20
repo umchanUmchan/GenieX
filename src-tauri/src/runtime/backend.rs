@@ -40,6 +40,9 @@ pub struct ChatRequest {
     pub power_mode: String,
     #[serde(default = "default_true")]
     pub enable_think: bool,
+    /// Cap on generated tokens (`max_tokens`); the Arena sets it so runs stay comparable.
+    #[serde(default)]
+    pub max_tokens: Option<u32>,
 }
 
 fn default_temperature() -> f32 {
@@ -120,6 +123,9 @@ impl ChatRequest {
         body.insert("messages".into(), self.openai_messages_with(audio));
         body.insert("stream".into(), json!(true));
         body.insert("temperature".into(), json!(self.temperature));
+        if let Some(n) = self.max_tokens.filter(|n| *n > 0) {
+            body.insert("max_tokens".into(), json!(n));
+        }
         // Terminal chunk then carries `timings` + `usage` on both servers.
         body.insert("stream_options".into(), json!({ "include_usage": true }));
         body
@@ -166,6 +172,16 @@ mod tests {
             "images": ["data:image/png;base64,AAAA"]
         }))
         .unwrap()
+    }
+
+    #[test]
+    fn max_tokens_is_sent_only_when_set() {
+        let mut r = req();
+        assert!(r.openai_body_with(AudioStyle::DataUrl).get("max_tokens").is_none());
+        r.max_tokens = Some(64);
+        assert_eq!(r.openai_body_with(AudioStyle::DataUrl)["max_tokens"], 64);
+        r.max_tokens = Some(0);
+        assert!(r.openai_body_with(AudioStyle::LlamaServer).get("max_tokens").is_none());
     }
 
     #[test]

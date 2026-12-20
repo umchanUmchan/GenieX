@@ -60,6 +60,12 @@ impl X64CompatAdapter {
         }
     }
 
+    /// PID and port of the llama-server this adapter runs, if any.
+    pub async fn engine_endpoint(&self) -> Option<(u32, u16)> {
+        let slot = self.running.lock().await;
+        slot.as_ref().and_then(|r| r.child.id().map(|pid| (pid, r.port)))
+    }
+
     pub fn runtime_dir(&self) -> &Path {
         &self.runtime_dir
     }
@@ -372,7 +378,8 @@ impl InferenceBackend for X64CompatAdapter {
             .arg(&model_path)
             .args(["--host", "127.0.0.1", "--port", &port.to_string()])
             .args(["-c", &req.n_ctx.to_string()])
-            .args(["-ngl", &ngl.to_string()]);
+            .args(["-ngl", &ngl.to_string()])
+            .arg("--metrics");
         if let Some(mmproj) = self.mmproj_for(&model_path) {
             (self.log)("llama-server", &format!("using projector {}", mmproj.display()));
             cmd.arg("--mmproj").arg(mmproj);

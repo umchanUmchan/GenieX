@@ -1,3 +1,4 @@
+pub mod advanced;
 pub mod aihub;
 pub mod caps;
 pub mod backend;

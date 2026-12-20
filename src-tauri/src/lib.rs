@@ -1,9 +1,12 @@
+mod bench;
 mod capture;
 mod commands_media;
+mod commands_perf;
 mod commands_store;
 mod hardware;
 mod modelstore;
 mod runtime;
+mod telemetry;
 mod storage;
 
 use hardware::{probe_hardware, HardwareInfo};
@@ -31,8 +34,10 @@ struct AppState {
     remote: Arc<GeniexRemoteAdapter>,
     remote_host: tokio::sync::Mutex<Option<RemoteHost>>,
     storage: Storage,
-    cancel: std::sync::Mutex<Option<Arc<Notify>>>,
+    /// One entry per in-flight chat stream (the Arena runs two at once); Stop cancels all of them.
+    cancel: std::sync::Mutex<Vec<(u64, Arc<Notify>)>>,
     transfer: commands_store::TransferSlot,
+    telemetry: tokio::sync::Mutex<commands_perf::TelemetryState>,
     log: LogSink,
 }
 
@@ -157,7 +162,8 @@ async fn stream_chat(
     let badge = backend.badge();
 
     let cancel = Arc::new(Notify::new());
-    *state.cancel.lock().unwrap() = Some(cancel.clone());
+    let cancel_id: u64 = rand::random();
+    state.cancel.lock().unwrap().push((cancel_id, cancel.clone()));
 
     let result = async {
         // Refuse attachments the model would silently drop (or fail on) before any server starts.
@@ -171,7 +177,7 @@ async fn stream_chat(
     }
     .await;
 
-    *state.cancel.lock().unwrap() = None;
+    state.cancel.lock().unwrap().retain(|(id, _)| *id != cancel_id);
 
     if let Err(message) = result {
         on_chunk.send(error_chunk(&badge, message)).map_err(|e| e.to_string())?;
@@ -181,7 +187,7 @@ async fn stream_chat(
 
 #[tauri::command]
 fn cancel_chat(state: State<'_, AppState>) {
-    if let Some(n) = state.cancel.lock().unwrap().as_ref() {
+    for (_, n) in state.cancel.lock().unwrap().iter() {
         n.notify_one();
     }
 }
@@ -367,14 +373,17 @@ pub fn run() {
             let storage = Storage::open(&db_path)?;
             log("storage", &format!("SQLite ready at {}", db_path.display()));
 
+            let local = Arc::new(GeniexLocalAdapter::new(log.clone()));
+            local.load_advanced(runtime::advanced::load(&runtime::advanced::settings_path()));
             app.manage(AppState {
                 x64: Arc::new(X64CompatAdapter::new(log.clone())),
-                local: Arc::new(GeniexLocalAdapter::new(log.clone())),
+                local,
                 remote: Arc::new(GeniexRemoteAdapter::new(log.clone())),
                 remote_host: tokio::sync::Mutex::new(None),
                 storage,
-                cancel: std::sync::Mutex::new(None),
+                cancel: std::sync::Mutex::new(Vec::new()),
                 transfer: commands_store::TransferSlot::new(),
+                telemetry: tokio::sync::Mutex::new(commands_perf::TelemetryState::new()),
                 log,
             });
             Ok(())
@@ -391,6 +400,18 @@ pub fn run() {
             commands_media::stt_download_model,
             commands_media::stt_transcribe,
             commands_media::capture_screen,
+            commands_perf::telemetry_sample,
+            commands_perf::run_save,
+            commands_perf::run_list,
+            commands_perf::run_delete,
+            commands_perf::save_text_file,
+            commands_perf::bench_status,
+            commands_perf::bench_run_llama,
+            commands_perf::bench_run_geniex,
+            commands_perf::bench_download_geniex,
+            commands_perf::bench_import_geniex_zip,
+            commands_perf::advanced_get,
+            commands_perf::advanced_set,
             cancel_chat,
             runtime_status,
             x64_import_zip,
