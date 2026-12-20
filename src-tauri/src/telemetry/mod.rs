@@ -134,8 +134,9 @@ pub fn parse_status(v: &Value) -> ServeStatus {
 #[serde(rename_all = "camelCase")]
 pub struct EngineUtil {
     pub available: bool,
-    /// Highest utilisation among the engine instances, in percent.
+    /// Busiest engine's utilisation in percent (processes sharing an engine are added up).
     pub percent: f64,
+    /// Number of engines measured.
     pub instances: usize,
     /// Why it is unavailable (shown in a tooltip).
     pub reason: Option<String>,

@@ -10,6 +10,9 @@ pub struct DxCoreAdapterInfo {
     pub is_hardware: bool,
     pub supports_compute: bool,
     pub supports_graphics: bool,
+    /// Adapter LUID as `0xHIGH_0xLOW`, the form Windows uses in `GPU Engine` counter
+    /// instance names (`..._luid_0x00000000_0x00011CAA_phys_0_eng_0_...`).
+    pub luid: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -149,6 +152,25 @@ fn find_binary_in_path(name: &str) -> Option<String> {
 const DXCORE_HARDWARE_TYPE_ATTRIBUTE_NPU: windows::core::GUID =
     windows::core::GUID::from_u128(0xd46140c4_add7_451b_9e56_06fe8c3b58ed);
 
+/// DXCore `InstanceLuid` bytes (a LUID: `LowPart` u32 then `HighPart` i32, little-endian)
+/// -> `0x00000000_0x00011CAA`, matching the `luid_` part of `GPU Engine` counter instances.
+pub fn format_luid(bytes: &[u8]) -> Option<String> {
+    let b = bytes.get(..8)?;
+    let low = u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+    let high = u32::from_le_bytes([b[4], b[5], b[6], b[7]]);
+    Some(format!("0x{high:08X}_0x{low:08X}"))
+}
+
+/// LUIDs of the hardware NPU adapters. Windows on Snapdragon has no `NPU Engine` counter
+/// set; it reports the Hexagon NPU's engines under `GPU Engine` with this LUID.
+pub fn npu_adapter_luids() -> Vec<String> {
+    enumerate_dxcore_adapters()
+        .into_iter()
+        .filter(|a| a.is_hardware && a.kind.contains("NPU"))
+        .filter_map(|a| a.luid)
+        .collect()
+}
+
 /// Label shown in the Inspector. The frontend colours any kind that contains "NPU".
 fn classify_adapter_kind(
     is_hardware: bool,
@@ -207,12 +229,14 @@ unsafe fn collect_dxcore_adapters(
         };
 
         // The same adapter can answer more than one query; list it once.
-        if let Some(luid) = adapter_property_bytes(&adapter, InstanceLuid) {
-            if seen_luids.contains(&luid) {
+        let luid_bytes = adapter_property_bytes(&adapter, InstanceLuid);
+        if let Some(luid) = &luid_bytes {
+            if seen_luids.contains(luid) {
                 continue;
             }
-            seen_luids.push(luid);
+            seen_luids.push(luid.clone());
         }
+        let luid = luid_bytes.as_deref().and_then(format_luid);
 
         let supports_compute =
             adapter.IsAttributeSupported(&DXCORE_ADAPTER_ATTRIBUTE_D3D12_CORE_COMPUTE);
@@ -242,6 +266,7 @@ unsafe fn collect_dxcore_adapters(
             is_hardware,
             supports_compute,
             supports_graphics,
+            luid,
         });
     }
 }
@@ -335,6 +360,16 @@ mod tests {
         assert_eq!(classify_adapter_kind(false, false, true, true), "Software");
         // A software adapter is never an NPU, whatever else it reports.
         assert_eq!(classify_adapter_kind(false, true, true, false), "Software");
+    }
+
+    #[test]
+    fn luid_is_formatted_like_gpu_engine_counter_instances() {
+        // LowPart 0x00011CAA, HighPart 0 (little-endian), as DXCore returns it.
+        let bytes = [0xAA, 0x1C, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00];
+        assert_eq!(format_luid(&bytes).as_deref(), Some("0x00000000_0x00011CAA"));
+        let high = [0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00];
+        assert_eq!(format_luid(&high).as_deref(), Some("0x00000002_0x00000001"));
+        assert_eq!(format_luid(&[1, 2, 3]), None);
     }
 
     #[cfg(target_os = "windows")]

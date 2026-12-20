@@ -13,6 +13,8 @@ export interface DxCoreAdapterInfo {
   isHardware: boolean;
   supportsCompute: boolean;
   supportsGraphics: boolean;
+  /** `0xHIGH_0xLOW`, as in Windows `GPU Engine` counter instance names. */
+  luid?: string | null;
 }
 
 export interface HardwareInfo {
