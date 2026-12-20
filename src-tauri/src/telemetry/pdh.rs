@@ -1,11 +1,17 @@
 //! GPU / NPU engine utilisation from Windows performance counters (the same counters
 //! Task Manager reads). Counter sets that do not exist on this machine (no NPU, older
 //! Windows) are reported as unavailable instead of failing.
+//!
+//! On Windows on Snapdragon there is no `NPU Engine` counter set: Windows reports the
+//! Hexagon NPU's engines under `GPU Engine`, tagged with the NPU adapter's LUID. So the
+//! `GPU Engine` instances are split by LUID (from DXCore) into the GPU and NPU readings;
+//! without that split the NPU's load showed up as GPU load.
 
 use super::EngineUtil;
+use std::collections::BTreeMap;
 
-/// Counter paths, in order of preference. `NPU Engine` is the counter set Task Manager
-/// uses for NPUs on Windows 11 24H2+; it was not validated on Snapdragon hardware.
+/// Counter paths. `NPU Engine` is used when a machine has it; otherwise the NPU is read
+/// from `GPU Engine` by LUID.
 pub const NPU_PATHS: &[&str] = &["\\NPU Engine(*)\\Utilization Percentage"];
 pub const GPU_PATHS: &[&str] = &["\\GPU Engine(*)\\Utilization Percentage"];
 
@@ -24,6 +30,46 @@ pub fn to_util(values: Option<Vec<f64>>, reason: &str) -> EngineUtil {
         },
         None => EngineUtil { available: false, percent: 0.0, instances: 0, reason: Some(reason.to_string()) },
     }
+}
+
+/// `pid_8216_luid_0x00000000_0x00011CAA_phys_0_eng_0_engtype_Compute`
+/// -> (`0x00000000_0x00011caa`, `0x00000000_0x00011caa_phys_0_eng_0`): the adapter LUID
+/// and the engine, both lower-case.
+pub fn engine_of(instance: &str) -> Option<(String, String)> {
+    let s = instance.to_ascii_lowercase();
+    let start = s.find("luid_")? + "luid_".len();
+    let rest = &s[start..];
+    let luid_end = rest.find("_phys_")?;
+    let engine_end = rest.find("_engtype_").unwrap_or(rest.len());
+    Some((rest[..luid_end].to_string(), rest[..engine_end].to_string()))
+}
+
+/// Splits `GPU Engine` instances into GPU engines and NPU engines by adapter LUID, adding
+/// up the processes that share an engine (as Task Manager does). Returns per-engine totals.
+pub fn split_engines(items: &[(String, f64)], npu_luids: &[String]) -> (Vec<f64>, Vec<f64>) {
+    let npu: Vec<String> = npu_luids.iter().map(|l| l.to_ascii_lowercase()).collect();
+    let mut gpu_engines: BTreeMap<String, f64> = BTreeMap::new();
+    let mut npu_engines: BTreeMap<String, f64> = BTreeMap::new();
+    for (name, value) in items {
+        if !value.is_finite() {
+            continue;
+        }
+        match engine_of(name) {
+            Some((luid, engine)) if npu.contains(&luid) => *npu_engines.entry(engine).or_default() += value,
+            Some((_, engine)) => *gpu_engines.entry(engine).or_default() += value,
+            None => *gpu_engines.entry(name.clone()).or_default() += value,
+        }
+    }
+    (gpu_engines.into_values().collect(), npu_engines.into_values().collect())
+}
+
+/// NPU reading from its `GPU Engine` instances. No instance means no process has the NPU
+/// open, which is an idle NPU, not a missing one.
+pub fn npu_from_gpu_engines(engines: Vec<f64>) -> EngineUtil {
+    if engines.is_empty() {
+        return EngineUtil { available: true, percent: 0.0, instances: 0, reason: None };
+    }
+    to_util(Some(engines), "no NPU engine readings")
 }
 
 #[cfg(windows)]
@@ -67,8 +113,9 @@ mod imp {
             }
         }
 
-        /// Values of every instance; rate counters need two collections, so the first call is empty.
-        pub fn read(&mut self) -> Option<Vec<f64>> {
+        /// Instance name and value of every instance; rate counters need two
+        /// collections, so the first call is empty.
+        pub fn read_named(&mut self) -> Option<Vec<(String, f64)>> {
             unsafe {
                 if PdhCollectQueryData(self.handle) != 0 {
                     return None;
@@ -93,12 +140,18 @@ mod imp {
                     for i in 0..count as usize {
                         let item = &*items.add(i);
                         if item.FmtValue.CStatus == 0 {
-                            out.push(item.FmtValue.Anonymous.doubleValue);
+                            let name = item.szName.to_string().unwrap_or_default();
+                            out.push((name, item.FmtValue.Anonymous.doubleValue));
                         }
                     }
                 }
                 Some(out)
             }
+        }
+
+        /// Values of every instance (see `read_named`).
+        pub fn read(&mut self) -> Option<Vec<f64>> {
+            self.read_named().map(|v| v.into_iter().map(|(_, x)| x).collect())
         }
     }
 
@@ -118,6 +171,9 @@ mod imp {
         pub fn open(_paths: &[&str]) -> Option<Self> {
             None
         }
+        pub fn read_named(&mut self) -> Option<Vec<(String, f64)>> {
+            None
+        }
         pub fn read(&mut self) -> Option<Vec<f64>> {
             None
         }
@@ -128,21 +184,47 @@ mod imp {
 pub struct UtilQueries {
     gpu: Option<imp::Query>,
     npu: Option<imp::Query>,
+    /// LUIDs of the NPU adapters, used to find their engines among `GPU Engine` instances.
+    npu_luids: Vec<String>,
 }
 
 impl UtilQueries {
     pub fn open() -> Self {
-        Self { gpu: imp::Query::open(GPU_PATHS), npu: imp::Query::open(NPU_PATHS) }
+        Self::open_with(crate::hardware::npu_adapter_luids())
+    }
+
+    pub fn open_with(npu_luids: Vec<String>) -> Self {
+        Self { gpu: imp::Query::open(GPU_PATHS), npu: imp::Query::open(NPU_PATHS), npu_luids }
     }
 
     pub fn read(&mut self) -> (EngineUtil, EngineUtil) {
-        let gpu = match self.gpu.as_mut() {
-            Some(q) => to_util(q.read(), "collecting (first sample)"),
-            None => to_util(None, "no GPU Engine performance counters on this system"),
+        let have_gpu_counters = self.gpu.is_some();
+        let split = self
+            .gpu
+            .as_mut()
+            .and_then(|q| q.read_named())
+            .map(|items| split_engines(&items, &self.npu_luids));
+
+        let gpu = if !have_gpu_counters {
+            to_util(None, "no GPU Engine performance counters on this system")
+        } else {
+            match &split {
+                Some((gpu_engines, _)) => to_util(Some(gpu_engines.clone()), "no GPU engine readings"),
+                None => to_util(None, "collecting (first sample)"),
+            }
         };
-        let npu = match self.npu.as_mut() {
-            Some(q) => to_util(q.read(), "collecting (first sample)"),
-            None => to_util(None, "no NPU Engine performance counters (no NPU, or Windows without NPU counters)"),
+
+        let npu = if let Some(q) = self.npu.as_mut() {
+            to_util(q.read(), "collecting (first sample)")
+        } else if self.npu_luids.is_empty() {
+            to_util(None, "no NPU Engine performance counters (no NPU, or Windows without NPU counters)")
+        } else if !have_gpu_counters {
+            to_util(None, "no GPU Engine performance counters, where Windows reports this NPU's engines")
+        } else {
+            match split {
+                Some((_, npu_engines)) => npu_from_gpu_engines(npu_engines),
+                None => to_util(None, "collecting (first sample)"),
+            }
         };
         (gpu, npu)
     }
@@ -168,6 +250,50 @@ mod tests {
         assert!(!to_util(Some(vec![]), "empty").available);
     }
 
+    #[test]
+    fn engine_is_parsed_from_a_real_instance_name() {
+        // Captured on a Snapdragon X Elite while geniex ran a QAIRT model on the NPU.
+        let (luid, engine) =
+            engine_of("pid_8216_luid_0x00000000_0x00011CAA_phys_0_eng_0_engtype_Compute").unwrap();
+        assert_eq!(luid, "0x00000000_0x00011caa");
+        assert_eq!(engine, "0x00000000_0x00011caa_phys_0_eng_0");
+        assert_eq!(engine_of("not an engine instance"), None);
+    }
+
+    #[test]
+    fn npu_engines_are_split_out_of_gpu_engine_by_luid() {
+        let items = vec![
+            // two processes on the NPU's compute engine: added up (Task Manager style)
+            ("pid_8216_luid_0x00000000_0x00011CAA_phys_0_eng_0_engtype_Compute".to_string(), 60.0),
+            ("pid_9999_luid_0x00000000_0x00011CAA_phys_0_eng_0_engtype_Compute".to_string(), 25.0),
+            // Adreno: 3D drawing the UI, idle compute
+            ("pid_5376_luid_0x00000000_0x00010D5B_phys_0_eng_0_engtype_3D".to_string(), 3.0),
+            ("pid_1234_luid_0x00000000_0x00010D5B_phys_0_eng_0_engtype_3D".to_string(), 1.5),
+            ("pid_5376_luid_0x00000000_0x00010D5B_phys_0_eng_1_engtype_Compute".to_string(), 0.0),
+            ("pid_1_luid_0x00000000_0x00010D5B_phys_0_eng_2_engtype_VideoProcessing".to_string(), f64::NAN),
+        ];
+        // DXCore reports upper-case hex; counter names may be either case.
+        let (gpu, npu) = split_engines(&items, &["0x00000000_0x00011CAA".to_string()]);
+        assert_eq!(npu, vec![85.0]);
+        assert_eq!(peak(&gpu), Some(4.5), "the NPU's load must not show up as GPU load");
+        let npu = npu_from_gpu_engines(npu);
+        assert!(npu.available && npu.percent == 85.0 && npu.instances == 1);
+    }
+
+    #[test]
+    fn without_an_npu_luid_everything_stays_gpu() {
+        let items = vec![("pid_1_luid_0x00000000_0x00011CAA_phys_0_eng_0_engtype_Compute".to_string(), 40.0)];
+        let (gpu, npu) = split_engines(&items, &[]);
+        assert_eq!((gpu, npu), (vec![40.0], vec![]));
+    }
+
+    #[test]
+    fn an_npu_no_process_has_open_reads_as_idle() {
+        let u = npu_from_gpu_engines(vec![]);
+        assert!(u.available && u.percent == 0.0 && u.reason.is_none());
+        assert_eq!(npu_from_gpu_engines(vec![130.0]).percent, 100.0);
+    }
+
     /// The GPU counter set exists on any Windows 10/11 machine with a WDDM adapter.
     #[cfg(windows)]
     #[test]
@@ -176,13 +302,16 @@ mod tests {
         let _ = c.read(); // primes
         std::thread::sleep(std::time::Duration::from_millis(400));
         let (gpu, npu) = c.read();
-        eprintln!("gpu={gpu:?} npu={npu:?}");
+        eprintln!("npu luids={:?} gpu={gpu:?} npu={npu:?}", c.npu_luids);
         if gpu.available {
             assert!((0.0..=100.0).contains(&gpu.percent));
         }
         // A machine without an NPU must not claim one.
         if !npu.available {
             assert!(npu.reason.is_some());
+        }
+        if c.npu_luids.is_empty() && c.npu.is_none() {
+            assert!(!npu.available);
         }
     }
 }

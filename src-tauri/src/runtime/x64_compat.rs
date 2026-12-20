@@ -533,6 +533,7 @@ mod tests {
             is_hardware: true,
             supports_compute: true,
             supports_graphics: true,
+            luid: None,
         };
         assert_eq!(X64CompatAdapter::default_ngl(&[adapter("Intel(R) UHD Graphics")]), 0);
         assert_eq!(X64CompatAdapter::default_ngl(&[adapter("AMD Radeon(TM) Graphics")]), 0);
