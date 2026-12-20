@@ -5,7 +5,7 @@
 //! first run (SHA256-verified) or imported from an offline ZIP into
 //! `%LOCALAPPDATA%\GenieXStudio\runtimes\`.
 
-use super::backend::{ChatRequest, ChunkSink, InferenceBackend, LogSink};
+use super::backend::{AudioStyle, ChatRequest, ChunkSink, InferenceBackend, LogSink};
 use super::{InstallProgress, ProgressSink};
 use crate::modelstore::{self, GgufModel};
 use super::proc::{free_port, local_client, spawn_managed, stop_child, wait_http_ready};
@@ -82,29 +82,9 @@ impl X64CompatAdapter {
         modelstore::resolve_gguf(&self.models_dir, model_id)
     }
 
-    /// The vision/audio projector that belongs to `model`: one named after the
-    /// model, or the single projector of a downloaded repo folder.
+    /// The vision/audio projector that belongs to `model`.
     fn mmproj_for(&self, model: &Path) -> Option<PathBuf> {
-        let dir = model.parent()?;
-        let stem = model.file_stem()?.to_string_lossy().to_lowercase();
-        let mut found: Vec<(String, PathBuf)> = std::fs::read_dir(dir)
-            .ok()?
-            .flatten()
-            .filter_map(|e| {
-                let name = e.file_name().to_string_lossy().to_lowercase();
-                (name.ends_with(".gguf") && name.contains("mmproj")).then(|| (name, e.path()))
-            })
-            .collect();
-        found.sort_by(|a, b| a.0.cmp(&b.0));
-        let repo_folder = dir
-            .file_name()
-            .map(|n| n.to_string_lossy().contains("__"))
-            .unwrap_or(false);
-        found
-            .iter()
-            .find(|(n, _)| n.contains(&stem) || n == "mmproj.gguf")
-            .or_else(|| if repo_folder { found.first() } else { None })
-            .map(|(_, p)| p.clone())
+        mmproj_for_model(model)
     }
 
     /// Conservative default: integrated GPUs (Intel UHD/Iris, AMD iGPU) can hit
@@ -255,6 +235,31 @@ pub struct ReleaseAsset {
 }
 
 /// Picks the Windows x64 Vulkan build from a GitHub release JSON.
+/// The vision/audio projector that belongs to `model`: one named after the
+/// model, `mmproj.gguf`, or the single projector of a downloaded repo folder.
+pub fn mmproj_for_model(model: &Path) -> Option<PathBuf> {
+    let dir = model.parent()?;
+    let stem = model.file_stem()?.to_string_lossy().to_lowercase();
+    let mut found: Vec<(String, PathBuf)> = std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().to_lowercase();
+            (name.ends_with(".gguf") && name.contains("mmproj")).then(|| (name, e.path()))
+        })
+        .collect();
+    found.sort_by(|a, b| a.0.cmp(&b.0));
+    let repo_folder = dir
+        .file_name()
+        .map(|n| n.to_string_lossy().contains("__"))
+        .unwrap_or(false);
+    found
+        .iter()
+        .find(|(n, _)| n.contains(&stem) || n == "mmproj.gguf")
+        .or_else(|| if repo_folder { found.first() } else { None })
+        .map(|(_, p)| p.clone())
+}
+
 pub fn select_asset(release: &Value) -> Result<ReleaseAsset, String> {
     let assets = release
         .get("assets")
@@ -287,6 +292,11 @@ pub fn select_asset(release: &Value) -> Result<ReleaseAsset, String> {
 /// Extracts a llama.cpp release ZIP flat into `dest` (zip-slip safe). Any common
 /// top-level folder above `llama-server.exe` is stripped.
 pub fn extract_runtime_zip(zip_path: &Path, dest: &Path) -> Result<usize, String> {
+    extract_zip_around(zip_path, dest, SERVER_EXE)
+}
+
+/// Extracts the folder of `zip_path` that holds `exe_name` (flattened into `dest`).
+pub fn extract_zip_around(zip_path: &Path, dest: &Path, exe_name: &str) -> Result<usize, String> {
     let file = std::fs::File::open(zip_path).map_err(|e| format!("cannot open ZIP: {e}"))?;
     let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("not a valid ZIP: {e}"))?;
 
@@ -294,13 +304,13 @@ pub fn extract_runtime_zip(zip_path: &Path, dest: &Path) -> Result<usize, String
     for i in 0..archive.len() {
         let entry = archive.by_index(i).map_err(|e| e.to_string())?;
         if let Some(p) = entry.enclosed_name() {
-            if p.file_name().map(|n| n.eq_ignore_ascii_case(SERVER_EXE)).unwrap_or(false) {
+            if p.file_name().map(|n| n.eq_ignore_ascii_case(exe_name)).unwrap_or(false) {
                 prefix = Some(p.parent().map(Path::to_path_buf).unwrap_or_default());
                 break;
             }
         }
     }
-    let prefix = prefix.ok_or("the ZIP does not contain llama-server.exe")?;
+    let prefix = prefix.ok_or_else(|| format!("the ZIP does not contain {exe_name}"))?;
 
     std::fs::create_dir_all(dest).map_err(|e| e.to_string())?;
     let mut count = 0;
@@ -405,7 +415,7 @@ impl InferenceBackend for X64CompatAdapter {
             let slot = self.running.lock().await;
             slot.as_ref().map(|r| r.port).ok_or("llama-server is not running")?
         };
-        let mut body = req.openai_body();
+        let mut body = req.openai_body_with(AudioStyle::LlamaServer);
         body.insert("reasoning_format".into(), json!("deepseek"));
         body.insert(
             "chat_template_kwargs".into(),

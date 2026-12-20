@@ -30,11 +30,15 @@ rand = "0.8"
 # Remote Host Mode (PIN / Bearer reverse proxy in front of `geniex serve`).
 axum = { version = "0.7", default-features = false, features = ["http1", "tokio", "json"] }
 rfd = "0.15"
+base64 = "0.22"
+jpeg-encoder = "0.6"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.58", features = [
   "Win32_Foundation",
   "Win32_Graphics_DXCore",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_WindowsAndMessaging",
   "Win32_Security",
   "Win32_System_JobObjects",
   "Win32_System_Threading",

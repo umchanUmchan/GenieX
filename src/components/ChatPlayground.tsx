@@ -1,10 +1,15 @@
-import { Image as ImageIcon, Mic, Send, Square, X } from "lucide-react";
+import { FileAudio, Image as ImageIcon, Mic, Monitor, Send, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
+import { blobToWav16k, MicRecorder } from "../lib/audio";
+import { attachmentLabel, formatSeconds, imageBlockReason, routeAudio } from "../lib/audioRouter";
 import { imageToDataUrl } from "../lib/image";
+import { captureScreen, sttTranscribe } from "../lib/tauri";
 import { useStudioStore } from "../stores/useStudioStore";
+import type { Screenshot } from "../types/studio";
+import { ScreenCaptureOverlay } from "./ScreenCaptureOverlay";
 
 /**
  * Some models emit <think>...</think> inline instead of `reasoning_content`.
@@ -35,15 +40,45 @@ interface Attachment {
   dataUrl: string;
 }
 
+interface AudioAttachment {
+  name: string;
+  seconds: number;
+  route: "native" | "stt";
+  /** 16 kHz mono WAV Data URL; only sent for the native route. */
+  dataUrl: string;
+}
+
+const MAX_IMAGES = 4;
+const AUDIO_EXT = /\.(wav|mp3|flac)$/i;
+
 export function ChatPlayground() {
-  const { turns, isStreaming, sendPrompt, stopStreaming, backendMode, appendLog, setSetupOpen } =
-    useStudioStore();
+  const {
+    turns,
+    isStreaming,
+    sendPrompt,
+    stopStreaming,
+    backendMode,
+    appendLog,
+    setSetupOpen,
+    caps,
+    stt,
+    refreshStt,
+  } = useStudioStore();
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [hasAudio, setHasAudio] = useState(false);
+  const [audio, setAudio] = useState<AudioAttachment | null>(null);
+  const [hasAudio, setHasAudio] = useState(false); // mock mode only
+  const [busy, setBusy] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [shot, setShot] = useState<Screenshot | null>(null);
+  const [dragOver, setDragOver] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const audioFileRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MicRecorder | null>(null);
   const live = backendMode === "live";
+  const imageBlock = live ? imageBlockReason(caps) : null;
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -51,36 +86,182 @@ export function ChatPlayground() {
     }
   }, [turns]);
 
-  async function handleFiles(files: FileList | null) {
-    if (!files) return;
-    for (const file of Array.from(files).slice(0, 4)) {
+  useEffect(() => {
+    void refreshStt();
+  }, [refreshStt]);
+
+  useEffect(() => () => recorderRef.current?.cancel(), []);
+
+  function addImage(name: string, dataUrl: string) {
+    setAttachments((prev) => [...prev, { name, dataUrl }].slice(0, MAX_IMAGES));
+    appendLog(
+      "attachment",
+      `${name} -> Base64 Data URL (${Math.round(dataUrl.length / 1024)} KB)`,
+    );
+  }
+
+  async function handleImageFiles(files: File[]) {
+    if (imageBlock) {
+      setNotice(imageBlock);
+      return;
+    }
+    setNotice(null);
+    for (const file of files.slice(0, MAX_IMAGES)) {
       try {
-        const dataUrl = await imageToDataUrl(file);
-        setAttachments((prev) => [...prev, { name: file.name, dataUrl }].slice(0, 4));
-        appendLog(
-          "attachment",
-          `${file.name} -> Base64 Data URL (${Math.round(dataUrl.length / 1024)} KB, max side 1280px)`,
-        );
+        addImage(file.name || "pasted-image", await imageToDataUrl(file));
       } catch (err) {
         appendLog("attachment", `Cannot read ${file.name}: ${String(err)}`);
+        setNotice(`Cannot read ${file.name}.`);
       }
     }
     if (fileRef.current) fileRef.current.value = "";
   }
 
+  /** Mic recordings and audio files take the same path: normalize, then route. */
+  async function attachAudio(blob: Blob, name: string) {
+    setNotice(null);
+    setBusy("Decoding audio...");
+    try {
+      const prepared = await blobToWav16k(blob);
+      const route = routeAudio(caps, stt);
+      if (route.kind === "blocked") {
+        setNotice(route.reason);
+        appendLog("audio_router", `blocked: ${route.reason}`);
+        return;
+      }
+      if (route.kind === "native") {
+        setAudio({ name, seconds: prepared.seconds, route: "native", dataUrl: prepared.dataUrl });
+        appendLog("audio_router", `${name}: ${formatSeconds(prepared.seconds)} -> ${route.label}`);
+        return;
+      }
+      setBusy("Transcribing with whisper.cpp...");
+      const text = await sttTranscribe(prepared.dataUrl);
+      setAudio({ name, seconds: prepared.seconds, route: "stt", dataUrl: "" });
+      setInput((prev) => (prev.trim() ? `${prev.trimEnd()}\n${text}` : text));
+      appendLog("audio_router", `${name}: ${formatSeconds(prepared.seconds)} -> ${route.label}, ${text.length} chars`);
+    } catch (err) {
+      const message = String(err).replace(/^Error: /, "");
+      setNotice(message);
+      appendLog("audio_router", `failed: ${message}`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function toggleRecording() {
+    if (recording) {
+      setRecording(false);
+      try {
+        const blob = await recorderRef.current!.stop();
+        await attachAudio(blob, "mic recording");
+      } catch (err) {
+        setNotice(String(err).replace(/^Error: /, ""));
+      }
+      return;
+    }
+    setNotice(null);
+    try {
+      recorderRef.current = new MicRecorder();
+      await recorderRef.current.start();
+      setRecording(true);
+    } catch (err) {
+      recorderRef.current = null;
+      const name = err instanceof DOMException ? err.name : "";
+      setNotice(
+        name === "NotAllowedError"
+          ? "Microphone access was denied. Allow it for this app in Windows Settings > Privacy > Microphone."
+          : name === "NotFoundError"
+            ? "No microphone was found."
+            : `Cannot start recording: ${String(err).replace(/^Error: /, "")}`,
+      );
+    }
+  }
+
+  async function startScreenCapture() {
+    if (imageBlock) {
+      setNotice(imageBlock);
+      return;
+    }
+    setNotice(null);
+    setBusy("Capturing screen...");
+    try {
+      setShot(await captureScreen());
+    } catch (err) {
+      setNotice(`Screen capture failed: ${String(err).replace(/^Error: /, "")}`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function handleDropped(files: File[]) {
+    const images = files.filter((f) => f.type.startsWith("image/"));
+    const audios = files.filter((f) => f.type.startsWith("audio/") || AUDIO_EXT.test(f.name));
+    if (images.length) void handleImageFiles(images);
+    if (audios[0]) void attachAudio(audios[0], audios[0].name);
+    if (!images.length && !audios.length && files.length) {
+      setNotice("Drop images (png/jpg/webp) or audio (.wav/.mp3/.flac).");
+    }
+  }
+
+  const canSend =
+    !isStreaming &&
+    !busy &&
+    !recording &&
+    (input.trim().length > 0 || attachments.length > 0 || audio?.route === "native");
+
   async function handleSend() {
-    if (!input.trim() || isStreaming) return;
-    const text = input;
+    if (!canSend) return;
+    const defaultPrompt =
+      audio?.route === "native" ? "Respond to the audio." : "Describe the image.";
+    const text = input.trim() || defaultPrompt;
     const images = attachments.map((a) => a.dataUrl);
-    const aud = hasAudio;
+    const audios = audio?.route === "native" ? [audio.dataUrl] : [];
+    const label = attachmentLabel({
+      images: images.length,
+      audio: audio ? { route: audio.route, seconds: audio.seconds } : null,
+    });
+    const mockAudio = hasAudio;
     setInput("");
     setAttachments([]);
+    setAudio(null);
     setHasAudio(false);
-    await sendPrompt(text, { images, hasAudio: aud });
+    setNotice(null);
+    await sendPrompt(text, { images, audios, attachmentLabel: label, hasAudio: mockAudio });
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
+    <div
+      className="flex-1 min-h-0 flex flex-col relative"
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) {
+          e.preventDefault();
+          setDragOver(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDragOver(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragOver(false);
+        handleDropped(Array.from(e.dataTransfer.files));
+      }}
+    >
+      {dragOver && (
+        <div className="absolute inset-0 z-10 border border-dashed border-[#38BDF8] bg-[#38BDF8]/5 flex items-center justify-center text-[12.5px] text-[#E5E7EB] pointer-events-none">
+          Drop images or audio to attach
+        </div>
+      )}
+      {shot && (
+        <ScreenCaptureOverlay
+          shot={shot}
+          onCancel={() => setShot(null)}
+          onPick={(dataUrl, label) => {
+            addImage(label, dataUrl);
+            setShot(null);
+          }}
+        />
+      )}
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
         {turns.length === 0 && (
           <div className="h-full flex items-center justify-center text-center text-[#8B92A5] text-[12.5px]">
@@ -183,7 +364,7 @@ export function ChatPlayground() {
 
       <div className="px-4 py-2.5 border-t border-[#232734] bg-[#12141A]">
         <div className="border border-[#343A4D] rounded-[6px] bg-[#0C0D10] p-2.5 space-y-2">
-          {(attachments.length > 0 || hasAudio) && (
+          {(attachments.length > 0 || audio || hasAudio) && (
             <div className="flex flex-wrap gap-2 text-[11.5px] font-mono-tabular">
               {attachments.map((a, i) => (
                 <span
@@ -202,6 +383,21 @@ export function ChatPlayground() {
                   </button>
                 </span>
               ))}
+              {audio && (
+                <span className="pl-2 pr-1 py-0.5 rounded bg-[#181B23] border border-[#232734] text-[#34D399] flex items-center gap-1.5">
+                  <FileAudio className="w-3 h-3" strokeWidth={1.6} />
+                  {audio.name} · {formatSeconds(audio.seconds)} ·{" "}
+                  {audio.route === "native" ? "native input_audio" : "STT-assisted (whisper.cpp)"}
+                  <button
+                    type="button"
+                    title="Remove audio"
+                    onClick={() => setAudio(null)}
+                    className="text-[#8B92A5] hover:text-[#E5E7EB] cursor-pointer"
+                  >
+                    <X className="w-3 h-3" strokeWidth={1.8} />
+                  </button>
+                </span>
+              )}
               {hasAudio && (
                 <span className="px-2 py-0.5 rounded bg-[#181B23] border border-[#232734] text-[#34D399]">
                   Attached: mic_16k.wav (Whisper STT, mock)
@@ -210,58 +406,147 @@ export function ChatPlayground() {
             </div>
           )}
 
+          {(notice || busy) && (
+            <div
+              className={`text-[11.5px] leading-relaxed ${busy ? "text-[#38BDF8]" : "text-[#FBBF24]"}`}
+              role="status"
+            >
+              {busy ?? notice}
+              {!busy && notice?.includes("Runtime Setup") && (
+                <button
+                  onClick={() => setSetupOpen(true)}
+                  className="ml-2 underline text-[#38BDF8] cursor-pointer"
+                >
+                  Open Runtime Setup
+                </button>
+              )}
+            </div>
+          )}
+
           <textarea
             rows={2}
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            onPaste={(e) => {
+              const files = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/"));
+              if (files.length) {
+                e.preventDefault();
+                void handleImageFiles(files);
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 void handleSend();
               }
             }}
-            placeholder="Enter prompt (Enter to send, Shift+Enter for a new line)..."
+            placeholder="Enter prompt (Enter to send, Shift+Enter for a new line, paste or drop images)..."
             className="w-full bg-transparent outline-none resize-none text-[13px] text-[#E5E7EB] placeholder:text-[#8B92A5]/60"
           />
 
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <input
                 ref={fileRef}
                 type="file"
                 accept="image/*"
                 multiple
                 hidden
-                onChange={(e) => void handleFiles(e.target.files)}
+                onChange={(e) => void handleImageFiles(Array.from(e.target.files ?? []))}
+              />
+              <input
+                ref={audioFileRef}
+                type="file"
+                accept=".wav,.mp3,.flac,audio/wav,audio/mpeg,audio/flac"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void attachAudio(f, f.name);
+                  e.target.value = "";
+                }}
               />
               <button
                 type="button"
+                disabled={!!imageBlock}
+                title={imageBlock ?? "Attach images (max side 1280 px, sent as Base64 Data URLs)"}
                 onClick={() => fileRef.current?.click()}
-                className={`px-2.5 py-1 rounded-[4px] border text-[11.5px] flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2.5 py-1 rounded-[4px] border text-[11.5px] flex items-center gap-1.5 ${
+                  imageBlock ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
+                } ${
                   attachments.length
                     ? "border-[#38BDF8] bg-[#38BDF8]/10 text-[#E5E7EB]"
                     : "border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
                 }`}
               >
                 <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
-                Image (Base64)
+                Image
               </button>
               <button
                 type="button"
-                disabled={live}
-                title={live ? "Whisper STT pipeline arrives in M3" : "Mock-only toggle"}
-                onClick={() => setHasAudio((v) => !v)}
-                className={`px-2.5 py-1 rounded-[4px] border text-[11.5px] flex items-center gap-1.5 ${
-                  live ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
-                } ${
-                  hasAudio
-                    ? "border-[#34D399] bg-[#34D399]/10 text-[#E5E7EB]"
-                    : "border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
+                disabled={!!imageBlock || !live || busy !== null}
+                title={
+                  !live
+                    ? "Screen capture needs the live runtime"
+                    : (imageBlock ?? "Capture a region of the screen (the window hides for a moment)")
+                }
+                onClick={() => void startScreenCapture()}
+                className={`px-2.5 py-1 rounded-[4px] border border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB] text-[11.5px] flex items-center gap-1.5 ${
+                  imageBlock || !live ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
                 }`}
               >
-                <Mic className="w-3.5 h-3.5" strokeWidth={1.6} />
-                Voice STT
+                <Monitor className="w-3.5 h-3.5" strokeWidth={1.6} />
+                Screen
               </button>
+              {live ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    title="Attach a .wav, .mp3 or .flac file"
+                    onClick={() => audioFileRef.current?.click()}
+                    className={`px-2.5 py-1 rounded-[4px] border text-[11.5px] flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                      audio
+                        ? "border-[#34D399] bg-[#34D399]/10 text-[#E5E7EB]"
+                        : "border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
+                    }`}
+                  >
+                    <FileAudio className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    Audio file
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    title={recording ? "Stop recording" : "Record from the microphone"}
+                    onClick={() => void toggleRecording()}
+                    className={`px-2.5 py-1 rounded-[4px] border text-[11.5px] flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                      recording
+                        ? "border-[#E31837] bg-[#E31837]/15 text-[#E5E7EB]"
+                        : "border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
+                    }`}
+                  >
+                    {recording ? (
+                      <Square className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    ) : (
+                      <Mic className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    )}
+                    {recording ? "Stop" : "Mic"}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  title="Mock-only toggle"
+                  onClick={() => setHasAudio((v) => !v)}
+                  className={`px-2.5 py-1 rounded-[4px] border text-[11.5px] flex items-center gap-1.5 cursor-pointer ${
+                    hasAudio
+                      ? "border-[#34D399] bg-[#34D399]/10 text-[#E5E7EB]"
+                      : "border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
+                  }`}
+                >
+                  <Mic className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  Voice STT
+                </button>
+              )}
             </div>
 
             {isStreaming ? (
@@ -276,7 +561,7 @@ export function ChatPlayground() {
             ) : (
               <button
                 type="button"
-                disabled={!input.trim()}
+                disabled={!canSend}
                 onClick={() => void handleSend()}
                 className="px-3 py-1 rounded-[4px] bg-[#E31837] hover:bg-[#c91530] disabled:opacity-45 text-white text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
               >

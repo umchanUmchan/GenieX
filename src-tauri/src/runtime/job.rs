@@ -9,11 +9,14 @@ mod imp {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
     use windows::Win32::System::JobObjects::{
-        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+        AssignProcessToJobObject, CreateJobObjectW, IsProcessInJob, JobObjectExtendedLimitInformation,
         SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
         JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     };
-    use windows::Win32::System::Threading::{OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE};
+    use windows::Win32::System::Threading::{
+        GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_QUOTA,
+        PROCESS_TERMINATE,
+    };
 
     pub struct JobObject(HANDLE);
 
@@ -45,10 +48,22 @@ mod imp {
 
         pub fn assign_pid(&self, pid: u32) -> Result<(), String> {
             unsafe {
-                let process = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, false, pid)
+                let process = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
                     .map_err(|e| format!("OpenProcess({pid}) failed: {e}"))?;
-                let result = AssignProcessToJobObject(self.0, process)
-                    .map_err(|e| format!("AssignProcessToJobObject({pid}) failed: {e}"));
+                // A child that already belongs to this job (inherited from the app) is covered.
+                let mut member = windows::Win32::Foundation::BOOL(0);
+                if IsProcessInJob(process, self.0, &mut member).is_ok() && member.as_bool() {
+                    eprintln!("[job] pid {pid} was already a member of the kill-on-close job");
+                    let _ = CloseHandle(process);
+                    return Ok(());
+                }
+                let result = AssignProcessToJobObject(self.0, process).map_err(|e| {
+                    let mut any = windows::Win32::Foundation::BOOL(0);
+                    let in_any_job = IsProcessInJob(process, HANDLE::default(), &mut any).is_ok() && any.as_bool();
+                    let mut exit = 0u32;
+                    let alive = GetExitCodeProcess(process, &mut exit).is_ok() && exit == 259;
+                    format!("AssignProcessToJobObject({pid}) failed: {e} (child in another job: {in_any_job}, still running: {alive})")
+                });
                 let _ = CloseHandle(process);
                 result
             }
@@ -103,6 +118,26 @@ mod tests {
     use super::*;
     use std::process::{Command, Stdio};
     use std::time::Duration;
+
+    /// Same shape as `spawn_managed`: the process-wide job, a hidden child with piped stdio,
+    /// assigned right after spawn, several times in a row.
+    #[test]
+    fn global_job_accepts_hidden_piped_children_repeatedly() {
+        use std::os::windows::process::CommandExt;
+        for round in 0..3 {
+            let mut child = Command::new("ping")
+                .args(["-n", "30", "127.0.0.1"])
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .creation_flags(0x0800_0000)
+                .spawn()
+                .expect("spawn ping");
+            let r = assign_to_global_job(child.id());
+            let _ = child.kill();
+            r.unwrap_or_else(|e| panic!("round {round}: {e}"));
+        }
+    }
 
     #[test]
     fn closing_the_job_kills_the_child() {

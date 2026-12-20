@@ -1,4 +1,5 @@
 import { Cpu, RefreshCw, Sliders } from "lucide-react";
+import { ttsAvailable } from "../lib/tts";
 import { useStudioStore } from "../stores/useStudioStore";
 import type { PowerMode } from "../types/studio";
 
@@ -15,6 +16,8 @@ export function InspectorPane() {
     refreshHardware,
     enableThink,
     setEnableThink,
+    ttsEnabled,
+    setTtsEnabled,
     backendMode,
   } = useStudioStore();
 
@@ -129,6 +132,18 @@ export function InspectorPane() {
             type="checkbox"
             checked={enableThink}
             onChange={(e) => setEnableThink(e.target.checked)}
+            className="accent-[#E31837]"
+          />
+        </label>
+        <label className="flex justify-between items-center cursor-pointer">
+          <span className="text-[#8B92A5]" title="Reads finished replies aloud with the Windows voices, offline">
+            Read replies aloud (local TTS)
+          </span>
+          <input
+            type="checkbox"
+            checked={ttsEnabled}
+            disabled={!ttsAvailable()}
+            onChange={(e) => setTtsEnabled(e.target.checked)}
             className="accent-[#E31837]"
           />
         </label>
