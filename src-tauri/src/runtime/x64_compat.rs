@@ -1,0 +1,526 @@
+//! `X64CompatAdapter`: runs a llama.cpp `llama-server` (Vulkan/CPU) as a managed
+//! sidecar on Intel/AMD Windows PCs, presented in the UI as "x64 Compat Engine".
+//!
+//! The binary is NOT bundled (Tauri `externalBin` is unused): it is downloaded on
+//! first run (SHA256-verified) or imported from an offline ZIP into
+//! `%LOCALAPPDATA%\GenieXStudio\runtimes\`.
+
+use super::backend::{ChatRequest, ChunkSink, InferenceBackend, LogSink};
+use super::{InstallProgress, ProgressSink};
+use crate::modelstore::{self, GgufModel};
+use super::proc::{free_port, local_client, spawn_managed, stop_child, wait_http_ready};
+use super::sse::stream_chat_completions;
+use crate::hardware::{self, DxCoreAdapterInfo};
+use async_trait::async_trait;
+use futures_util::StreamExt;
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::process::{Child, Command};
+use tokio::sync::{Mutex, Notify};
+
+const SERVER_EXE: &str = "llama-server.exe";
+const RELEASES_API: &str = "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest";
+pub const BADGE: &str = "x64 Compat Engine · Vulkan/CPU";
+
+struct Running {
+    child: Child,
+    port: u16,
+    model_path: PathBuf,
+    n_ctx: u32,
+}
+
+pub struct X64CompatAdapter {
+    runtime_dir: PathBuf,
+    models_dir: PathBuf,
+    log: LogSink,
+    client: reqwest::Client,
+    running: Mutex<Option<Running>>,
+}
+
+impl X64CompatAdapter {
+    pub fn new(log: LogSink) -> Self {
+        Self::with_dirs(
+            hardware::default_runtime_dir(),
+            hardware::default_models_dir(),
+            log,
+        )
+    }
+
+    pub fn with_dirs(runtime_dir: PathBuf, models_dir: PathBuf, log: LogSink) -> Self {
+        Self {
+            runtime_dir,
+            models_dir,
+            log,
+            client: local_client(),
+            running: Mutex::new(None),
+        }
+    }
+
+    pub fn runtime_dir(&self) -> &Path {
+        &self.runtime_dir
+    }
+
+    pub fn models_dir(&self) -> &Path {
+        &self.models_dir
+    }
+
+    pub fn runtime_ready(&self) -> bool {
+        self.runtime_dir.join(SERVER_EXE).is_file()
+    }
+
+    /// GGUF models in the models folder and its sub-folders (projectors excluded).
+    pub fn list_ggufs(&self) -> Vec<GgufModel> {
+        modelstore::scan_ggufs(&self.models_dir)
+    }
+
+    /// Maps a model id (`local-gguf/<rel>`, bare name or absolute path) to a GGUF file.
+    pub fn resolve_model(&self, model_id: &str) -> Result<PathBuf, String> {
+        modelstore::resolve_gguf(&self.models_dir, model_id)
+    }
+
+    /// The vision/audio projector that belongs to `model`: one named after the
+    /// model, or the single projector of a downloaded repo folder.
+    fn mmproj_for(&self, model: &Path) -> Option<PathBuf> {
+        let dir = model.parent()?;
+        let stem = model.file_stem()?.to_string_lossy().to_lowercase();
+        let mut found: Vec<(String, PathBuf)> = std::fs::read_dir(dir)
+            .ok()?
+            .flatten()
+            .filter_map(|e| {
+                let name = e.file_name().to_string_lossy().to_lowercase();
+                (name.ends_with(".gguf") && name.contains("mmproj")).then(|| (name, e.path()))
+            })
+            .collect();
+        found.sort_by(|a, b| a.0.cmp(&b.0));
+        let repo_folder = dir
+            .file_name()
+            .map(|n| n.to_string_lossy().contains("__"))
+            .unwrap_or(false);
+        found
+            .iter()
+            .find(|(n, _)| n.contains(&stem) || n == "mmproj.gguf")
+            .or_else(|| if repo_folder { found.first() } else { None })
+            .map(|(_, p)| p.clone())
+    }
+
+    /// Conservative default: integrated GPUs (Intel UHD/Iris, AMD iGPU) can hit
+    /// Windows TDR resets under heavy Vulkan offload, so run on CPU unless a
+    /// discrete GPU is present.
+    pub fn default_ngl(adapters: &[DxCoreAdapterInfo]) -> i32 {
+        let discrete = adapters.iter().any(|a| {
+            let n = a.name.to_lowercase();
+            a.is_hardware
+                && a.supports_graphics
+                && (n.contains("nvidia")
+                    || n.contains("geforce")
+                    || n.contains("rtx")
+                    || n.contains("radeon rx")
+                    || n.contains("radeon pro")
+                    || n.contains("arc a")
+                    || n.contains("arc b"))
+        });
+        if discrete {
+            99
+        } else {
+            0
+        }
+    }
+
+    async fn stop_locked(&self, slot: &mut Option<Running>) {
+        if let Some(mut r) = slot.take() {
+            (self.log)("llama-server", "stopping server");
+            stop_child(&mut r.child).await;
+        }
+    }
+
+    // ---- installation -----------------------------------------------------
+
+    /// Imports an offline llama.cpp Windows ZIP (must contain `llama-server.exe`).
+    pub async fn import_zip(&self, zip_path: &str) -> Result<String, String> {
+        {
+            let mut slot = self.running.lock().await;
+            self.stop_locked(&mut slot).await;
+        }
+        let zip_path = PathBuf::from(zip_path);
+        let dest = self.runtime_dir.clone();
+        let files = tokio::task::spawn_blocking(move || extract_runtime_zip(&zip_path, &dest))
+            .await
+            .map_err(|e| e.to_string())??;
+        let msg = format!("Imported {files} files into {}", self.runtime_dir.display());
+        (self.log)("runtime_setup", &msg);
+        Ok(msg)
+    }
+
+    /// Downloads the latest llama.cpp Vulkan build from GitHub Releases, verifies
+    /// its SHA256 against the digest published by GitHub, and extracts it.
+    pub async fn download_latest(
+        &self,
+        progress: ProgressSink<'_>,
+    ) -> Result<String, String> {
+        let emit = |stage: &str, downloaded: u64, total: Option<u64>, message: &str| {
+            progress(InstallProgress {
+                stage: stage.to_string(),
+                downloaded,
+                total,
+                message: message.to_string(),
+            })
+        };
+        // Release downloads go through the normal system proxy.
+        let client = reqwest::Client::builder()
+            .user_agent("GenieXStudio-RuntimeInstaller")
+            .build()
+            .map_err(|e| e.to_string())?;
+
+        emit("resolve", 0, None, "Querying latest llama.cpp release");
+        let release: Value = client
+            .get(RELEASES_API)
+            .header("Accept", "application/vnd.github+json")
+            .send()
+            .await
+            .map_err(|e| format!("GitHub release lookup failed: {e}"))?
+            .error_for_status()
+            .map_err(|e| format!("GitHub release lookup failed: {e}"))?
+            .json()
+            .await
+            .map_err(|e| format!("GitHub release JSON invalid: {e}"))?;
+        let asset = select_asset(&release)?;
+        (self.log)(
+            "runtime_setup",
+            &format!("selected asset {} ({} bytes)", asset.name, asset.size),
+        );
+        let expected = asset.sha256.clone().ok_or_else(|| {
+            "GitHub did not publish a SHA256 digest for this asset, so it cannot be verified. \
+             Download the ZIP manually and use \"Import ZIP\" instead."
+                .to_string()
+        })?;
+
+        let tmp_dir = self.runtime_dir.join(".download");
+        tokio::fs::create_dir_all(&tmp_dir)
+            .await
+            .map_err(|e| e.to_string())?;
+        let zip_path = tmp_dir.join(format!("{}.part", asset.name));
+
+        let resp = client
+            .get(&asset.url)
+            .send()
+            .await
+            .and_then(|r| r.error_for_status())
+            .map_err(|e| format!("download failed: {e}"))?;
+        let total = resp.content_length().or(Some(asset.size));
+        let mut file = std::fs::File::create(&zip_path).map_err(|e| e.to_string())?;
+        let mut hasher = Sha256::new();
+        let mut downloaded = 0u64;
+        let mut last_emit = 0u64;
+        let mut stream = resp.bytes_stream();
+        while let Some(chunk) = stream.next().await {
+            let bytes = chunk.map_err(|e| format!("download interrupted: {e}"))?;
+            hasher.update(&bytes);
+            file.write_all(&bytes).map_err(|e| e.to_string())?;
+            downloaded += bytes.len() as u64;
+            if downloaded - last_emit > 512 * 1024 {
+                last_emit = downloaded;
+                emit("download", downloaded, total, &asset.name);
+            }
+        }
+        drop(file);
+
+        emit("verify", downloaded, total, "Verifying SHA256");
+        let actual = format!("{:x}", hasher.finalize());
+        if !actual.eq_ignore_ascii_case(&expected) {
+            let _ = std::fs::remove_file(&zip_path);
+            return Err(format!(
+                "SHA256 mismatch: expected {expected}, got {actual}. The download was discarded."
+            ));
+        }
+
+        emit("extract", downloaded, total, "Extracting runtime");
+        let msg = self.import_zip(&zip_path.to_string_lossy()).await;
+        let _ = std::fs::remove_file(&zip_path);
+        let msg = msg?;
+        emit("done", downloaded, total, &msg);
+        Ok(msg)
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub struct ReleaseAsset {
+    pub name: String,
+    pub url: String,
+    pub size: u64,
+    pub sha256: Option<String>,
+}
+
+/// Picks the Windows x64 Vulkan build from a GitHub release JSON.
+pub fn select_asset(release: &Value) -> Result<ReleaseAsset, String> {
+    let assets = release
+        .get("assets")
+        .and_then(Value::as_array)
+        .ok_or("release JSON has no assets")?;
+    for a in assets {
+        let name = a.get("name").and_then(Value::as_str).unwrap_or("");
+        let lower = name.to_lowercase();
+        if lower.starts_with("llama-") && lower.contains("-bin-win-vulkan-x64") && lower.ends_with(".zip")
+        {
+            return Ok(ReleaseAsset {
+                name: name.to_string(),
+                url: a
+                    .get("browser_download_url")
+                    .and_then(Value::as_str)
+                    .ok_or("asset has no download URL")?
+                    .to_string(),
+                size: a.get("size").and_then(Value::as_u64).unwrap_or(0),
+                sha256: a
+                    .get("digest")
+                    .and_then(Value::as_str)
+                    .and_then(|d| d.strip_prefix("sha256:"))
+                    .map(str::to_string),
+            });
+        }
+    }
+    Err("No win-vulkan-x64 llama.cpp asset found in the latest release".to_string())
+}
+
+/// Extracts a llama.cpp release ZIP flat into `dest` (zip-slip safe). Any common
+/// top-level folder above `llama-server.exe` is stripped.
+pub fn extract_runtime_zip(zip_path: &Path, dest: &Path) -> Result<usize, String> {
+    let file = std::fs::File::open(zip_path).map_err(|e| format!("cannot open ZIP: {e}"))?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("not a valid ZIP: {e}"))?;
+
+    let mut prefix: Option<PathBuf> = None;
+    for i in 0..archive.len() {
+        let entry = archive.by_index(i).map_err(|e| e.to_string())?;
+        if let Some(p) = entry.enclosed_name() {
+            if p.file_name().map(|n| n.eq_ignore_ascii_case(SERVER_EXE)).unwrap_or(false) {
+                prefix = Some(p.parent().map(Path::to_path_buf).unwrap_or_default());
+                break;
+            }
+        }
+    }
+    let prefix = prefix.ok_or("the ZIP does not contain llama-server.exe")?;
+
+    std::fs::create_dir_all(dest).map_err(|e| e.to_string())?;
+    let mut count = 0;
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
+        if entry.is_dir() {
+            continue;
+        }
+        // `enclosed_name` rejects absolute paths and `..` components.
+        let Some(rel) = entry.enclosed_name() else {
+            continue;
+        };
+        let Ok(rel) = rel.strip_prefix(&prefix) else {
+            continue;
+        };
+        let target = dest.join(rel);
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        let mut out = std::fs::File::create(&target)
+            .map_err(|e| format!("cannot write {}: {e}", target.display()))?;
+        std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
+        count += 1;
+    }
+    Ok(count)
+}
+
+#[async_trait]
+impl InferenceBackend for X64CompatAdapter {
+    fn badge(&self) -> String {
+        BADGE.to_string()
+    }
+
+    async fn ensure_ready(&self, req: &ChatRequest) -> Result<(), String> {
+        let exe = self.runtime_dir.join(SERVER_EXE);
+        if !exe.is_file() {
+            return Err(format!(
+                "RUNTIME_MISSING: llama-server.exe not found in {}. Use First-Run Setup to download or import it.",
+                self.runtime_dir.display()
+            ));
+        }
+        let model_path = self.resolve_model(&req.model)?;
+
+        let mut slot = self.running.lock().await;
+        if let Some(r) = slot.as_mut() {
+            let alive = matches!(r.child.try_wait(), Ok(None));
+            if alive && r.model_path == model_path && r.n_ctx == req.n_ctx {
+                return Ok(());
+            }
+            // Model / context changed (or the process died): graceful restart.
+            self.stop_locked(&mut slot).await;
+        }
+
+        let port = free_port()?;
+        let ngl = Self::default_ngl(&hardware::enumerate_dxcore_adapters());
+        let mut cmd = Command::new(&exe);
+        cmd.current_dir(&self.runtime_dir)
+            .arg("-m")
+            .arg(&model_path)
+            .args(["--host", "127.0.0.1", "--port", &port.to_string()])
+            .args(["-c", &req.n_ctx.to_string()])
+            .args(["-ngl", &ngl.to_string()]);
+        if let Some(mmproj) = self.mmproj_for(&model_path) {
+            (self.log)("llama-server", &format!("using projector {}", mmproj.display()));
+            cmd.arg("--mmproj").arg(mmproj);
+        }
+
+        (self.log)(
+            "llama-server",
+            &format!(
+                "starting {} on 127.0.0.1:{port} (ctx={}, ngl={ngl}{})",
+                model_path.file_name().unwrap_or_default().to_string_lossy(),
+                req.n_ctx,
+                if ngl == 0 { ", CPU-safe: no discrete GPU" } else { "" }
+            ),
+        );
+        let mut child = spawn_managed(cmd, "llama-server", self.log.clone())?;
+        let health = format!("http://127.0.0.1:{port}/health");
+        if let Err(e) =
+            wait_http_ready(&self.client, &health, &mut child, Duration::from_secs(180), false).await
+        {
+            stop_child(&mut child).await;
+            return Err(format!("llama-server did not become ready: {e}"));
+        }
+        (self.log)("llama-server", "ready");
+        *slot = Some(Running {
+            child,
+            port,
+            model_path,
+            n_ctx: req.n_ctx,
+        });
+        Ok(())
+    }
+
+    async fn stream_chat(
+        &self,
+        req: &ChatRequest,
+        sink: ChunkSink<'_>,
+        cancel: Arc<Notify>,
+    ) -> Result<(), String> {
+        let port = {
+            let slot = self.running.lock().await;
+            slot.as_ref().map(|r| r.port).ok_or("llama-server is not running")?
+        };
+        let mut body = req.openai_body();
+        body.insert("reasoning_format".into(), json!("deepseek"));
+        body.insert(
+            "chat_template_kwargs".into(),
+            json!({ "enable_thinking": req.enable_think }),
+        );
+        stream_chat_completions(
+            &self.client,
+            &format!("http://127.0.0.1:{port}/v1/chat/completions"),
+            None,
+            Value::Object(body),
+            BADGE,
+            sink,
+            cancel,
+        )
+        .await
+    }
+
+    async fn shutdown(&self) {
+        let mut slot = self.running.lock().await;
+        self.stop_locked(&mut slot).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn adapter(tmp: &Path) -> X64CompatAdapter {
+        X64CompatAdapter::with_dirs(tmp.join("rt"), tmp.join("models"), Arc::new(|_, _| {}))
+    }
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("geniex-studio-test-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn selects_vulkan_asset_and_digest() {
+        let rel = json!({"assets":[
+            {"name":"llama-b1-bin-win-cpu-x64.zip","browser_download_url":"u1","size":1},
+            {"name":"llama-b1-bin-win-vulkan-x64.zip","browser_download_url":"u2","size":9,"digest":"sha256:abcd"},
+        ]});
+        let a = select_asset(&rel).unwrap();
+        assert_eq!(a.url, "u2");
+        assert_eq!(a.sha256.as_deref(), Some("abcd"));
+        assert!(select_asset(&json!({"assets":[]})).is_err());
+    }
+
+    #[test]
+    fn igpu_defaults_to_cpu_and_dgpu_to_offload() {
+        let adapter = |name: &str| DxCoreAdapterInfo {
+            name: name.into(),
+            kind: "GPU".into(),
+            is_hardware: true,
+            supports_compute: true,
+            supports_graphics: true,
+        };
+        assert_eq!(X64CompatAdapter::default_ngl(&[adapter("Intel(R) UHD Graphics")]), 0);
+        assert_eq!(X64CompatAdapter::default_ngl(&[adapter("AMD Radeon(TM) Graphics")]), 0);
+        assert_eq!(
+            X64CompatAdapter::default_ngl(&[adapter("Intel(R) UHD Graphics"), adapter("NVIDIA GeForce RTX 3060")]),
+            99
+        );
+    }
+
+    #[test]
+    fn zip_import_strips_prefix_and_blocks_traversal() {
+        let tmp = temp_dir("zip");
+        let zip_path = tmp.join("rt.zip");
+        {
+            let f = std::fs::File::create(&zip_path).unwrap();
+            let mut w = zip::ZipWriter::new(f);
+            let opt = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Stored);
+            w.start_file("build/bin/llama-server.exe", opt).unwrap();
+            w.write_all(b"exe").unwrap();
+            w.start_file("build/bin/ggml-vulkan.dll", opt).unwrap();
+            w.write_all(b"dll").unwrap();
+            w.start_file("../evil.txt", opt).unwrap();
+            w.write_all(b"evil").unwrap();
+            w.finish().unwrap();
+        }
+        let a = adapter(&tmp);
+        let n = extract_runtime_zip(&zip_path, a.runtime_dir()).unwrap();
+        assert_eq!(n, 2);
+        assert!(a.runtime_ready());
+        assert!(a.runtime_dir().join("ggml-vulkan.dll").is_file());
+        assert!(!tmp.join("evil.txt").exists() && !tmp.join("rt").join("evil.txt").exists());
+
+        let bad = tmp.join("bad.zip");
+        {
+            let mut w = zip::ZipWriter::new(std::fs::File::create(&bad).unwrap());
+            w.start_file("readme.txt", zip::write::SimpleFileOptions::default()).unwrap();
+            w.finish().unwrap();
+        }
+        assert!(extract_runtime_zip(&bad, &tmp.join("rt2")).is_err());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn resolves_ggufs_and_ignores_projectors() {
+        let tmp = temp_dir("gguf");
+        let a = adapter(&tmp);
+        std::fs::create_dir_all(a.models_dir()).unwrap();
+        std::fs::write(a.models_dir().join("Qwen3-4B-Q4_0.gguf"), b"x").unwrap();
+        std::fs::write(a.models_dir().join("mmproj-Qwen3-4B-Q4_0.gguf"), b"x").unwrap();
+        let list = a.list_ggufs();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].id, "local-gguf/Qwen3-4B-Q4_0.gguf");
+        assert!(a.resolve_model("local-gguf/Qwen3-4B-Q4_0.gguf").is_ok());
+        assert!(a.resolve_model("Qwen/qwen3-4b-q4_0").is_ok());
+        assert!(a.mmproj_for(&a.resolve_model("local-gguf/Qwen3-4B-Q4_0.gguf").unwrap()).is_some());
+        assert!(a.resolve_model("nope/missing").unwrap_err().contains("No GGUF"));
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+}

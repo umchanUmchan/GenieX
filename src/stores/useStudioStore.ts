@@ -1,0 +1,435 @@
+import { create } from "zustand";
+import {
+  cancelChat,
+  dbCreateSession,
+  dbDeleteSession,
+  dbListSessions,
+  dbLoadMessages,
+  dbSaveMessage,
+  fetchHardwareInfo,
+  fetchModelCatalog,
+  fetchRuntimeStatus,
+  listenRuntimeLog,
+  streamChat,
+  streamMockChat,
+} from "../lib/tauri";
+import type {
+  BackendMode,
+  ChatRequestPayload,
+  ChatTurn,
+  HardwareInfo,
+  LogLine,
+  ModelCatalogEntry,
+  PowerMode,
+  RuntimeStatus,
+  SessionRow,
+  StreamChunk,
+  TargetMode,
+  WorkbenchTab,
+} from "../types/studio";
+
+/** Messages replayed to the model on each turn (older ones are dropped to protect nctx). */
+const MAX_HISTORY_MESSAGES = 12;
+
+interface StudioState {
+  target: TargetMode;
+  backendMode: BackendMode;
+  activeTab: WorkbenchTab;
+  powerMode: PowerMode;
+  temperature: number;
+  contextLength: number;
+  enableThink: boolean;
+  drawerCollapsed: boolean;
+  setupOpen: boolean;
+  hardware: HardwareInfo | null;
+  runtime: RuntimeStatus | null;
+  models: ModelCatalogEntry[];
+  activeModelId: string;
+  /** Model the engine has been asked to load from the Model Store (null until then). */
+  loadedModelId: string | null;
+  activeModelLane: string;
+  isStreaming: boolean;
+  lastTtftMs: number;
+  lastDecodeTps: number;
+  sessions: SessionRow[];
+  activeSessionId: string | null;
+  turns: ChatTurn[];
+  logs: LogLine[];
+  init: () => Promise<void>;
+  refreshHardware: () => Promise<void>;
+  refreshRuntime: () => Promise<void>;
+  refreshCatalog: () => Promise<void>;
+  setTarget: (target: TargetMode) => void;
+  setBackendMode: (mode: BackendMode) => void;
+  setActiveTab: (tab: WorkbenchTab) => void;
+  setPowerMode: (mode: PowerMode) => void;
+  setTemperature: (temp: number) => void;
+  setContextLength: (ctx: number) => void;
+  setEnableThink: (on: boolean) => void;
+  setSetupOpen: (open: boolean) => void;
+  toggleDrawer: () => void;
+  selectModel: (model: ModelCatalogEntry) => void;
+  newSession: () => void;
+  openSession: (id: string) => Promise<void>;
+  deleteSession: (id: string) => Promise<void>;
+  sendPrompt: (
+    prompt: string,
+    opts?: { images?: string[]; hasAudio?: boolean },
+  ) => Promise<void>;
+  stopStreaming: () => Promise<void>;
+  appendLog: (source: string, message: string) => void;
+}
+
+function nowTime(): string {
+  return new Date().toTimeString().slice(0, 8);
+}
+
+function newId(prefix: string): string {
+  return `${prefix}-${crypto.randomUUID()}`;
+}
+
+let logListenerStarted = false;
+
+export const useStudioStore = create<StudioState>((set, get) => ({
+  target: "x64",
+  backendMode: "live",
+  activeTab: "chat",
+  powerMode: "balanced",
+  temperature: 0.6,
+  contextLength: 4096,
+  enableThink: true,
+  drawerCollapsed: false,
+  setupOpen: false,
+  hardware: null,
+  runtime: null,
+  models: [],
+  activeModelId: "ai-hub-models/Qwen2.5-VL-7B-Instruct",
+  loadedModelId: null,
+  activeModelLane: "QAIRT NPU",
+  isStreaming: false,
+  lastTtftMs: 0,
+  lastDecodeTps: 0,
+  sessions: [],
+  activeSessionId: null,
+  turns: [],
+  logs: [
+    {
+      id: "l-0",
+      ts: nowTime(),
+      source: "studio_boot",
+      message: "GenieX Studio M1 Workbench initialized (Dual-backend orchestrator, SQLite, Job Object)",
+    },
+  ],
+
+  init: async () => {
+    if (!logListenerStarted) {
+      logListenerStarted = true;
+      await listenRuntimeLog((source, message) => get().appendLog(source, message));
+    }
+    await get().refreshHardware();
+    await get().refreshRuntime();
+    await get().refreshCatalog();
+    try {
+      set({ sessions: await dbListSessions() });
+    } catch (err) {
+      get().appendLog("storage", `Failed to load sessions: ${String(err)}`);
+    }
+
+    // First-run: the x64 engine is not bundled, so guide the user to install it.
+    const { backendMode, target, runtime } = get();
+    if (backendMode === "live" && target === "x64" && runtime && !runtime.x64.ready) {
+      set({ setupOpen: true });
+    }
+  },
+
+  refreshHardware: async () => {
+    try {
+      const hw = await fetchHardwareInfo();
+      const autoTarget: TargetMode = hw.isWosArm64 ? "wos" : "x64";
+      set((s) => ({
+        hardware: hw,
+        target: s.hardware ? s.target : autoTarget,
+      }));
+      get().appendLog(
+        "hardware_probe",
+        `OS=${hw.osName} ${hw.osVersion} | Arch=${hw.arch} | CPU=${hw.cpuBrand} | RAM=${hw.usedRamGb}/${hw.totalRamGb}GB | DXCore adapters=${hw.adapters.length} | geniex=${hw.geniexDetected}`,
+      );
+      hw.adapters.forEach((a, idx) => {
+        get().appendLog(
+          "dxcore",
+          `Adapter[${idx}] kind=${a.kind} hw=${a.isHardware} compute=${a.supportsCompute} gfx=${a.supportsGraphics} name="${a.name}"`,
+        );
+      });
+    } catch (err) {
+      get().appendLog("hardware_probe", `Probe failed: ${String(err)}`);
+    }
+  },
+
+  refreshRuntime: async () => {
+    try {
+      set({ runtime: await fetchRuntimeStatus() });
+    } catch (err) {
+      get().appendLog("runtime", `Status failed: ${String(err)}`);
+    }
+  },
+
+  refreshCatalog: async () => {
+    try {
+      const models = await fetchModelCatalog();
+      set((s) => {
+        // Prefer a runnable local GGUF when the current selection is a catalog-only entry.
+        const firstLocal = models.find((m) => m.category === "local" && m.installed);
+        const current = models.find((m) => m.id === s.activeModelId);
+        const needsSwitch =
+          s.target === "x64" && s.backendMode === "live" && current?.category !== "local" && firstLocal;
+        return {
+          models,
+          ...(needsSwitch
+            ? { activeModelId: firstLocal.id, activeModelLane: firstLocal.lane }
+            : {}),
+        };
+      });
+    } catch (err) {
+      get().appendLog("catalog", `Failed to load catalog: ${String(err)}`);
+    }
+  },
+
+  setTarget: (target) => {
+    set({ target, loadedModelId: null });
+    get().appendLog("orchestrator", `Switched execution target to "${target}"`);
+    void get().refreshCatalog();
+  },
+
+  setBackendMode: (backendMode) => {
+    set({ backendMode });
+    get().appendLog("orchestrator", `Backend mode: ${backendMode}`);
+  },
+
+  setActiveTab: (activeTab) => set({ activeTab }),
+  setPowerMode: (powerMode) => set({ powerMode }),
+  setTemperature: (temperature) => set({ temperature }),
+  setContextLength: (contextLength) => set({ contextLength }),
+  setEnableThink: (enableThink) => set({ enableThink }),
+  setSetupOpen: (setupOpen) => set({ setupOpen }),
+  toggleDrawer: () => set((s) => ({ drawerCollapsed: !s.drawerCollapsed })),
+
+  selectModel: (model) => {
+    set({
+      activeModelId: model.id,
+      activeModelLane: model.lane,
+      activeTab: "chat",
+    });
+    get().appendLog("registry", `Selected model "${model.id}" (${model.lane})`);
+  },
+
+  newSession: () => {
+    if (get().isStreaming) return;
+    set({ activeSessionId: null, turns: [], activeTab: "chat" });
+  },
+
+  openSession: async (id) => {
+    if (get().isStreaming) return;
+    try {
+      const rows = await dbLoadMessages(id);
+      set({
+        activeSessionId: id,
+        activeTab: "chat",
+        turns: rows.map((m) => ({
+          id: m.id,
+          role: m.role,
+          // Failed replies are stored as "[error] ..."; restore them as errors, not content.
+          content: m.content.startsWith("[error] ") ? "" : m.content,
+          error: m.content.startsWith("[error] ") ? m.content.slice(8) : undefined,
+          reasoning: m.reasoning ?? undefined,
+          attachmentLabel: m.attachmentLabel ?? undefined,
+          engineBadge: m.engineBadge ?? undefined,
+          ttftMs: m.ttftMs ?? undefined,
+          decodeTps: m.decodeTps ?? undefined,
+          totalTokens: m.totalTokens ?? undefined,
+        })),
+      });
+    } catch (err) {
+      get().appendLog("storage", `Failed to open session: ${String(err)}`);
+    }
+  },
+
+  deleteSession: async (id) => {
+    try {
+      await dbDeleteSession(id);
+      set((s) => ({
+        sessions: s.sessions.filter((x) => x.id !== id),
+        ...(s.activeSessionId === id ? { activeSessionId: null, turns: [] } : {}),
+      }));
+    } catch (err) {
+      get().appendLog("storage", `Failed to delete session: ${String(err)}`);
+    }
+  },
+
+  stopStreaming: async () => {
+    if (!get().isStreaming) return;
+    get().appendLog("orchestrator", "Cancel requested");
+    await cancelChat();
+  },
+
+  sendPrompt: async (prompt, opts) => {
+    const clean = prompt.trim();
+    if (!clean || get().isStreaming) return;
+
+    const images = opts?.images ?? [];
+    const hasImage = images.length > 0;
+    const hasAudio = Boolean(opts?.hasAudio);
+    const state = get();
+    const { target, activeModelId, backendMode } = state;
+
+    const attachmentLabel =
+      hasImage && hasAudio
+        ? `BASE64_IMAGE x${images.length} + WHISPER_STT`
+        : hasImage
+          ? `BASE64_IMAGE x${images.length}`
+          : hasAudio
+            ? "WHISPER_STT · mic_16k.wav"
+            : undefined;
+
+    // Replay history before adding the new turn (errors and empty replies are skipped).
+    const history = state.turns
+      .filter((t) => !t.error && t.content.trim())
+      .slice(-MAX_HISTORY_MESSAGES)
+      .map((t) => ({ role: t.role, content: t.content }));
+
+    // Lazily create the persisted session from the first prompt.
+    let sessionId = state.activeSessionId;
+    if (!sessionId) {
+      sessionId = newId("s");
+      const title = clean.replace(/\s+/g, " ").slice(0, 40);
+      try {
+        await dbCreateSession(sessionId, title, activeModelId, target);
+      } catch (err) {
+        get().appendLog("storage", `Failed to create session: ${String(err)}`);
+      }
+      set({ activeSessionId: sessionId });
+    }
+
+    const userId = newId("u");
+    const assistantId = newId("a");
+    set((s) => ({
+      isStreaming: true,
+      turns: [
+        ...s.turns,
+        { id: userId, role: "user", content: clean, attachmentLabel },
+        { id: assistantId, role: "assistant", content: "", engineBadge: "Starting..." },
+      ],
+    }));
+    try {
+      await dbSaveMessage({
+        id: userId,
+        sessionId,
+        role: "user",
+        content: clean,
+        attachmentLabel: attachmentLabel ?? null,
+      });
+    } catch (err) {
+      get().appendLog("storage", `Failed to save message: ${String(err)}`);
+    }
+
+    get().appendLog(
+      "ipc_channel",
+      `POST ${backendMode === "mock" ? "mock" : "live"} stream target=${target} model=${activeModelId}`,
+    );
+
+    const apply = (chunk: StreamChunk) => {
+      set((s) => ({
+        lastTtftMs: chunk.ttftMs ?? s.lastTtftMs,
+        lastDecodeTps: chunk.decodeTps ?? s.lastDecodeTps,
+        turns: s.turns.map((t) =>
+          t.id === assistantId
+            ? {
+                ...t,
+                content: t.content + chunk.token,
+                reasoning: chunk.reasoning ? (t.reasoning ?? "") + chunk.reasoning : t.reasoning,
+                engineBadge: chunk.engineBadge || t.engineBadge,
+                ttftMs: chunk.ttftMs ?? t.ttftMs,
+                decodeTps: chunk.decodeTps ?? t.decodeTps,
+                totalTokens: chunk.totalTokens || t.totalTokens,
+                error: chunk.error ?? t.error,
+              }
+            : t,
+        ),
+      }));
+    };
+
+    try {
+      if (backendMode === "mock") {
+        await streamMockChat(
+          { target, modelId: activeModelId, prompt: clean, hasImage, hasAudio },
+          apply,
+        );
+      } else {
+        const request: ChatRequestPayload = {
+          model: activeModelId,
+          prompt: clean,
+          history,
+          images,
+          temperature: state.temperature,
+          nCtx: state.contextLength,
+          powerMode: state.powerMode,
+          enableThink: state.enableThink,
+        };
+        await streamChat(target, request, (chunk) => {
+          apply(chunk);
+          if (chunk.done && chunk.error) {
+            get().appendLog("orchestrator", `Stream failed: ${chunk.error}`);
+            if (chunk.error.startsWith("RUNTIME_MISSING")) set({ setupOpen: true });
+          } else if (chunk.done) {
+            get().appendLog(
+              "metrics",
+              `Stream finished: engine="${chunk.engineBadge}" ttft=${chunk.ttftMs ?? 0}ms decode=${chunk.decodeTps ?? 0} tok/s prefill=${chunk.promptTps ?? "n/a"} tok/s tokens=${chunk.totalTokens}`,
+            );
+          }
+        });
+      }
+    } catch (err) {
+      apply({
+        token: "",
+        reasoning: "",
+        done: true,
+        ttftMs: null,
+        decodeTps: null,
+        promptTps: null,
+        engineBadge: "Error",
+        totalTokens: 0,
+        error: String(err),
+      });
+      get().appendLog("ipc_channel", `Stream error: ${String(err)}`);
+    } finally {
+      const final = get().turns.find((t) => t.id === assistantId);
+      if (final && sessionId) {
+        try {
+          await dbSaveMessage({
+            id: assistantId,
+            sessionId,
+            role: "assistant",
+            content: final.error ? `[error] ${final.error}` : final.content,
+            reasoning: final.reasoning ?? null,
+            engineBadge: final.engineBadge ?? null,
+            ttftMs: final.ttftMs ?? null,
+            decodeTps: final.decodeTps ?? null,
+            totalTokens: final.totalTokens ?? null,
+          });
+          set({ sessions: await dbListSessions() });
+        } catch (err) {
+          get().appendLog("storage", `Failed to save reply: ${String(err)}`);
+        }
+      }
+      set({ isStreaming: false });
+    }
+  },
+
+  appendLog: (source, message) => {
+    set((s) => ({
+      logs: [
+        ...s.logs.slice(-300),
+        { id: `${Date.now()}-${Math.random()}`, ts: nowTime(), source, message },
+      ],
+    }));
+  },
+}));

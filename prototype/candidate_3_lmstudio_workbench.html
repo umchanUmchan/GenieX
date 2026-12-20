@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Candidate 3 — LM Studio Pro Dark Workbench</title>
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --rail: #090a0d;
+      --pane: #12141a;
+      --elevated: #181b23;
+      --border: #232734;
+      --border-hi: #343a4d;
+      --fg: #e5e7eb;
+      --muted: #8b92a5;
+      --accent: #e31837;
+      --npu: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--fg);
+      font-family: "Inter", "Pretendard", "Segoe UI", sans-serif;
+      font-size: 13px; line-height: 1.5; height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .mono { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+    svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+
+    /* IDE Titlebar */
+    .titlebar {
+      height: 40px; background: var(--rail); border-bottom: 1px solid var(--border);
+      padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0;
+    }
+    .tb-left { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 12.5px; }
+    .tb-badge { padding: 2px 7px; border-radius: 4px; background: var(--elevated); border: 1px solid var(--border); font-size: 11px; color: var(--npu); }
+    .model-bar {
+      flex: 1; max-width: 500px; height: 28px; background: var(--pane); border: 1px solid var(--border);
+      border-radius: 5px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-size: 12px;
+    }
+    .eject-btn { border: 0; background: var(--elevated); padding: 2px 8px; border-radius: 3px; font-size: 11px; cursor: pointer; color: var(--muted); }
+    .eject-btn:hover { color: var(--fg); }
+
+    .target-pills { display: flex; gap: 4px; }
+    .tpill {
+      border: 1px solid var(--border); background: var(--pane); color: var(--muted);
+      padding: 4px 9px; border-radius: 4px; font-size: 11.5px; font-weight: 500; cursor: pointer;
+    }
+    .tpill.active { border-color: var(--npu); color: var(--fg); background: rgba(56, 189, 248, 0.1); }
+
+    /* 4-Zone Workbench */
+    .workbench { flex: 1; min-height: 0; display: grid; grid-template-columns: 46px 215px 1fr 290px; }
+
+    /* Activity Rail */
+    .rail {
+      background: var(--rail); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 6px;
+    }
+    .rail-btn {
+      width: 34px; height: 34px; border-radius: 6px; border: 0; background: transparent; color: var(--muted);
+      display: grid; place-items: center; cursor: pointer; position: relative;
+    }
+    .rail-btn:hover { color: var(--fg); background: var(--elevated); }
+    .rail-btn.active { color: var(--fg); background: var(--elevated); }
+    .rail-btn.active::before {
+      content: ""; position: absolute; left: -6px; top: 7px; bottom: 7px; width: 2px; background: var(--accent); border-radius: 2px;
+    }
+
+    /* Explorer */
+    .explorer { background: var(--pane); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+    .pane-head {
+      height: 34px; padding: 0 12px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600;
+    }
+    .exp-body { flex: 1; overflow-y: auto; padding: 8px; }
+    .tree-item {
+      width: 100%; text-align: left; border: 0; background: transparent; padding: 6px 8px; border-radius: 4px;
+      font-size: 12px; color: var(--muted); cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    }
+    .tree-item:hover, .tree-item.active { background: var(--elevated); color: var(--fg); }
+
+    /* Center Split (Main + Docked Drawer) */
+    .center-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--border); }
+    .editor-area { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .tabstrip {
+      height: 34px; background: var(--rail); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0 8px; gap: 4px; font-size: 12px;
+    }
+    .etab {
+      padding: 5px 12px; border-radius: 4px 4px 0 0; border: 1px solid transparent;
+      color: var(--muted); cursor: pointer; background: transparent;
+    }
+    .etab.active { background: var(--bg); color: var(--fg); border-color: var(--border); border-bottom-color: var(--bg); }
+
+    .view { flex: 1; min-height: 0; display: none; flex-direction: column; }
+    .view.active { display: flex; }
+
+    .chat-log { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .turn-card { border: 1px solid var(--border); border-radius: 6px; background: var(--pane); padding: 12px 14px; }
+    .turn-card.user { border-left: 3px solid var(--accent); background: var(--elevated); }
+    .turn-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .composer-dock { padding: 10px 16px; border-top: 1px solid var(--border); background: var(--pane); }
+    .composer-box { border: 1px solid var(--border-hi); border-radius: 6px; background: var(--bg); padding: 8px 10px; }
+    .composer-box textarea { width: 100%; border: 0; background: transparent; outline: none; resize: none; font-size: 13px; }
+    .btn { border: 1px solid var(--border); background: var(--elevated); padding: 4px 10px; border-radius: 4px; font-size: 11.5px; cursor: pointer; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+    /* Bottom Docked Console Drawer */
+    .drawer {
+      height: 132px; border-top: 1px solid var(--border); background: var(--rail);
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .drawer.collapsed { height: 28px; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 8px 12px; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+
+    /* Right Hardware & KV Inspector */
+    .inspector { background: var(--pane); display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+    .insp-sec { padding: 12px; border-bottom: 1px solid var(--border); }
+    .kv-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+    .meter { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; border: 1px solid var(--border); margin: 4px 0 8px; }
+    .meter-fill { height: 100%; background: var(--npu); }
+
+    /* Statusbar */
+    .statusbar {
+      height: 24px; background: var(--rail); border-top: 1px solid var(--border);
+      padding: 0 12px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); flex-shrink: 0;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); background: var(--pane); }
+    @media (max-width: 1120px) { .workbench { grid-template-columns: 46px 1fr; } .explorer, .inspector { display: none; } }
+  </style>
+</head>
+<body>
+  <header class="titlebar">
+    <div class="tb-left">
+      <span>GenieX Studio</span>
+      <span class="tb-badge mono">WORKBENCH v0.1</span>
+    </div>
+
+    <div class="model-bar mono">
+      <span id="loaded-label">ai-hub-models/Qwen2.5-VL-7B-Instruct (QAIRT)</span>
+      <button class="eject-btn" onclick="switchView('models')">Swap Model</button>
+    </div>
+
+    <div class="target-pills">
+      <button class="tpill active" data-t="wos">WoS NPU</button>
+      <button class="tpill" data-t="remote">Remote PIN</button>
+      <button class="tpill" data-t="x64">x64 Compat</button>
+    </div>
+  </header>
+
+  <div class="workbench">
+    <!-- Narrow Activity Rail -->
+    <nav class="rail" aria-label="Activity Bar">
+      <button class="rail-btn active" data-v="chat" title="Chat Playground"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+      <button class="rail-btn" data-v="arena" title="A/B Arena &amp; Bench"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg></button>
+      <button class="rail-btn" data-v="models" title="AI Hub Catalog"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></button>
+      <button class="rail-btn" data-v="cloud" title="AI Hub Cloud Jobs"><svg viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></button>
+    </nav>
+
+    <!-- Explorer Tree -->
+    <aside class="explorer">
+      <div class="pane-head"><span>Explorer</span><span class="mono">SQLite</span></div>
+      <div class="exp-body">
+        <div style="font-size:11px; color:var(--muted); margin:4px 6px;">SESSIONS</div>
+        <button class="tree-item active" onclick="switchView('chat')"><span>board_vlm_demo</span><span class="mono">118ms</span></button>
+        <button class="tree-item" onclick="switchView('chat')"><span>whisper_qnn_test</span><span class="mono">0.42s</span></button>
+        <div style="font-size:11px; color:var(--muted); margin:14px 6px 4px;">BUNDLES (LOCAL)</div>
+        <button class="tree-item" onclick="switchView('models')"><span>Qwen2.5-VL-7B</span><span style="color:var(--ok);">QAIRT</span></button>
+        <button class="tree-item" onclick="switchView('models')"><span>Qwen3-4B-Instruct</span><span style="color:var(--ok);">QAIRT</span></button>
+        <button class="tree-item" onclick="switchView('models')"><span>whisper_v3_turbo</span><span style="color:var(--npu);">QNN2</span></button>
+        <button class="tree-item" onclick="switchView('models')"><span>Qwen3-4B-GGUF</span><span>GGUF</span></button>
+      </div>
+    </aside>
+
+    <!-- Center Workspace + Docked Console Drawer -->
+    <section class="center-col">
+      <div class="editor-area">
+        <div class="tabstrip">
+          <button class="etab active" data-v="chat">Playground.chat</button>
+          <button class="etab" data-v="arena">Arena_Bench.cmp</button>
+          <button class="etab" data-v="models">AIHub_Registry.json</button>
+          <button class="etab" data-v="cloud">Cloud_Jobs.qai</button>
+        </div>
+
+        <!-- Chat View -->
+        <div id="view-chat" class="view active">
+          <div id="chat-log" class="chat-log">
+            <div class="turn-card user">
+              <div class="turn-meta mono"><span>USER · BASE64_IMAGE</span><span>snapdragon_eval_board.png</span></div>
+              <div>이 보드 사진에서 주요 포트를 확인하고, 오프라인 OEM 데모 체크리스트 3줄 정리해줘.</div>
+            </div>
+            <div class="turn-card">
+              <div class="turn-meta mono"><span style="color:var(--ok);">ASSISTANT · QAIRT HEXAGON NPU</span><span>TTFT 118ms · 47.4 tok/s</span></div>
+              <div>전면 USB-C PD와 측면 DisplayPort 배치가 확인됩니다. 1) <code>genie_bundle</code> &amp; Whisper <code>EPContext</code> 사전 적재, 2) <code>Balanced</code> 전력 프로파일 고정, 3) NPU 배지 확인이 필요합니다.</div>
+            </div>
+          </div>
+          <div class="composer-dock">
+            <div class="composer-box">
+              <textarea id="wb-in" rows="2" placeholder="Enter prompt (Ctrl+Enter to stream via Rust IPC Channel)..."></textarea>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                <div style="display:flex; gap:6px;">
+                  <button class="btn" onclick="wbQuick('Image VLM Check')">+ Image (Base64)</button>
+                  <button class="btn" onclick="wbQuick('Whisper STT Transcript')">+ Audio STT</button>
+                </div>
+                <button class="btn btn-primary" onclick="wbSend()">Execute</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Arena View -->
+        <div id="view-arena" class="view" style="padding:16px; overflow-y:auto; gap:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div><strong>Sequential A/B Benchmark</strong> <span class="mono" style="color:var(--muted); font-size:11.5px;">(Same-device contention guard)</span></div>
+            <button class="btn btn-primary" onclick="alert('geniex-bench results recorded to rusqlite DB')">Run Suite</button>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="turn-card">
+              <div class="turn-meta mono"><span style="color:var(--ok);">LANE A · QAIRT NPU</span><span>2.68x Faster</span></div>
+              <div class="mono" style="font-size:12px;">TTFT: 118 ms<br/>Prefill: 312 tok/s<br/>Decode: 47.4 tok/s</div>
+            </div>
+            <div class="turn-card">
+              <div class="turn-meta mono"><span>LANE B · CPU / x64 COMPAT</span><span>Baseline</span></div>
+              <div class="mono" style="font-size:12px;">TTFT: 410 ms<br/>Prefill: 88 tok/s<br/>Decode: 17.7 tok/s</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Models View -->
+        <div id="view-models" class="view" style="overflow-y:auto;">
+          <table>
+            <thead><tr><th>Model Identifier</th><th>Backend</th><th>Capabilities</th><th>Size</th><th></th></tr></thead>
+            <tbody class="mono">
+              <tr><td>ai-hub-models/Qwen2.5-VL-7B-Instruct</td><td style="color:var(--ok);">QAIRT NPU</td><td>Vision · STT</td><td>5.4 GB</td><td><button class="btn" onclick="loadM('ai-hub-models/Qwen2.5-VL-7B-Instruct (QAIRT)')">Load</button></td></tr>
+              <tr><td>ai-hub-models/whisper_large_v3_turbo</td><td style="color:var(--npu);">QNN EP 2.x</td><td>HTP · EPContext</td><td>1.2 GB</td><td><button class="btn" onclick="loadM('ai-hub-models/whisper_large_v3_turbo (QNN EP 2.x)')">Load</button></td></tr>
+              <tr><td>Qwen/Qwen3-4B-GGUF</td><td>Shared GGUF</td><td>WoS HTP / x64 Vulkan</td><td>2.9 GB</td><td><button class="btn" onclick="loadM('Qwen/Qwen3-4B-GGUF (Vulkan/HTP)')">Load</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Cloud View -->
+        <div id="view-cloud" class="view" style="padding:16px; overflow-y:auto;">
+          <div class="turn-card mono" style="font-size:12px;">
+            [qai-hub venv] jg9x4m2kp · Qwen3-4B-Instruct · Snapdragon X Elite CRD · <span style="color:var(--ok);">SUCCESS</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Docked Console Drawer -->
+      <div id="drawer" class="drawer">
+        <div class="pane-head">
+          <span>Runtime Output / DXCore &amp; Job Object</span>
+          <button class="eject-btn" onclick="document.getElementById('drawer').classList.toggle('collapsed')">Toggle Drawer</button>
+        </div>
+        <div id="drawer-log" class="drawer-body mono">
+          [00:44:01] hardware_probe: AMD64 | 11th Gen Intel i7-11850H | Intel UHD Graphics | 31.7 GB<br/>
+          [00:44:02] job_object: child process bound with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE<br/>
+          [00:44:03] sse_proxy: streaming via Tauri IPC Channel (WebView2 CORS bypassed)
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Runtime & KV Cache Inspector -->
+    <aside class="inspector">
+      <div class="pane-head"><span>Runtime Inspector</span><span class="mono" style="color:var(--ok);">READY</span></div>
+      <div class="insp-sec">
+        <div class="kv-row"><span>NPU Layer Offload</span><strong id="insp-offload" class="mono" style="color:var(--npu);">32 / 32 Layers</strong></div>
+        <div class="meter"><div id="insp-bar" class="meter-fill" style="width:100%;"></div></div>
+        <div class="kv-row"><span>KV Cache (nctx 4096)</span><span class="mono">1.42 GB</span></div>
+        <div class="kv-row"><span>Model Weights</span><span class="mono">3.98 GB</span></div>
+        <div class="kv-row"><span>QNN Context Cache</span><span class="mono" style="color:var(--ok);">HIT (0.42s)</span></div>
+      </div>
+      <div class="insp-sec">
+        <div style="font-size:11px; color:var(--muted); margin-bottom:8px; font-weight:600;">SAMPLING &amp; POWER</div>
+        <div class="kv-row"><span>Power Mode</span><select style="background:var(--bg); border:1px solid var(--border); border-radius:4px; padding:2px 6px;"><option>Burst</option><option selected>Balanced</option><option>Efficiency</option></select></div>
+        <div class="kv-row"><span>Temperature</span><span class="mono" id="wtv">0.6</span></div>
+        <input type="range" min="0" max="1" step="0.1" value="0.6" style="width:100%;" oninput="document.getElementById('wtv').textContent=this.value" />
+        <div class="kv-row" style="margin-top:8px;"><span>Max Tokens</span><span class="mono">2048</span></div>
+      </div>
+      <div class="insp-sec mono" style="font-size:11.5px; color:var(--muted);">
+        <div>DB: rusqlite (bundled)</div>
+        <div>Store: %LOCALAPPDATA%\GenieXStudio\</div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="statusbar mono">
+    <span id="sb-left">Target: WoS Local · GenieX serve (127.0.0.1:18181)</span>
+    <span id="sb-right">TTFT 118ms | Decode 47.4 tok/s | RAM 11.4 / 32.0 GB</span>
+  </footer>
+
+  <script>
+    const T = {
+      wos: { off: "32 / 32 Layers", pct: "100%", left: "Target: WoS Local · GenieX serve (127.0.0.1:18181)", right: "TTFT 118ms | Decode 47.4 tok/s | NPU Active" },
+      remote: { off: "Remote 32 / 32 (PIN)", pct: "100%", left: "Target: Remote PIN Proxy -> WoS-Lab-01", right: "TTFT 134ms | Decode 45.1 tok/s | PIN Auth OK" },
+      x64: { off: "iGPU Vulkan Offload", pct: "68%", left: "Target: x64 Compat Engine (AppData llama-server)", right: "TTFT 390ms | Decode 19.4 tok/s | Intel UHD" }
+    };
+    let cur = "wos";
+    document.querySelectorAll(".tpill").forEach(b => b.onclick = () => {
+      cur = b.dataset.t;
+      const d = T[cur];
+      document.getElementById("insp-offload").textContent = d.off;
+      document.getElementById("insp-bar").style.width = d.pct;
+      document.getElementById("sb-left").textContent = d.left;
+      document.getElementById("sb-right").textContent = d.right;
+      document.querySelectorAll(".tpill").forEach(x => x.classList.toggle("active", x === b));
+    });
+    function switchView(v) {
+      document.querySelectorAll(".view").forEach(el => el.classList.remove("active"));
+      document.getElementById("view-" + v).classList.add("active");
+      document.querySelectorAll(".rail-btn, .etab").forEach(b => b.classList.toggle("active", b.dataset.v === v));
+    }
+    document.querySelectorAll(".rail-btn, .etab").forEach(b => b.onclick = () => switchView(b.dataset.v));
+    function wbQuick(txt) {
+      const log = document.getElementById("chat-log");
+      log.insertAdjacentHTML("beforeend", `<div class="turn-card user"><div class="turn-meta mono"><span>USER</span><span>just now</span></div><div>${txt}</div></div>`);
+      log.insertAdjacentHTML("beforeend", `<div class="turn-card"><div class="turn-meta mono"><span style="color:var(--ok);">ASSISTANT</span><span>${T[cur].right}</span></div><div>[${T[cur].left}] 스트리밍 응답 완료.</div></div>`);
+      log.scrollTop = log.scrollHeight;
+    }
+    function wbSend() {
+      const inp = document.getElementById("wb-in");
+      const v = inp.value.trim(); if (!v) return;
+      inp.value = ""; wbQuick(v);
+    }
+    function loadM(name) { document.getElementById("loaded-label").textContent = name; switchView("chat"); }
+  </script>
+</body>
+</html>

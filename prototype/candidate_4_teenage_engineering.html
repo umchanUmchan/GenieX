@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Candidate 4 — Teenage Engineering Metallic Tech (Field Instrument)</title>
+  <style>
+    :root {
+      --chassis: #e3e2dd;
+      --chassis-dark: #d2d0c9;
+      --bezel: #c5c3bb;
+      --oled: #141517;
+      --oled-panel: #1c1e22;
+      --oled-line: #2c2f36;
+      --ink-dark: #18181b;
+      --ink-muted: #52525b;
+      --oled-fg: #f4f4f0;
+      --oled-dim: #8a8d94;
+      --orange: #ff3b1d;
+      --green: #22c55e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #eae9e4 0%, #dcdad3 100%);
+      color: var(--ink-dark);
+      font-family: "JetBrains Mono", "Space Mono", "Cascadia Mono", Consolas, monospace;
+      font-size: 12.5px;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+    .sans { font-family: "Inter", "Pretendard", "Segoe UI", sans-serif; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* Anodized Aluminum Device Chassis */
+    .device {
+      width: 100%;
+      max-width: 1360px;
+      background: var(--chassis);
+      border: 1px solid #b5b3aa;
+      border-radius: 10px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), 0 18px 40px rgba(0,0,0,0.12);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Hardware Top Plate */
+    .plate-top {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 12px; background: var(--chassis-dark); border: 1px solid var(--bezel); border-radius: 6px;
+    }
+    .screw {
+      width: 10px; height: 10px; border-radius: 50%; border: 1px solid #9f9d94;
+      background: radial-gradient(circle at 35% 35%, #f5f5f2, #b8b6ad); position: relative;
+    }
+    .screw::after { content: ""; position: absolute; left: 2px; right: 2px; top: 4px; height: 1px; background: #7f7d75; transform: rotate(35deg); }
+    .serial-tag { font-size: 11px; letter-spacing: 0.1em; color: var(--ink-muted); font-weight: 700; }
+
+    /* Physical Switch Bank */
+    .switch-bank { display: flex; gap: 4px; background: #c9c7bf; padding: 3px; border-radius: 4px; border: 1px solid #b2b0a7; }
+    .sw-btn {
+      border: 1px solid transparent; background: transparent; color: var(--ink-dark);
+      padding: 5px 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; cursor: pointer; border-radius: 3px;
+    }
+    .sw-btn.active {
+      background: #1b1c1f; color: #fff; border-color: #000;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    }
+    .sw-btn[data-t="wos"].active { background: var(--orange); border-color: #d92b10; }
+
+    /* Deck Layout */
+    .deck { flex: 1; display: grid; grid-template-columns: 230px 1fr 270px; gap: 12px; min-height: 0; }
+
+    /* Tactile Physical Keys */
+    .pad-col { display: flex; flex-direction: column; gap: 10px; }
+    .key-stack { display: flex; flex-direction: column; gap: 6px; }
+    .hw-key {
+      border: 1px solid #b0aea5; background: #f2f1ed; color: var(--ink-dark);
+      padding: 10px 12px; border-radius: 4px; text-align: left; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 0 #b8b6ad; transition: transform 0.08s ease;
+      font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em;
+    }
+    .hw-key:active { transform: translateY(1px); box-shadow: 0 1px 0 #b8b6ad; }
+    .hw-key.active { background: #1d1e22; color: #fff; border-color: #000; box-shadow: 0 2px 0 #000; }
+    .led { width: 7px; height: 7px; border-radius: 50%; background: #a8a69e; }
+    .hw-key.active .led { background: var(--orange); box-shadow: 0 0 6px var(--orange); }
+
+    .spec-plate {
+      background: var(--chassis-dark); border: 1px solid var(--bezel); border-radius: 4px; padding: 10px;
+      font-size: 11px; line-height: 1.7;
+    }
+
+    /* Recessed OLED Instrument Display */
+    .oled-screen {
+      background: var(--oled);
+      color: var(--oled-fg);
+      border: 3px solid #2b2d33;
+      border-radius: 6px;
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.85);
+      display: flex;
+      flex-direction: column;
+      min-height: 560px;
+      overflow: hidden;
+    }
+    .oled-bar {
+      padding: 8px 14px; border-bottom: 1px solid var(--oled-line); background: #101113;
+      display: flex; justify-content: space-between; align-items: center; font-size: 11px; letter-spacing: 0.06em;
+    }
+    .oled-view { flex: 1; display: none; flex-direction: column; min-height: 0; }
+    .oled-view.active { display: flex; }
+
+    .oled-feed { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .tx-block { border-left: 2px solid var(--orange); padding-left: 10px; }
+    .rx-block { border: 1px solid var(--oled-line); background: var(--oled-panel); padding: 12px; border-radius: 3px; }
+    .rx-meta {
+      margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--oled-line);
+      display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--oled-dim);
+    }
+
+    .oled-input {
+      border-top: 1px solid var(--oled-line); background: #101113; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .oled-input textarea {
+      width: 100%; background: var(--oled-panel); border: 1px solid var(--oled-line); color: var(--oled-fg);
+      padding: 8px 10px; border-radius: 3px; resize: none; outline: none; font-size: 12.5px;
+    }
+    .tactile-orange {
+      border: 0; background: var(--orange); color: #fff; padding: 6px 14px; border-radius: 3px;
+      font-weight: 700; font-size: 11.5px; letter-spacing: 0.06em; cursor: pointer;
+    }
+    .tactile-dark {
+      border: 1px solid var(--oled-line); background: var(--oled-panel); color: var(--oled-fg);
+      padding: 5px 10px; border-radius: 3px; font-size: 11px; cursor: pointer;
+    }
+
+    /* Right Analog Meter & Step Control Bank */
+    .meter-col { display: flex; flex-direction: column; gap: 10px; }
+    .vu-box {
+      background: var(--oled); color: var(--oled-fg); border: 2px solid #2b2d33; border-radius: 5px; padding: 12px;
+    }
+    .seg-meter { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin: 8px 0; height: 14px; }
+    .seg-cell { background: #262930; border-radius: 1px; }
+    .seg-cell.on { background: var(--green); }
+    .seg-cell.hot { background: var(--orange); }
+    .ruler-ticks {
+      height: 8px; border-top: 1px solid #9e9c94;
+      background: repeating-linear-gradient(90deg, #7f7d75 0 1px, transparent 1px 10px);
+      margin-top: 4px;
+    }
+    .dial-card {
+      background: #ecebe6; border: 1px solid #b5b3aa; border-radius: 4px; padding: 10px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--orange); }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--oled-line); text-align: left; }
+    th { color: var(--oled-dim); }
+    @media (max-width: 1060px) { .deck { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="device">
+    <!-- Top Aluminum Plate -->
+    <header class="plate-top">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div class="screw"></div>
+        <strong style="font-size:14px; letter-spacing:0.06em;">GENIEX // STUDIO-01</strong>
+        <span class="serial-tag">FIELD COMPUTE UNIT</span>
+      </div>
+
+      <div class="switch-bank">
+        <button class="sw-btn active" data-t="wos">01 // WOS NPU</button>
+        <button class="sw-btn" data-t="remote">02 // PIN LINK</button>
+        <button class="sw-btn" data-t="x64">03 // X64 COMPAT</button>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span id="hw-tag" class="serial-tag">DSP: HEXAGON HTP</span>
+        <div class="screw"></div>
+      </div>
+    </header>
+
+    <!-- 3-Column Instrument Deck -->
+    <div class="deck">
+      <!-- Left Physical Function Keys -->
+      <aside class="pad-col">
+        <div class="key-stack">
+          <button class="hw-key active" data-v="chat"><span>F1 // MONITOR CHAT</span><span class="led"></span></button>
+          <button class="hw-key" data-v="arena"><span>F2 // A-B BENCH</span><span class="led"></span></button>
+          <button class="hw-key" data-v="models"><span>F3 // MODEL CARTRIDGE</span><span class="led"></span></button>
+          <button class="hw-key" data-v="cloud"><span>F4 // AI HUB UPLINK</span><span class="led"></span></button>
+          <button class="hw-key" data-v="console"><span>F5 // TELEMETRY BUS</span><span class="led"></span></button>
+        </div>
+
+        <div class="spec-plate">
+          <div style="font-weight:700; border-bottom:1px solid #b5b3aa; padding-bottom:4px; margin-bottom:6px;">ACTIVE CARTRIDGE</div>
+          <div id="te-model" style="word-break:break-all; font-weight:700;">ai-hub/Qwen2.5-VL-7B</div>
+          <div style="color:var(--ink-muted); margin-top:4px;">LANE: <span id="te-lane">QAIRT_HTP</span></div>
+          <div style="color:var(--ink-muted);">STT : WHISPER QNN EP 2.X</div>
+          <div class="ruler-ticks"></div>
+        </div>
+      </aside>
+
+      <!-- Center Recessed OLED Display -->
+      <main class="oled-screen">
+        <div class="oled-bar">
+          <span id="oled-status" style="color:var(--green);">● LINKED :: GENIEX SERVE 127.0.0.1:18181</span>
+          <span id="oled-clock" style="color:var(--oled-dim);">TTFT 0118ms // 47.4 T/S</span>
+        </div>
+
+        <!-- F1: Chat -->
+        <div id="v-chat" class="oled-view active">
+          <div id="te-feed" class="oled-feed">
+            <div class="tx-block">
+              <div style="font-size:10.5px; color:var(--orange); margin-bottom:4px;">TX // MULTIMODAL BASE64_PNG</div>
+              <div class="sans">이 보드 사진에서 주요 포트 배치를 확인하고, 오프라인 OEM 데모 체크리스트 3줄로 정리해줘.</div>
+            </div>
+            <div class="rx-block">
+              <div style="font-size:10.5px; color:var(--green); margin-bottom:6px;">RX // QAIRT HEXAGON NPU</div>
+              <div class="sans" style="line-height:1.6;">
+                전면 USB-C PD와 측면 DisplayPort 배치가 확인되었습니다.<br/>
+                01. <code>genie_bundle</code> &amp; Whisper <code>EPContext</code> 사전 적재 확인<br/>
+                02. 연속 비전 시연 시 Power Profile = <code>BALANCED</code> 고정<br/>
+                03. 하단 계측기 <code>DSP:HEXAGON HTP</code> 실가동 확인
+              </div>
+              <div class="rx-meta">
+                <span>LANE: QAIRT</span><span>TTFT: 118ms</span><span>RATE: 47.4 T/S</span><span>MEM: 5.4GB</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="oled-input">
+            <textarea id="te-in" rows="2" placeholder="TYPE COMMAND OR PROMPT..."></textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div style="display:flex; gap:6px;">
+                <button class="tactile-dark" onclick="teRun('VLM IMAGE BASE64 CAPTURE')">+ IMG</button>
+                <button class="tactile-dark" onclick="teRun('MIC WAV -> WHISPER STT')">+ MIC</button>
+              </div>
+              <button class="tactile-orange" onclick="teSend()">TRANSMIT ▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- F2: Arena -->
+        <div id="v-arena" class="oled-view" style="padding:14px; gap:12px; overflow-y:auto;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span>SEQUENTIAL A/B INSTRUMENT BENCHMARK</span>
+            <button class="tactile-orange" onclick="alert('Benchmark saved to SQLite.')">START SWEEP</button>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="rx-block">
+              <div style="color:var(--green); margin-bottom:6px;">CH-A // QAIRT HEXAGON NPU</div>
+              <div>TTFT : 0118 ms</div><div>PRE  : 312.0 T/S</div><div>DEC  : 047.4 T/S</div>
+            </div>
+            <div class="rx-block">
+              <div style="color:var(--oled-dim); margin-bottom:6px;">CH-B // CPU FALLBACK</div>
+              <div>TTFT : 0410 ms</div><div>PRE  : 088.0 T/S</div><div>DEC  : 017.7 T/S</div>
+            </div>
+          </div>
+          <div class="rx-block">
+            <div style="color:var(--amber); margin-bottom:6px;">QNN EP 2.X // EPCONTEXT CACHE GAIN</div>
+            <div>COLD COMPILE : 14.80 s</div>
+            <div style="color:var(--green);">CACHED LOAD  : 00.42 s (35.2x FASTER)</div>
+          </div>
+        </div>
+
+        <!-- F3: Models -->
+        <div id="v-models" class="oled-view" style="overflow-y:auto;">
+          <table>
+            <thead><tr><th>CARTRIDGE ID</th><th>LANE</th><th>RAM</th><th>ACT</th></tr></thead>
+            <tbody>
+              <tr><td>ai-hub/Qwen2.5-VL-7B</td><td style="color:var(--green);">QAIRT</td><td>5.4G</td><td><button class="tactile-dark" onclick="mountM('ai-hub/Qwen2.5-VL-7B','QAIRT_HTP')">MOUNT</button></td></tr>
+              <tr><td>ai-hub/whisper_v3_turbo</td><td style="color:var(--green);">QNN_2X</td><td>1.2G</td><td><button class="tactile-dark" onclick="mountM('ai-hub/whisper_v3_turbo','QNN_EP_2X')">MOUNT</button></td></tr>
+              <tr><td>Qwen/Qwen3-4B-GGUF</td><td>SHARED</td><td>2.9G</td><td><button class="tactile-dark" onclick="mountM('Qwen/Qwen3-4B-GGUF','GGUF_SHARED')">MOUNT</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- F4: Cloud -->
+        <div id="v-cloud" class="oled-view" style="padding:14px;">
+          <div class="rx-block">
+            <div>QAI-HUB VENV UPLINK // CREDENTIAL MANAGER LOCKED</div>
+            <div style="margin-top:8px; color:var(--green);">JOB jg9x4m2kp :: Qwen3-4B-Instruct :: X Elite CRD :: READY</div>
+          </div>
+        </div>
+
+        <!-- F5: Telemetry -->
+        <div id="v-console" class="oled-view" style="padding:14px; font-size:11.5px; color:var(--oled-dim); line-height:1.8;">
+          [SYS] ARCH=AMD64 CPU=i7-11850H RAM=31.7GB<br/>
+          [GUARD] JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE ACTIVE<br/>
+          [STORE] %LOCALAPPDATA%\GenieXStudio\runtimes\
+        </div>
+      </main>
+
+      <!-- Right Analog Meters & Tactile Controls -->
+      <aside class="meter-col">
+        <div class="vu-box">
+          <div style="display:flex; justify-content:space-between; font-size:11px;">
+            <span style="color:var(--oled-dim);">ACCEL LOAD</span>
+            <span id="vu-pct" style="color:var(--green);">78% HTP</span>
+          </div>
+          <div class="seg-meter">
+            <div class="seg-cell on"></div><div class="seg-cell on"></div><div class="seg-cell on"></div><div class="seg-cell on"></div>
+            <div class="seg-cell on"></div><div class="seg-cell on"></div><div class="seg-cell on"></div><div class="seg-cell on"></div>
+            <div class="seg-cell on"></div><div class="seg-cell hot"></div><div class="seg-cell"></div><div class="seg-cell"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--oled-dim);">
+            <span>TOK/S</span><span id="vu-tps" style="color:var(--oled-fg); font-weight:700;">47.4</span>
+          </div>
+        </div>
+
+        <div class="dial-card">
+          <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700;">
+            <span>TEMP DIAL</span><span id="te-tv">0.6</span>
+          </div>
+          <input type="range" min="0" max="1" step="0.1" value="0.6" oninput="document.getElementById('te-tv').textContent=this.value" />
+          <div class="ruler-ticks"></div>
+        </div>
+
+        <div class="dial-card">
+          <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; margin-bottom:6px;">
+            <span>POWER PROFILE</span><span>MODE</span>
+          </div>
+          <select style="width:100%; background:#fff; border:1px solid #b0aea5; padding:5px; border-radius:3px;">
+            <option>BURST // MAX CLK</option>
+            <option selected>BALANCED // STD</option>
+            <option>EFFICIENCY // ECO</option>
+          </select>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const T = {
+      wos: { tag: "DSP: HEXAGON HTP", st: "● LINKED :: GENIEX SERVE 127.0.0.1:18181", clk: "TTFT 0118ms // 47.4 T/S", vu: "78% HTP", tps: "47.4" },
+      remote: { tag: "LINK: PIN TUNNEL", st: "● PIN VERIFIED :: WOS-LAB-01", clk: "TTFT 0134ms // 45.1 T/S", vu: "74% REM", tps: "45.1" },
+      x64: { tag: "HOST: X64 VULKAN", st: "● COMPAT MODE :: APPDATA LLAMA-SERVER", clk: "TTFT 0390ms // 19.4 T/S", vu: "64% GPU", tps: "19.4" }
+    };
+    let cur = "wos";
+    document.querySelectorAll(".sw-btn").forEach(b => b.onclick = () => {
+      cur = b.dataset.t;
+      const d = T[cur];
+      document.getElementById("hw-tag").textContent = d.tag;
+      document.getElementById("oled-status").textContent = d.st;
+      document.getElementById("oled-clock").textContent = d.clk;
+      document.getElementById("vu-pct").textContent = d.vu;
+      document.getElementById("vu-tps").textContent = d.tps;
+      document.querySelectorAll(".sw-btn").forEach(x => x.classList.toggle("active", x === b));
+    });
+    function switchV(v) {
+      document.querySelectorAll(".oled-view").forEach(el => el.classList.remove("active"));
+      document.getElementById("v-" + v).classList.add("active");
+      document.querySelectorAll(".hw-key").forEach(b => b.classList.toggle("active", b.dataset.v === v));
+    }
+    document.querySelectorAll(".hw-key").forEach(b => b.onclick = () => switchV(b.dataset.v));
+    function teRun(msg) {
+      const f = document.getElementById("te-feed");
+      const d = T[cur];
+      f.insertAdjacentHTML("beforeend", `<div class="tx-block"><div style="font-size:10.5px;color:var(--orange);">TX</div><div class="sans">${msg}</div></div>`);
+      f.insertAdjacentHTML("beforeend", `<div class="rx-block"><div style="font-size:10.5px;color:var(--green);">RX // ${d.tag}</div><div class="sans">인스트루먼트 버스 수신 완료 (${d.clk}).</div></div>`);
+      f.scrollTop = f.scrollHeight;
+    }
+    function teSend() {
+      const i = document.getElementById("te-in");
+      const v = i.value.trim(); if (!v) return;
+      i.value = ""; teRun(v);
+    }
+    function mountM(m, l) {
+      document.getElementById("te-model").textContent = m;
+      document.getElementById("te-lane").textContent = l;
+      switchV("chat");
+    }
+  </script>
+</body>
+</html>

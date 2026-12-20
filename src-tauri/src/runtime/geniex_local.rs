@@ -1,0 +1,239 @@
+//! `GeniexLocalAdapter` (Windows on Snapdragon): drives an installed `geniex` CLI.
+//!
+//! Contract verified against qualcomm/GenieX sources:
+//! * every CLI call passes `--skip-update`;
+//! * `geniex serve` listens on `127.0.0.1:18181` and has no auth of its own;
+//! * `/health` and `/status` bypass the global inference lock, whereas `/v1/*`
+//!   (including `/v1/models`) is serialised behind it, so polling must NEVER
+//!   touch `/v1/*` while a completion is streaming;
+//! * `messages: []` pre-loads a model without generating (warm-up).
+
+use super::backend::{ChatRequest, ChunkSink, InferenceBackend, LogSink};
+use super::proc::{local_client, spawn_managed, stop_child, wait_http_ready};
+use super::sse::stream_chat_completions;
+use crate::hardware;
+use async_trait::async_trait;
+use serde_json::{json, Value};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::process::{Child, Command};
+use tokio::sync::{Mutex, Notify};
+
+pub const GENIEX_PORT: u16 = 18181;
+pub const BADGE: &str = "GenieX Local · Hexagon NPU";
+
+pub struct GeniexLocalAdapter {
+    log: LogSink,
+    client: reqwest::Client,
+    running: Mutex<Option<Child>>,
+    warmed_model: Mutex<Option<String>>,
+}
+
+/// Request body for any `geniex serve` endpoint (local or remote).
+pub fn geniex_body(req: &ChatRequest) -> Value {
+    let mut body = req.openai_body();
+    body.insert("power_mode".into(), json!(req.geniex_power_mode()));
+    body.insert("nctx".into(), json!(req.n_ctx));
+    body.insert("enable_think".into(), json!(req.enable_think));
+    // Splits <think> output into `delta.reasoning_content` (also GenieX's default).
+    body.insert("reasoning_format".into(), json!("deepseek"));
+    Value::Object(body)
+}
+
+impl GeniexLocalAdapter {
+    pub fn new(log: LogSink) -> Self {
+        Self {
+            log,
+            client: local_client(),
+            running: Mutex::new(None),
+            warmed_model: Mutex::new(None),
+        }
+    }
+
+    pub fn find_exe() -> Option<PathBuf> {
+        hardware::find_geniex_binary().map(PathBuf::from)
+    }
+
+    fn base() -> String {
+        format!("http://127.0.0.1:{GENIEX_PORT}")
+    }
+
+    /// Lock-free liveness probe (`200` ok, `503` = up but loading a model).
+    pub async fn server_alive(&self) -> bool {
+        match self
+            .client
+            .get(format!("{}/health", Self::base()))
+            .timeout(Duration::from_secs(2))
+            .send()
+            .await
+        {
+            Ok(r) => r.status().is_success() || r.status().as_u16() == 503,
+            Err(_) => false,
+        }
+    }
+
+    /// `GET /status` (lock-free): loaded models, state, idle time.
+    pub async fn status(&self) -> Result<Value, String> {
+        self.client
+            .get(format!("{}/status", Self::base()))
+            .timeout(Duration::from_secs(3))
+            .send()
+            .await
+            .map_err(|e| format!("geniex serve is not reachable: {e}"))?
+            .json()
+            .await
+            .map_err(|e| e.to_string())
+    }
+
+    /// `geniex list --format json --skip-update` → models already in the local cache.
+    pub async fn list_models(&self) -> Result<Vec<Value>, String> {
+        let exe = Self::find_exe().ok_or("geniex CLI not found")?;
+        let mut cmd = Command::new(exe);
+        cmd.args(["list", "--format", "json", "--skip-update"])
+            .kill_on_drop(true);
+        #[cfg(windows)]
+        cmd.creation_flags(0x0800_0000);
+        let out = tokio::time::timeout(Duration::from_secs(30), cmd.output())
+            .await
+            .map_err(|_| "geniex list timed out".to_string())?
+            .map_err(|e| format!("failed to run geniex list: {e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "geniex list failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        let v: Value = serde_json::from_slice(&out.stdout)
+            .map_err(|e| format!("geniex list returned invalid JSON: {e}"))?;
+        Ok(v.as_array().cloned().unwrap_or_default())
+    }
+
+    /// Starts `geniex serve` unless something already answers on the port.
+    pub async fn ensure_server(&self) -> Result<(), String> {
+        let exe = Self::find_exe().ok_or_else(|| {
+            "RUNTIME_MISSING: geniex CLI not found (PATH or %LOCALAPPDATA%\\GenieX CLI\\geniex.exe). \
+             Install GenieX CLI on this Snapdragon device."
+                .to_string()
+        })?;
+
+        let mut slot = self.running.lock().await;
+        if let Some(child) = slot.as_mut() {
+            if matches!(child.try_wait(), Ok(None)) && self.server_alive().await {
+                return Ok(());
+            }
+            *slot = None;
+        }
+        if self.server_alive().await {
+            (self.log)("geniex", "reusing an already running geniex serve");
+            return Ok(());
+        }
+
+        let mut cmd = Command::new(&exe);
+        cmd.args(["serve", "--skip-update", "--metrics", "--host"])
+            .arg(format!("127.0.0.1:{GENIEX_PORT}"));
+        (self.log)("geniex", &format!("starting {} serve on 127.0.0.1:{GENIEX_PORT}", exe.display()));
+        let mut child = spawn_managed(cmd, "geniex", self.log.clone())?;
+        let health = format!("{}/health", Self::base());
+        if let Err(e) =
+            wait_http_ready(&self.client, &health, &mut child, Duration::from_secs(60), true).await
+        {
+            stop_child(&mut child).await;
+            return Err(format!("geniex serve did not start: {e}"));
+        }
+        *slot = Some(child);
+        Ok(())
+    }
+
+    /// `messages: []` makes the server load the model without generating.
+    async fn warm_up(&self, req: &ChatRequest) -> Result<(), String> {
+        {
+            let warmed = self.warmed_model.lock().await;
+            if warmed.as_deref() == Some(req.model.as_str()) {
+                return Ok(());
+            }
+        }
+        (self.log)("geniex", &format!("warm-up: loading {}", req.model));
+        let resp = self
+            .client
+            .post(format!("{}/v1/chat/completions", Self::base()))
+            .timeout(Duration::from_secs(600))
+            .json(&json!({
+                "model": req.model,
+                "messages": [],
+                "nctx": req.n_ctx,
+                "power_mode": req.geniex_power_mode(),
+            }))
+            .send()
+            .await
+            .map_err(|e| format!("warm-up request failed: {e}"))?;
+        if !resp.status().is_success() {
+            let status = resp.status();
+            let text = resp.text().await.unwrap_or_default();
+            return Err(format!(
+                "GenieX could not load \"{}\" (HTTP {status}): {}. If the model is not cached yet, run `geniex pull` for it first (geniex serve never auto-pulls).",
+                req.model,
+                text.trim()
+            ));
+        }
+        *self.warmed_model.lock().await = Some(req.model.clone());
+        (self.log)("geniex", "warm-up complete");
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl InferenceBackend for GeniexLocalAdapter {
+    fn badge(&self) -> String {
+        BADGE.to_string()
+    }
+
+    async fn ensure_ready(&self, req: &ChatRequest) -> Result<(), String> {
+        self.ensure_server().await?;
+        self.warm_up(req).await
+    }
+
+    async fn stream_chat(
+        &self,
+        req: &ChatRequest,
+        sink: ChunkSink<'_>,
+        cancel: Arc<Notify>,
+    ) -> Result<(), String> {
+        stream_chat_completions(
+            &self.client,
+            &format!("{}/v1/chat/completions", Self::base()),
+            None,
+            geniex_body(req),
+            BADGE,
+            sink,
+            cancel,
+        )
+        .await
+    }
+
+    async fn shutdown(&self) {
+        if let Some(mut child) = self.running.lock().await.take() {
+            stop_child(&mut child).await;
+        }
+        *self.warmed_model.lock().await = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn body_carries_geniex_controls() {
+        let req: ChatRequest = serde_json::from_value(json!({
+            "model": "m", "prompt": "p", "powerMode": "efficiency", "nCtx": 8192, "enableThink": false
+        }))
+        .unwrap();
+        let b = geniex_body(&req);
+        assert_eq!(b["power_mode"], "power_saver");
+        assert_eq!(b["nctx"], 8192);
+        assert_eq!(b["enable_think"], false);
+        assert_eq!(b["reasoning_format"], "deepseek");
+        assert_eq!(b["stream_options"]["include_usage"], true);
+    }
+}

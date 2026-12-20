@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Candidate 1 — Precision Dark (Raycast × Linear)</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #111114;
+      --elevated: #17171b;
+      --hover: #1d1d22;
+      --border: rgba(255, 255, 255, 0.075);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --fg: #f4f4f5;
+      --muted: #8b8b96;
+      --dim: #52525b;
+      --accent: #e31837;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Plus Jakarta Sans", "Pretendard", "Segoe UI", -apple-system, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.55;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+    svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+
+    /* Top Bar */
+    .topbar {
+      height: 46px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 13px; letter-spacing: -0.01em; }
+    .brand-mark {
+      width: 22px; height: 22px; border-radius: 5px;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      display: grid; place-items: center; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+    }
+    .brand-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+    .cmd-bar {
+      flex: 1; max-width: 420px; height: 30px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      padding: 0 10px; display: flex; align-items: center; justify-content: space-between;
+      color: var(--muted); font-size: 12px; cursor: pointer;
+    }
+    .cmd-bar:hover { border-color: var(--border-strong); color: var(--fg); }
+    .kbd { font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); }
+    .target-seg {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 6px; padding: 2px; gap: 2px;
+    }
+    .target-btn {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 4px 9px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .target-btn.active { background: var(--elevated); color: var(--fg); box-shadow: inset 0 0 0 1px var(--border-strong); }
+    .target-btn .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dim); }
+    .target-btn.active .dot { background: var(--ok); }
+    .target-btn[data-t="x64"].active .dot { background: #a1a1aa; }
+
+    /* Shell */
+    .workspace { flex: 1; display: grid; grid-template-columns: 224px 1fr; min-height: 0; }
+    .sidebar {
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+    }
+    .nav-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); padding: 8px 10px 4px; font-weight: 600; }
+    .nav-btn {
+      width: 100%; border: 0; background: transparent; color: var(--muted);
+      padding: 7px 10px; border-radius: 6px; font-size: 13px; font-weight: 500;
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+    }
+    .nav-btn:hover { color: var(--fg); background: var(--surface); }
+    .nav-btn.active { color: var(--fg); background: var(--elevated); }
+    .nav-left { display: flex; align-items: center; gap: 9px; }
+
+    .model-foot {
+      border-top: 1px solid var(--border); padding: 12px 6px 2px;
+      display: flex; flex-direction: column; gap: 6px; font-size: 12px;
+    }
+    .meta-row { display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; }
+
+    /* Main Views */
+    .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+    .panel { flex: 1; min-height: 0; display: none; }
+    .panel.active { display: flex; flex-direction: column; }
+
+    /* Chat Editorial Stream */
+    .chat-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 276px; }
+    .chat-center { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); }
+    .subhead {
+      height: 40px; padding: 0 24px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted);
+    }
+    .stream { flex: 1; overflow-y: auto; padding: 24px 32px; display: flex; flex-direction: column; gap: 28px; }
+    .entry-user {
+      border-left: 2px solid var(--accent);
+      padding-left: 14px;
+      max-width: 720px;
+    }
+    .entry-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+    .entry-ai { max-width: 740px; }
+    .entry-ai h4 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+    .entry-ai ul { margin: 8px 0; padding-left: 18px; color: #d4d4d8; }
+    .entry-ai li { margin-bottom: 4px; }
+    .think-box {
+      margin-bottom: 12px; border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface); padding: 8px 12px; font-size: 12px; color: var(--muted);
+    }
+    .think-box summary { cursor: pointer; font-weight: 500; color: var(--muted); }
+    .metric-strip {
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 16px; font-size: 11.5px; color: var(--muted);
+    }
+    .metric-strip strong { color: var(--fg); font-weight: 500; }
+
+    /* Composer */
+    .composer-wrap { padding: 14px 28px 18px; border-top: 1px solid var(--border); background: var(--bg); }
+    .composer {
+      border: 1px solid var(--border-strong); background: var(--surface); border-radius: 8px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .composer:focus-within { border-color: rgba(255,255,255,0.28); }
+    .composer textarea {
+      width: 100%; border: 0; background: transparent; resize: none; outline: none; font-size: 13.5px;
+    }
+    .composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .icon-btn {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      padding: 5px 8px; border-radius: 5px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .icon-btn:hover { background: var(--hover); color: var(--fg); }
+    .send-btn {
+      border: 0; background: var(--accent); color: #fff; padding: 5px 12px; border-radius: 5px;
+      font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .send-btn:hover { filter: brightness(1.08); }
+
+    /* Right Inspector */
+    .inspector { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; background: var(--bg); }
+    .sec-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); font-weight: 600; margin-bottom: 10px; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; font-size: 12px; }
+    .field-head { display: flex; justify-content: space-between; color: var(--muted); }
+    input[type="range"] { width: 100%; accent-color: var(--fg); }
+    select, input[type="text"], input[type="password"] {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; outline: none;
+    }
+    .preset-item {
+      width: 100%; text-align: left; border: 1px solid var(--border); background: var(--surface);
+      padding: 8px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; margin-bottom: 6px;
+    }
+    .preset-item:hover { border-color: var(--border-strong); background: var(--elevated); }
+
+    /* Other Views */
+    .page { padding: 24px 28px; overflow-y: auto; flex: 1; }
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
+    .page-head h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+    .page-head p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+    .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .box { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 14px; }
+    .table-wrap { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th { text-align: left; padding: 9px 12px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); border-bottom: 1px solid var(--border); background: var(--elevated); }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: 0; }
+    .tag { font-size: 11px; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted); }
+    .tag-ok { border-color: rgba(16, 185, 129, 0.35); color: var(--ok); }
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .chat-grid { grid-template-columns: 1fr; }
+      .inspector { display: none; }
+      .split-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">GX</div>
+      <span>GenieX Studio</span>
+      <span class="brand-dot"></span>
+      <span id="top-hw" class="mono" style="font-size:11.5px; color:var(--muted); font-weight:400;">Snapdragon X Elite · Hexagon NPU</span>
+    </div>
+
+    <div class="cmd-bar" onclick="switchTab('models')">
+      <span>Switch model, run benchmark, or connect WoS target...</span>
+      <span class="kbd mono">Ctrl K</span>
+    </div>
+
+    <div class="target-seg">
+      <button class="target-btn active" data-t="wos"><span class="dot"></span>WoS Local</button>
+      <button class="target-btn" data-t="remote"><span class="dot"></span>Remote PIN</button>
+      <button class="target-btn" data-t="x64"><span class="dot"></span>x64 Compat</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <div>
+        <div class="nav-label">Workspace</div>
+        <button class="nav-btn active" data-tab="chat"><span class="nav-left"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Studio Chat</span></button>
+        <button class="nav-btn" data-tab="arena"><span class="nav-left"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>A/B Arena</span><span class="mono" style="font-size:11px; color:var(--dim);">BENCH</span></button>
+        <button class="nav-btn" data-tab="models"><span class="nav-left"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>AI Hub Store</span></button>
+        <button class="nav-btn" data-tab="cloud"><span class="nav-left"><svg viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Cloud BYOM</span></button>
+        <button class="nav-btn" data-tab="console"><span class="nav-left"><svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Telemetry</span></button>
+
+        <div class="nav-label" style="margin-top:14px;">Recent Sessions</div>
+        <button class="nav-btn" onclick="switchTab('chat')"><span style="truncate">OEM Board Inspection</span></button>
+        <button class="nav-btn" onclick="switchTab('chat')"><span style="truncate">Qwen3-4B QAIRT Profiling</span></button>
+      </div>
+
+      <div class="model-foot">
+        <div class="meta-row"><span>Active Model</span><span id="sb-lane" class="mono" style="color:var(--ok);">QAIRT</span></div>
+        <div id="sb-model" class="mono" style="font-size:11.5px; word-break:break-all; color:var(--fg);">ai-hub-models/Qwen2.5-VL-7B</div>
+        <div class="meta-row"><span>Audio Route</span><span id="sb-audio">Whisper QNN</span></div>
+        <div class="meta-row"><span>Memory</span><span id="sb-ram" class="mono">11.4 / 32.0 GB</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- CHAT PANEL -->
+      <section id="tab-chat" class="panel active">
+        <div class="chat-grid">
+          <div class="chat-center">
+            <div class="subhead">
+              <span>Multimodal Stream · <span class="mono" style="color:var(--fg);">Rust IPC Channel</span></span>
+              <span id="sub-engine" class="mono">GenieX Local · Hexagon NPU</span>
+            </div>
+
+            <div id="stream" class="stream">
+              <div class="entry-user">
+                <div class="entry-label mono">User · Multimodal · Base64 Data URL</div>
+                <div>이 평가 보드 사진에서 전원/디스플레이 포트 배치를 확인하고, 오프라인 OEM 데모 체크리스트 3가지를 정리해줘.</div>
+              </div>
+
+              <div class="entry-ai">
+                <div class="entry-label mono">Assistant · Qwen2.5-VL-7B-Instruct</div>
+                <details class="think-box">
+                  <summary>Reasoning Trace (0.29s)</summary>
+                  <div class="mono" style="margin-top:6px; font-size:11.5px;">Identified USB-C PD, DisplayPort, JTAG. Compiling concise readiness verification steps for QAIRT offline demo.</div>
+                </details>
+                <h4>포트 레이아웃 분석 및 데모 체크리스트</h4>
+                <p style="margin:0 0 8px;">전면 좌측에 <strong>USB-C PD</strong>, 우측 측면에 <strong>DisplayPort</strong>와 디버그 UART 헤더가 배치되어 있습니다.</p>
+                <ul>
+                  <li><strong>Context Cache 사전 적재</strong>: 오프라인 부스 시연 전 <code>genie_bundle</code> 및 Whisper <code>EPContext</code> 워밍업 확인</li>
+                  <li><strong>Power Mode 고정</strong>: 연속 비전 질의 시 스로틀링 방지를 위해 <code>Balanced</code> 프로파일 유지</li>
+                  <li><strong>가속 경로 검증</strong>: 응답 하단 <code>Hexagon NPU (QAIRT)</code> 및 TTFT 지표 확인</li>
+                </ul>
+                <div class="metric-strip mono">
+                  <span>Engine: <strong style="color:var(--ok);">GenieX · QAIRT NPU</strong></span>
+                  <span>TTFT: <strong>118 ms</strong></span>
+                  <span>Decode: <strong>47.4 tok/s</strong></span>
+                  <span>RSS: <strong>5.4 GB</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="composer-wrap">
+              <div class="composer">
+                <div id="att-row" style="display:none; font-size:11.5px; color:var(--muted);" class="mono"></div>
+                <textarea id="prompt-in" rows="2" placeholder="Ask anything or drop an image / audio clip..."></textarea>
+                <div class="composer-bar">
+                  <div style="display:flex; gap:4px;">
+                    <button class="icon-btn" onclick="attachDemo()"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Image</button>
+                    <button class="icon-btn" onclick="voiceDemo()"><svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>Voice STT</button>
+                  </div>
+                  <button class="send-btn" onclick="sendPrompt()"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Run Inference</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="inspector">
+            <div>
+              <div class="sec-title">Quick Scenarios</div>
+              <button class="preset-item" onclick="runPreset('vlm')">VLM Board Inspection<div style="color:var(--muted); font-size:11px;">Base64 image_url payload</div></button>
+              <button class="preset-item" onclick="runPreset('voice')">Hybrid Audio Pipeline<div style="color:var(--muted); font-size:11px;">Whisper QNN EP → QAIRT</div></button>
+            </div>
+
+            <div>
+              <div class="sec-title">Runtime Parameters</div>
+              <div class="field">
+                <div class="field-head"><span>Power Profile</span></div>
+                <select><option>Burst</option><option selected>Balanced</option><option>Efficiency</option></select>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Temperature</span><span id="tv" class="mono">0.6</span></div>
+                <input type="range" min="0" max="1" step="0.1" value="0.6" oninput="document.getElementById('tv').textContent=this.value" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Context (nctx)</span><span id="cv" class="mono">4096</span></div>
+                <input type="range" min="1024" max="8192" step="1024" value="4096" oninput="document.getElementById('cv').textContent=this.value" />
+              </div>
+            </div>
+
+            <div>
+              <div class="sec-title">Token Throughput</div>
+              <svg viewBox="0 0 240 64" style="width:100%; height:64px;">
+                <polyline points="0,48 30,40 60,26 90,24 120,18 150,21 180,15 210,16 240,12" stroke="#10b981" stroke-width="1.8" fill="none" />
+              </svg>
+              <div class="meta-row mono"><span>Avg</span><span>47.4 tok/s</span></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ARENA PANEL -->
+      <section id="tab-arena" class="panel">
+        <div class="page">
+          <div class="page-head">
+            <div><h1>A/B Benchmark Arena</h1><p>동일 기기 비교는 메모리/열 경합 방지를 위해 순차 실행을 기본으로 합니다.</p></div>
+            <div style="display:flex; gap:8px;">
+              <select id="sc-mode"><option value="seq">Same Device · Sequential (NPU vs CPU)</option><option value="par">Cross Device · Parallel (Remote NPU vs x64)</option></select>
+              <button class="send-btn" onclick="alert('Benchmark run saved to SQLite.')">Run Benchmark</button>
+            </div>
+          </div>
+          <div class="split-2">
+            <div class="box">
+              <div class="meta-row mono" style="margin-bottom:10px;"><strong style="color:var(--ok);">ENGINE A · GENIEX QAIRT NPU</strong><span>118 ms TTFT</span></div>
+              <div style="font-size:13px; color:#d4d4d8; margin-bottom:12px;">Hexagon NPU가 QAIRT 컨텍스트 바이너리를 직접 실행하여 일관된 저지연 응답을 생성합니다.</div>
+              <div class="metric-strip mono"><span>Prefill: <strong>312 t/s</strong></span><span>Decode: <strong style="color:var(--ok);">47.4 t/s</strong></span><span>Delta: <strong>2.68x</strong></span></div>
+            </div>
+            <div class="box">
+              <div class="meta-row mono" style="margin-bottom:10px;"><strong>ENGINE B · CPU / x64 COMPAT</strong><span>410 ms TTFT</span></div>
+              <div style="font-size:13px; color:var(--muted); margin-bottom:12px;">동일 프롬프트 기준 CPU/iGPU 경로는 메모리 대역폭 제약으로 첫 토큰 지연 및 생성 속도가 낮습니다.</div>
+              <div class="metric-strip mono"><span>Prefill: <strong>88 t/s</strong></span><span>Decode: <strong>17.7 t/s</strong></span><span>Baseline</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODELS PANEL -->
+      <section id="tab-models" class="panel">
+        <div class="page">
+          <div class="page-head">
+            <div><h1>AI Hub &amp; Model Registry</h1><p>WoS QAIRT 번들과 x64 공용 GGUF 카탈로그를 단일 레지스트리로 관리합니다.</p></div>
+            <input id="m-search" type="text" placeholder="Filter models..." oninput="renderModels()" style="width:240px;" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Model ID</th><th>Runtime Lane</th><th>Capabilities</th><th>Memory</th><th>Action</th></tr></thead>
+              <tbody id="model-rows" class="mono"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLOUD PANEL -->
+      <section id="tab-cloud" class="panel">
+        <div class="page">
+          <div class="page-head">
+            <div><h1>AI Hub Cloud Bridge (BYOM)</h1><p>경량 qai-hub 클라이언트 브릿지로 Compile Job을 조회하고 genie_bundle을 가져옵니다.</p></div>
+            <div style="display:flex; gap:8px;"><input type="password" value="qai_token_demo" /><button class="send-btn">Sync Jobs</button></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Job ID</th><th>Model</th><th>Target</th><th>Runtime</th><th>Status</th></tr></thead>
+              <tbody class="mono">
+                <tr><td>jg9x4m2kp</td><td>Qwen3-4B-Instruct</td><td>Snapdragon X Elite CRD</td><td>genie (w4a16)</td><td><span class="tag tag-ok">SUCCESS</span></td></tr>
+                <tr><td>jpe81k9vz</td><td>whisper_large_v3_turbo</td><td>Snapdragon X Elite CRD</td><td>precompiled_qnn_onnx</td><td><span class="tag tag-ok">SUCCESS</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONSOLE PANEL -->
+      <section id="tab-console" class="panel">
+        <div class="page">
+          <div class="page-head"><div><h1>System Telemetry &amp; Process Guard</h1><p>Windows Job Object 및 DXCore 어댑터 상태</p></div></div>
+          <div class="box mono" style="font-size:12px; line-height:1.7; color:var(--muted);">
+            [hardware_probe] AMD64 · 11th Gen Intel i7-11850H · Intel UHD Graphics · 31.7 GB RAM<br/>
+            [job_object] JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE attached<br/>
+            [remote_host] PIN Proxy 127.0.0.1:18181 -&gt; Bearer verified<br/>
+            [ipc_channel] ttft=118ms decode=47.4 tok/s lane=qairt
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const targets = {
+      wos: { hw: "Snapdragon X Elite · Hexagon NPU", sub: "GenieX Local · Hexagon NPU", badge: "GenieX · QAIRT NPU", ttft: "118 ms", tps: "47.4", ram: "11.4 / 32.0 GB", audio: "Whisper QNN" },
+      remote: { hw: "Host i7-11850H → Remote WoS (PIN Verified)", sub: "Remote GenieX · Bearer Proxy", badge: "Remote GenieX · NPU", ttft: "134 ms", tps: "45.1", ram: "4.1 / 11.4 GB", audio: "Remote STT" },
+      x64: { hw: "11th Gen Intel i7-11850H · Intel UHD", sub: "x64 Compat Engine · Vulkan", badge: "x64 Compat · Vulkan", ttft: "390 ms", tps: "19.4", ram: "9.8 / 31.7 GB", audio: "whisper.cpp" }
+    };
+    const models = [
+      { id: "ai-hub-models/Qwen2.5-VL-7B-Instruct", lane: "QAIRT NPU", caps: "Vision · STT", ram: "5.4 GB" },
+      { id: "ai-hub-models/Qwen3-4B-Instruct-2507", lane: "QAIRT NPU", caps: "Text · Reasoning", ram: "3.1 GB" },
+      { id: "ai-hub-models/whisper_large_v3_turbo", lane: "QNN EP 2.x", caps: "HTP · EPContext", ram: "1.2 GB" },
+      { id: "google/gemma-4-E2B-it-qat-q4_0-gguf", lane: "llama_cpp / x64", caps: "Audio-Native · Vision", ram: "2.8 GB" },
+      { id: "Qwen/Qwen3-4B-GGUF", lane: "GGUF Shared", caps: "WoS HTP · x64 Vulkan", ram: "2.9 GB" }
+    ];
+    let cur = "wos";
+    document.querySelectorAll(".target-btn").forEach(b => b.onclick = () => {
+      cur = b.dataset.t;
+      const t = targets[cur];
+      document.getElementById("top-hw").textContent = t.hw;
+      document.getElementById("sub-engine").textContent = t.sub;
+      document.getElementById("sb-ram").textContent = t.ram;
+      document.getElementById("sb-audio").textContent = t.audio;
+      document.querySelectorAll(".target-btn").forEach(x => x.classList.toggle("active", x === b));
+    });
+    function switchTab(id) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      document.querySelectorAll(".nav-btn[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+    }
+    document.querySelectorAll(".nav-btn[data-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    function addTurn(u, a) {
+      const s = document.getElementById("stream");
+      const t = targets[cur];
+      s.insertAdjacentHTML("beforeend", `<div class="entry-user"><div class="entry-label mono">User</div><div>${u}</div></div>`);
+      s.insertAdjacentHTML("beforeend", `<div class="entry-ai"><div class="entry-label mono">Assistant</div><p style="margin:0;">${a}</p><div class="metric-strip mono"><span>Engine: <strong style="color:var(--ok);">${t.badge}</strong></span><span>TTFT: <strong>${t.ttft}</strong></span><span>Decode: <strong>${t.tps} tok/s</strong></span></div></div>`);
+      s.scrollTop = s.scrollHeight;
+    }
+    function sendPrompt() {
+      const el = document.getElementById("prompt-in");
+      const v = el.value.trim(); if (!v) return;
+      el.value = "";
+      document.getElementById("att-row").style.display = "none";
+      addTurn(v, `[${targets[cur].sub}] Rust IPC Channel 스트리밍 응답 시뮬레이션입니다.`);
+    }
+    function attachDemo() { const r = document.getElementById("att-row"); r.style.display = "block"; r.textContent = "Attached: eval_board_capture.png (Base64 Data URL)"; }
+    function voiceDemo() { document.getElementById("prompt-in").value = "현재 NPU 컨텍스트 캐시 상태와 추론 지연 시간을 요약해 줘."; sendPrompt(); }
+    function runPreset(k) { addTurn(k === "vlm" ? "[Image] 포트 레이아웃 점검" : "[Voice STT] NPU 데모 준비", "사전 검증된 온디바이스 멀티모달 파이프라인 응답입니다."); }
+    function renderModels() {
+      const q = (document.getElementById("m-search").value || "").toLowerCase();
+      document.getElementById("model-rows").innerHTML = models.filter(m => m.id.toLowerCase().includes(q)).map(m => `
+        <tr><td>${m.id}</td><td><span class="tag tag-ok">${m.lane}</span></td><td style="font-family:inherit;color:var(--muted);">${m.caps}</td><td>${m.ram}</td><td><button class="icon-btn" style="border-color:var(--border);" onclick="document.getElementById('sb-model').textContent='${m.id}';document.getElementById('sb-lane').textContent='${m.lane}';switchTab('chat');">Load</button></td></tr>
+      `).join("");
+    }
+    renderModels();
+  </script>
+</body>
+</html>

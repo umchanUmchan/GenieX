@@ -1,0 +1,361 @@
+import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import catalogJson from "../../src-tauri/models.catalog.json";
+import type {
+  AiHubCatalog,
+  AiHubInstallResult,
+  BridgeStatus,
+  CatalogEntry,
+  ChatRequestPayload,
+  HardwareInfo,
+  InstallProgress,
+  LoadInfo,
+  MessageRow,
+  ModelCatalogEntry,
+  RemoteInfo,
+  RuntimeStatus,
+  PerfRow,
+  SessionRow,
+  StoreSnapshot,
+  StreamChunk,
+  TargetMode,
+} from "../types/studio";
+
+const BROWSER_FALLBACK_HW: HardwareInfo = {
+  osName: "Windows (Browser Preview)",
+  osVersion: "11",
+  arch: "x86_64",
+  isWosArm64: false,
+  cpuBrand: "Browser Preview Mode (Run via pnpm tauri dev for live DXCore)",
+  logicalCores: 16,
+  totalRamGb: 31.7,
+  usedRamGb: 10.2,
+  adapters: [
+    {
+      name: "Preview Virtual Adapter",
+      kind: "GPU",
+      isHardware: true,
+      supportsCompute: true,
+      supportsGraphics: true,
+    },
+  ],
+  geniexDetected: false,
+  geniexPath: null,
+  x64RuntimeDir: "%LOCALAPPDATA%\\GenieXStudio\\runtimes",
+  x64RuntimeReady: false,
+};
+
+const BROWSER_FALLBACK_MODELS: ModelCatalogEntry[] = [
+  {
+    id: "ai-hub-models/Qwen2.5-VL-7B-Instruct",
+    displayName: "Qwen 2.5 VL 7B Instruct",
+    category: "aihub",
+    lane: "QAIRT NPU",
+    capabilities: ["Text", "Vision", "STT-Assisted"],
+    estRamGb: 5.4,
+    installed: true,
+  },
+  {
+    id: "Qwen/Qwen3-4B-GGUF",
+    displayName: "Qwen 3 4B (Shared GGUF)",
+    category: "gguf",
+    lane: "Shared GGUF",
+    capabilities: ["WoS HTP", "x64 Vulkan", "Text"],
+    estRamGb: 2.9,
+    installed: true,
+  },
+];
+
+const BROWSER_FALLBACK_STATUS: RuntimeStatus = {
+  x64: { ready: false, runtimeDir: BROWSER_FALLBACK_HW.x64RuntimeDir, modelsDir: "", ggufs: [] },
+  geniex: { detected: false, path: null, serving: false },
+  remote: { connected: false, baseUrl: null, authenticated: false },
+  remoteHost: { active: false, port: null, pin: null, addresses: [] },
+};
+
+const NEEDS_TAURI = "This action needs the desktop app (run pnpm tauri dev).";
+
+export async function fetchHardwareInfo(): Promise<HardwareInfo> {
+  if (!isTauri()) return BROWSER_FALLBACK_HW;
+  return invoke<HardwareInfo>("get_hardware_info");
+}
+
+export async function fetchModelCatalog(): Promise<ModelCatalogEntry[]> {
+  if (!isTauri()) return BROWSER_FALLBACK_MODELS;
+  return invoke<ModelCatalogEntry[]>("list_models");
+}
+
+/** Runtime log lines emitted by Rust (llama-server / geniex stdout+stderr, setup steps). */
+export async function listenRuntimeLog(
+  handler: (source: string, message: string) => void,
+): Promise<() => void> {
+  if (!isTauri()) return () => {};
+  return listen<{ source: string; message: string }>("runtime-log", (e) =>
+    handler(e.payload.source, e.payload.message),
+  );
+}
+
+// ---- chat ---------------------------------------------------------------------
+
+/** M0 simulator (also the browser-preview fallback). */
+export async function streamMockChat(
+  params: {
+    target: string;
+    modelId: string;
+    prompt: string;
+    hasImage: boolean;
+    hasAudio: boolean;
+  },
+  onChunk: (chunk: StreamChunk) => void,
+): Promise<void> {
+  if (!isTauri()) {
+    const text = `[Browser Preview] "${params.prompt}" — run "pnpm tauri dev" to stream via Rust IPC Channel.`;
+    const words = text.split(" ");
+    const base = { reasoning: "", promptTps: null, error: null, engineBadge: "Browser Preview Mock" };
+    for (let i = 0; i < words.length; i++) {
+      await new Promise((r) => setTimeout(r, 30));
+      onChunk({
+        ...base,
+        token: (i === 0 ? "" : " ") + words[i],
+        done: false,
+        ttftMs: 120,
+        decodeTps: 42.5,
+        totalTokens: i + 1,
+      });
+    }
+    onChunk({ ...base, token: "", done: true, ttftMs: 120, decodeTps: 42.5, totalTokens: words.length });
+    return;
+  }
+
+  const channel = new Channel<StreamChunk>();
+  channel.onmessage = onChunk;
+
+  await invoke("stream_chat_mock", {
+    target: params.target,
+    modelId: params.modelId,
+    prompt: params.prompt,
+    hasImage: params.hasImage,
+    hasAudio: params.hasAudio,
+    onChunk: channel,
+  });
+}
+
+/** Real inference through the Rust orchestrator (errors arrive as a terminal chunk). */
+export async function streamChat(
+  target: TargetMode,
+  request: ChatRequestPayload,
+  onChunk: (chunk: StreamChunk) => void,
+): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  const channel = new Channel<StreamChunk>();
+  channel.onmessage = onChunk;
+  await invoke("stream_chat", { target, request, onChunk: channel });
+}
+
+export async function cancelChat(): Promise<void> {
+  if (isTauri()) await invoke("cancel_chat");
+}
+
+// ---- runtime setup ----------------------------------------------------------
+
+export async function fetchRuntimeStatus(): Promise<RuntimeStatus> {
+  if (!isTauri()) return BROWSER_FALLBACK_STATUS;
+  return invoke<RuntimeStatus>("runtime_status");
+}
+
+export async function importX64Zip(path: string): Promise<string> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<string>("x64_import_zip", { path });
+}
+
+export async function downloadX64Runtime(
+  onProgress: (p: InstallProgress) => void,
+): Promise<string> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  const channel = new Channel<InstallProgress>();
+  channel.onmessage = onProgress;
+  return invoke<string>("x64_download_runtime", { onProgress: channel });
+}
+
+export async function openModelsDir(): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  await invoke("open_models_dir");
+}
+
+export async function remoteConnect(url: string, pin: string): Promise<RemoteInfo> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<RemoteInfo>("remote_connect", { url, pin });
+}
+
+export async function remoteDisconnect(): Promise<void> {
+  if (isTauri()) await invoke("remote_disconnect");
+}
+
+export async function remoteHostStart(port?: number): Promise<RuntimeStatus["remoteHost"]> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke("remote_host_start", { port: port ?? null });
+}
+
+export async function remoteHostStop(): Promise<void> {
+  if (isTauri()) await invoke("remote_host_stop");
+}
+
+// ---- persistence ----------------------------------------------------------------
+
+export async function dbListSessions(): Promise<SessionRow[]> {
+  if (!isTauri()) return [];
+  return invoke<SessionRow[]>("db_list_sessions");
+}
+
+export async function dbCreateSession(
+  id: string,
+  title: string,
+  modelId: string,
+  target: string,
+): Promise<void> {
+  if (isTauri()) await invoke("db_create_session", { id, title, modelId, target });
+}
+
+export async function dbRenameSession(id: string, title: string): Promise<void> {
+  if (isTauri()) await invoke("db_rename_session", { id, title });
+}
+
+export async function dbDeleteSession(id: string): Promise<void> {
+  if (isTauri()) await invoke("db_delete_session", { id });
+}
+
+export async function dbLoadMessages(sessionId: string): Promise<MessageRow[]> {
+  if (!isTauri()) return [];
+  return invoke<MessageRow[]>("db_load_messages", { sessionId });
+}
+
+export async function dbSaveMessage(message: MessageRow): Promise<void> {
+  if (isTauri()) await invoke("db_save_message", { message });
+}
+
+// ---- M2: AI Hub & Model Store ----------------------------------------------------
+
+function channelFor(onProgress: (p: InstallProgress) => void): Channel<InstallProgress> {
+  const channel = new Channel<InstallProgress>();
+  channel.onmessage = onProgress;
+  return channel;
+}
+
+export async function storeSnapshot(): Promise<StoreSnapshot> {
+  if (!isTauri()) {
+    return {
+      catalog: { schema: catalogJson.schema, entries: catalogJson.entries as CatalogEntry[] },
+      platform: "x64",
+      modelsDir: "%LOCALAPPDATA%\\GenieXStudio\\models",
+      ggufs: [],
+      geniexFound: false,
+      geniexModels: null,
+      geniexError: null,
+    };
+  }
+  return invoke<StoreSnapshot>("store_snapshot");
+}
+
+export async function storeCancelTransfer(): Promise<void> {
+  if (isTauri()) await invoke("store_cancel_transfer");
+}
+
+export async function storeDownloadGguf(
+  repo: string,
+  quant: string,
+  mmproj: boolean,
+  onProgress: (p: InstallProgress) => void,
+): Promise<string> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<string>("store_download_gguf", { repo, quant, mmproj, onProgress: channelFor(onProgress) });
+}
+
+export async function storeImportGguf(path: string): Promise<string> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<string>("store_import_gguf", { path });
+}
+
+export async function storeRemoveGguf(id: string): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  await invoke("store_remove_gguf", { id });
+}
+
+export async function geniexPull(
+  name: string,
+  precision: string | null,
+  onProgress: (p: InstallProgress) => void,
+): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  await invoke("geniex_pull", { name, precision, onProgress: channelFor(onProgress) });
+}
+
+export async function geniexImportBundle(
+  path: string,
+  name: string | null,
+  modelType: "llm" | "vlm" | null,
+  onProgress: (p: InstallProgress) => void,
+): Promise<string> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<string>("geniex_import_bundle", { path, name, modelType, onProgress: channelFor(onProgress) });
+}
+
+export async function geniexRemove(name: string): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  await invoke("geniex_remove", { name });
+}
+
+export async function aihubDefaultChipset(cpuBrand: string): Promise<string> {
+  if (!isTauri()) return "qualcomm-snapdragon-x-elite";
+  return invoke<string>("aihub_default_chipset", { cpuBrand });
+}
+
+export async function aihubStatus(): Promise<BridgeStatus> {
+  if (!isTauri()) {
+    return { pythonFound: false, pythonVersion: null, venvReady: false, cliReady: false, pyenvDir: "" };
+  }
+  return invoke<BridgeStatus>("aihub_status");
+}
+
+export async function aihubSetup(onProgress: (p: InstallProgress) => void): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  await invoke("aihub_setup", { onProgress: channelFor(onProgress) });
+}
+
+export async function aihubCatalog(): Promise<AiHubCatalog> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<AiHubCatalog>("aihub_catalog");
+}
+
+export async function aihubPerf(model: string, chipset: string): Promise<PerfRow[]> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<PerfRow[]>("aihub_perf", { model, chipset });
+}
+
+export async function aihubInstall(
+  model: string,
+  chipset: string,
+  precision: string | null,
+  onProgress: (p: InstallProgress) => void,
+): Promise<AiHubInstallResult> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<AiHubInstallResult>("aihub_install", { model, chipset, precision, onProgress: channelFor(onProgress) });
+}
+
+export async function openBundlesDir(): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  await invoke("open_bundles_dir");
+}
+
+export async function pickPath(
+  mode: "file" | "folder",
+  title: string,
+  extensions: string[] = [],
+): Promise<string | null> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<string | null>("pick_path", { mode, title, extensions });
+}
+
+export async function loadModel(target: TargetMode, request: ChatRequestPayload): Promise<LoadInfo> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<LoadInfo>("load_model", { target, request });
+}
