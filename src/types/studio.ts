@@ -13,6 +13,8 @@ export interface DxCoreAdapterInfo {
   isHardware: boolean;
   supportsCompute: boolean;
   supportsGraphics: boolean;
+  /** `0xHIGH_0xLOW`, as in Windows `GPU Engine` counter instance names. */
+  luid?: string | null;
 }
 
 export interface HardwareInfo {
@@ -380,4 +382,42 @@ export interface AdvancedView {
   options: AdvancedOptions;
   preview: string;
   restarted: boolean;
+}
+
+// ---- M5: AI Hub cloud bridge ----------------------------------------------------
+
+export interface TokenStatus {
+  saved: boolean;
+  hint: string | null;
+  storage: string;
+}
+
+export interface CloudStatus {
+  venvReady: boolean;
+  clientReady: boolean;
+  tokenSaved: boolean;
+  tokenHint: string | null;
+}
+
+export interface CloudJob {
+  id: string;
+  kind: "compile" | "link" | string;
+  name: string;
+  device: string;
+  state: string;
+  success: boolean;
+  date: string;
+  url: string;
+}
+
+export interface Downloaded {
+  path: string;
+  bytes: number;
+  isZip: boolean;
+}
+
+export interface LicenseConsent {
+  modelId: string;
+  license: string;
+  acceptedAt: number;
 }

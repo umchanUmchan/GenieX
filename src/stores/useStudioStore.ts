@@ -190,7 +190,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       hw.adapters.forEach((a, idx) => {
         get().appendLog(
           "dxcore",
-          `Adapter[${idx}] kind=${a.kind} hw=${a.isHardware} compute=${a.supportsCompute} gfx=${a.supportsGraphics} name="${a.name}"`,
+          `Adapter[${idx}] kind=${a.kind} hw=${a.isHardware} compute=${a.supportsCompute} gfx=${a.supportsGraphics} luid=${a.luid ?? "-"} name="${a.name}"`,
         );
       });
     } catch (err) {

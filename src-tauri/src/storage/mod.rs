@@ -77,7 +77,21 @@ CREATE TABLE IF NOT EXISTS runs (
     created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER) * 1000)
 );
 CREATE INDEX IF NOT EXISTS idx_runs_kind ON runs(kind, created_at DESC);
+CREATE TABLE IF NOT EXISTS license_consents (
+    model_id    TEXT PRIMARY KEY,
+    license     TEXT NOT NULL,
+    accepted_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER) * 1000)
+);
 ";
+
+/// The user's recorded agreement to a model's license, asked once per model.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ConsentRow {
+    pub model_id: String,
+    pub license: String,
+    pub accepted_at: i64,
+}
 
 /// An A/B arena or benchmark run: the settings that produced it and what it measured.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -266,6 +280,41 @@ impl Storage {
         })
     }
 
+    pub fn save_consent(&self, model_id: &str, license: &str) -> Result<(), String> {
+        if model_id.trim().is_empty() || model_id.len() > 300 || license.len() > 400 {
+            return Err("invalid license consent".into());
+        }
+        self.with(|c| {
+            c.execute(
+                "INSERT INTO license_consents (model_id, license) VALUES (?1, ?2)
+                 ON CONFLICT(model_id) DO UPDATE SET license = ?2,
+                   accepted_at = CAST(strftime('%s','now') AS INTEGER) * 1000",
+                params![model_id, license],
+            )?;
+            Ok(())
+        })
+    }
+
+    pub fn get_consent(&self, model_id: &str) -> Result<Option<ConsentRow>, String> {
+        self.with(|c| {
+            let mut stmt = c.prepare("SELECT model_id, license, accepted_at FROM license_consents WHERE model_id = ?1")?;
+            let mut rows = stmt.query_map(params![model_id], |r| {
+                Ok(ConsentRow { model_id: r.get(0)?, license: r.get(1)?, accepted_at: r.get(2)? })
+            })?;
+            rows.next().transpose()
+        })
+    }
+
+    pub fn list_consents(&self) -> Result<Vec<ConsentRow>, String> {
+        self.with(|c| {
+            let mut stmt = c.prepare("SELECT model_id, license, accepted_at FROM license_consents ORDER BY accepted_at DESC, rowid DESC")?;
+            let rows = stmt.query_map([], |r| {
+                Ok(ConsentRow { model_id: r.get(0)?, license: r.get(1)?, accepted_at: r.get(2)? })
+            })?;
+            rows.collect()
+        })
+    }
+
     pub fn delete_run(&self, id: &str) -> Result<(), String> {
         self.with(|c| {
             c.execute("DELETE FROM runs WHERE id = ?1", params![id])?;
@@ -360,6 +409,21 @@ mod tests {
         assert!(st.save_run(&run("x", "weird", "t", 1)).unwrap_err().contains("unknown run kind"));
         st.delete_run("r1").unwrap();
         assert_eq!(st.list_runs("arena", 10).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn license_consent_is_recorded_once_per_model_and_updatable() {
+        let st = Storage::open_in_memory().unwrap();
+        assert_eq!(st.get_consent("aihub:qwen3_4b").unwrap(), None);
+        st.save_consent("aihub:qwen3_4b", "Apache-2.0").unwrap();
+        st.save_consent("hf:gemma", "Gemma Terms of Use").unwrap();
+        let c = st.get_consent("aihub:qwen3_4b").unwrap().unwrap();
+        assert_eq!((c.license.as_str(), c.model_id.as_str()), ("Apache-2.0", "aihub:qwen3_4b"));
+        assert!(c.accepted_at > 0);
+        st.save_consent("aihub:qwen3_4b", "Apache-2.0 (rev 2)").unwrap();
+        assert_eq!(st.list_consents().unwrap().len(), 2, "same model upserts");
+        assert_eq!(st.get_consent("aihub:qwen3_4b").unwrap().unwrap().license, "Apache-2.0 (rev 2)");
+        assert!(st.save_consent("  ", "x").is_err());
     }
 
     #[test]

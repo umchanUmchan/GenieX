@@ -1,5 +1,6 @@
 pub mod advanced;
 pub mod aihub;
+pub mod aihub_cloud;
 pub mod caps;
 pub mod backend;
 pub mod geniex_cli;

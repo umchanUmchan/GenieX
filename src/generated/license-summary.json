@@ -1,0 +1,129 @@
+{
+  "rustTarget": "x86_64-pc-windows-msvc",
+  "counts": {
+    "cargo": 330,
+    "npm": 113
+  },
+  "byLicense": [
+    {
+      "license": "MIT",
+      "count": 172
+    },
+    {
+      "license": "MIT OR Apache-2.0",
+      "count": 171
+    },
+    {
+      "license": "Apache-2.0 OR MIT",
+      "count": 28
+    },
+    {
+      "license": "Unicode-3.0",
+      "count": 18
+    },
+    {
+      "license": "MIT/Apache-2.0",
+      "count": 8
+    },
+    {
+      "license": "BSD-3-Clause",
+      "count": 5
+    },
+    {
+      "license": "MPL-2.0",
+      "count": 5
+    },
+    {
+      "license": "ISC",
+      "count": 4
+    },
+    {
+      "license": "Unlicense OR MIT",
+      "count": 4
+    },
+    {
+      "license": "Apache-2.0",
+      "count": 3
+    },
+    {
+      "license": "Apache-2.0 OR ISC OR MIT",
+      "count": 3
+    },
+    {
+      "license": "MIT OR Apache-2.0 OR Zlib",
+      "count": 3
+    },
+    {
+      "license": "MIT OR Zlib OR Apache-2.0",
+      "count": 2
+    },
+    {
+      "license": "Unlicense/MIT",
+      "count": 2
+    },
+    {
+      "license": "Zlib",
+      "count": 2
+    },
+    {
+      "license": "(MIT OR Apache-2.0) AND IJG",
+      "count": 1
+    },
+    {
+      "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "count": 1
+    },
+    {
+      "license": "0BSD OR MIT OR Apache-2.0",
+      "count": 1
+    },
+    {
+      "license": "Apache-2.0 / MIT",
+      "count": 1
+    },
+    {
+      "license": "Apache-2.0 AND ISC",
+      "count": 1
+    },
+    {
+      "license": "Apache-2.0 AND MIT",
+      "count": 1
+    },
+    {
+      "license": "Apache-2.0 OR BSL-1.0",
+      "count": 1
+    },
+    {
+      "license": "BSD-2-Clause OR Apache-2.0 OR MIT",
+      "count": 1
+    },
+    {
+      "license": "BSD-3-Clause AND MIT",
+      "count": 1
+    },
+    {
+      "license": "BSD-3-Clause/MIT",
+      "count": 1
+    },
+    {
+      "license": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "count": 1
+    },
+    {
+      "license": "MIT AND BSD-3-Clause",
+      "count": 1
+    },
+    {
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "count": 1
+    }
+  ],
+  "weakCopyleft": [
+    "cssparser-macros 0.7.1",
+    "cssparser 0.38.0",
+    "dtoa-short 0.3.5",
+    "option-ext 0.2.0",
+    "selectors 0.41.0"
+  ],
+  "violations": []
+}

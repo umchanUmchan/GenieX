@@ -33,7 +33,7 @@ export function TitleBar() {
           GenieX Studio
         </span>
         <span className="font-mono-tabular text-[11px] px-1.5 py-0.5 rounded bg-[#181B23] border border-[#232734] text-[#38BDF8]">
-          WORKBENCH M4
+          WORKBENCH M5
         </span>
         {hardware && (
           <span className="hidden lg:inline font-mono-tabular text-[11px] text-[#8B92A5] truncate">

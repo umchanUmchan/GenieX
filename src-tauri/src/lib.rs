@@ -1,5 +1,6 @@
 mod bench;
 mod capture;
+mod commands_cloud;
 mod commands_media;
 mod commands_perf;
 mod commands_store;
@@ -7,6 +8,7 @@ mod hardware;
 mod modelstore;
 mod runtime;
 mod telemetry;
+mod vault;
 mod storage;
 
 use hardware::{probe_hardware, HardwareInfo};
@@ -412,6 +414,17 @@ pub fn run() {
             commands_perf::bench_import_geniex_zip,
             commands_perf::advanced_get,
             commands_perf::advanced_set,
+            commands_cloud::aihub_token_status,
+            commands_cloud::aihub_token_save,
+            commands_cloud::aihub_token_clear,
+            commands_cloud::aihub_cloud_status,
+            commands_cloud::aihub_cloud_setup,
+            commands_cloud::aihub_cloud_check,
+            commands_cloud::aihub_jobs,
+            commands_cloud::aihub_job_download,
+            commands_cloud::license_consent_get,
+            commands_cloud::license_consent_save,
+            commands_cloud::license_consent_list,
             cancel_chat,
             runtime_status,
             x64_import_zip,
@@ -445,6 +458,7 @@ pub fn run() {
             commands_store::aihub_perf,
             commands_store::aihub_install,
             commands_store::open_bundles_dir,
+            commands_cloud::open_license_url,
             commands_store::pick_path,
             commands_store::load_model,
         ])

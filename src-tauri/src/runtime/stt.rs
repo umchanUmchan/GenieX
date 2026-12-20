@@ -7,7 +7,7 @@
 
 use super::{InstallProgress, ProgressSink};
 use super::proc::run_capture;
-use super::x64_compat::{extract_zip_around, ReleaseAsset};
+use super::x64_compat::{extract_zip_around, first_release_with, ReleaseAsset};
 use crate::modelstore;
 use base64::Engine;
 use serde::Serialize;
@@ -19,7 +19,8 @@ use tokio::sync::Notify;
 
 pub const EXE: &str = "whisper-cli.exe";
 pub const MODEL_REPO: &str = "ggml-org/whisper.cpp";
-const RELEASES_API: &str = "https://api.github.com/repos/ggml-org/whisper.cpp/releases/latest";
+/// Recent releases, newest first: `/releases/latest` can point at a release without binaries.
+const RELEASES_API: &str = "https://api.github.com/repos/ggml-org/whisper.cpp/releases?per_page=20";
 const HF_BASE: &str = "https://huggingface.co";
 
 /// Multilingual ggml models offered in the UI, fastest first.
@@ -184,7 +185,7 @@ pub fn select_asset(release: &Value, prefer_arm64: bool) -> Result<ReleaseAsset,
     };
     let asset = (prefer_arm64.then(|| find("whisper-bin-arm64.zip")).flatten())
         .or_else(|| find("whisper-bin-x64.zip"))
-        .ok_or("No whisper-bin-x64.zip asset in the latest whisper.cpp release. Download a Windows build manually and use Import ZIP.")?;
+        .ok_or("No whisper-bin-x64.zip asset in this whisper.cpp release. Download a Windows build manually and use Import ZIP.")?;
     Ok(ReleaseAsset {
         name: asset["name"].as_str().unwrap_or("").to_string(),
         url: asset["browser_download_url"].as_str().ok_or("asset has no download URL")?.to_string(),
@@ -207,8 +208,8 @@ pub async fn download_runtime(
         .user_agent("GenieXStudio-SttInstaller")
         .build()
         .map_err(|e| e.to_string())?;
-    progress(InstallProgress { stage: "resolve".into(), downloaded: 0, total: None, message: "Querying latest whisper.cpp release".into() });
-    let release: Value = client
+    progress(InstallProgress { stage: "resolve".into(), downloaded: 0, total: None, message: "Looking for the newest whisper.cpp release with a Windows build".into() });
+    let releases: Value = client
         .get(RELEASES_API)
         .header("Accept", "application/vnd.github+json")
         .send()
@@ -218,7 +219,7 @@ pub async fn download_runtime(
         .json()
         .await
         .map_err(|e| format!("GitHub release JSON invalid: {e}"))?;
-    let asset = select_asset(&release, prefer_arm64)?;
+    let asset = first_release_with(&releases, |r| select_asset(r, prefer_arm64))?;
     let sha = asset.sha256.clone().ok_or(
         "GitHub did not publish a SHA256 digest for this asset, so it cannot be verified. Download the ZIP manually and use Import ZIP.",
     )?;
@@ -328,6 +329,18 @@ mod tests {
         ]});
         assert_eq!(select_asset(&with_arm, true).unwrap().name, "whisper-bin-arm64.zip");
         assert!(select_asset(&json!({"assets":[]}), false).is_err());
+    }
+
+    #[test]
+    fn finds_the_windows_build_in_an_older_release() {
+        // whisper.cpp "latest" can be a release without binaries.
+        let releases = json!([
+            {"tag_name":"v9","assets":[]},
+            {"tag_name":"v8","assets":[
+                {"name":"whisper-bin-x64.zip","browser_download_url":"x","size":5,"digest":"sha256:abc"}]},
+        ]);
+        let a = first_release_with(&releases, |r| select_asset(r, false)).unwrap();
+        assert_eq!((a.url.as_str(), a.sha256.as_deref()), ("x", Some("abc")));
     }
 
     #[test]
