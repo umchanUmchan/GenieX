@@ -28,6 +28,7 @@ pub struct GeniexLocalAdapter {
     client: reqwest::Client,
     running: Mutex<Option<Child>>,
     warmed_model: Mutex<Option<String>>,
+    advanced: std::sync::Mutex<super::advanced::AdvancedOptions>,
 }
 
 /// Request body for any `geniex serve` endpoint (local or remote).
@@ -48,7 +49,52 @@ impl GeniexLocalAdapter {
             client: local_client(),
             running: Mutex::new(None),
             warmed_model: Mutex::new(None),
+            advanced: std::sync::Mutex::new(Default::default()),
         }
+    }
+
+    /// Applies new power-user options. They are process-wide, so a `geniex serve` that this
+    /// app started is stopped and comes back with the new flags on the next request.
+    pub async fn set_advanced(&self, opts: super::advanced::AdvancedOptions) -> Result<bool, String> {
+        super::advanced::build(&opts)?;
+        let changed = {
+            let mut cur = self.advanced.lock().unwrap();
+            let changed = *cur != opts;
+            *cur = opts;
+            changed
+        };
+        if !changed {
+            return Ok(false);
+        }
+        let mut slot = self.running.lock().await;
+        let restarted = if let Some(mut child) = slot.take() {
+            stop_child(&mut child).await;
+            true
+        } else {
+            false
+        };
+        *self.warmed_model.lock().await = None;
+        Ok(restarted)
+    }
+
+    /// Startup: restores the saved options without touching any process.
+    pub fn load_advanced(&self, opts: super::advanced::AdvancedOptions) {
+        if super::advanced::build(&opts).is_ok() {
+            *self.advanced.lock().unwrap() = opts;
+        }
+    }
+
+    pub fn advanced(&self) -> super::advanced::AdvancedOptions {
+        self.advanced.lock().unwrap().clone()
+    }
+
+    /// PID of the `geniex serve` this app started, if it is running.
+    pub async fn serve_pid(&self) -> Option<u32> {
+        self.running.lock().await.as_ref().and_then(|c| c.id())
+    }
+
+    pub fn serve_port() -> u16 {
+        GENIEX_PORT
     }
 
     pub fn find_exe() -> Option<PathBuf> {
@@ -129,9 +175,16 @@ impl GeniexLocalAdapter {
             return Ok(());
         }
 
+        let extras = super::advanced::build(&self.advanced())?;
         let mut cmd = Command::new(&exe);
-        cmd.args(["serve", "--skip-update", "--metrics", "--host"])
-            .arg(format!("127.0.0.1:{GENIEX_PORT}"));
+        cmd.args(&extras.global_args)
+            .args(["serve", "--skip-update", "--metrics", "--host"])
+            .arg(format!("127.0.0.1:{GENIEX_PORT}"))
+            .args(&extras.serve_args)
+            .envs(extras.env.iter().cloned());
+        if !extras.global_args.is_empty() || !extras.serve_args.is_empty() {
+            (self.log)("geniex", &super::advanced::command_preview(&exe, GENIEX_PORT, &extras));
+        }
         (self.log)("geniex", &format!("starting {} serve on 127.0.0.1:{GENIEX_PORT}", exe.display()));
         let mut child = spawn_managed(cmd, "geniex", self.log.clone())?;
         let health = format!("{}/health", Self::base());

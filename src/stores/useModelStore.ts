@@ -9,6 +9,8 @@ import {
   geniexImportBundle,
   geniexPull,
   geniexRemove,
+  licenseConsentGet,
+  licenseConsentSave,
   loadModel,
   storeCancelTransfer,
   storeDownloadGguf,
@@ -16,6 +18,7 @@ import {
   storeRemoveGguf,
   storeSnapshot,
 } from "../lib/tauri";
+import { licenseFor } from "../lib/license";
 import { entryView, progressPercent } from "../lib/storeLogic";
 import type {
   AiHubCatalog,
@@ -42,6 +45,12 @@ export interface Notice {
   text: string;
 }
 
+/** A pending license question: the install waits until the user answers. */
+export interface ConsentRequest {
+  entry: CatalogEntry;
+  resolve: (accepted: boolean) => void;
+}
+
 interface PerfState {
   loading: boolean;
   rows?: PerfRow[];
@@ -59,7 +68,11 @@ interface ModelStoreState {
   hubLoading: boolean;
   chipset: string;
   perf: Record<string, PerfState>;
+  consent: ConsentRequest | null;
 
+  /** Resolves true when the user has agreed (now or earlier) to this model's license. */
+  ensureConsent: (entry: CatalogEntry) => Promise<boolean>;
+  answerConsent: (accepted: boolean) => void;
   refresh: () => Promise<void>;
   refreshBridge: () => Promise<void>;
   setChipset: (chipset: string) => void;
@@ -132,6 +145,33 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
     hubLoading: false,
     chipset: "qualcomm-snapdragon-x-elite",
     perf: {},
+    consent: null,
+
+    ensureConsent: async (entry) => {
+      try {
+        if (await licenseConsentGet(entry.id)) return true;
+      } catch (err) {
+        log("license", `Could not read the consent record: ${errText(err)}`);
+      }
+      // A second question while one is open would orphan the first promise: decline it.
+      get().consent?.resolve(false);
+      return new Promise<boolean>((resolve) => {
+        set({
+          consent: {
+            entry,
+            resolve: (accepted) => {
+              set({ consent: null });
+              if (!accepted) return resolve(false);
+              licenseConsentSave(entry.id, licenseFor(entry).name ?? "see model card")
+                .catch((err) => log("license", `Could not save the consent: ${errText(err)}`))
+                .finally(() => resolve(true));
+            },
+          },
+        });
+      });
+    },
+
+    answerConsent: (accepted) => get().consent?.resolve(accepted),
 
     refresh: async () => {
       try {
@@ -162,6 +202,10 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
       if (!snap) return;
       const view = entryView(entry, snap, useStudioStore.getState().target, quant);
       const key = `${entry.id}|${quant}`;
+      if ((view.action === "pull" || view.action === "download") && !(await get().ensureConsent(entry))) {
+        set({ notice: { ok: false, text: `Not downloaded: the license of ${entry.name} was not accepted.` } });
+        return;
+      }
       if (view.action === "pull") {
         const name = entry.source === "aihub" ? entry.pullName! : entry.repo!;
         const precision = entry.source === "aihub" ? null : quant;
@@ -314,6 +358,10 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
 
     installBundle: async (entry, precision) => {
       if (!entry.aihubId) return;
+      if (!(await get().ensureConsent(entry))) {
+        set({ notice: { ok: false, text: `Not downloaded: the license of ${entry.name} was not accepted.` } });
+        return;
+      }
       const result = await runTransfer(`${entry.id}|bundle`, `Download ${entry.name} bundle`, (onProgress) =>
         aihubInstall(entry.aihubId!, get().chipset, precision, onProgress),
       );

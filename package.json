@@ -9,6 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "setup:icons": "python scripts/gen_icon.py && tauri icon src-tauri/app-icon.png --output src-tauri/icons",
+    "sbom": "node scripts/gen-sbom.mjs",
+    "check:licenses": "node scripts/gen-sbom.mjs --check",
+    "check:qairt": "node scripts/check-no-qairt.mjs",
     "tauri": "tauri"
   },
   "dependencies": {

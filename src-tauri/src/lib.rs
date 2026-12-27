@@ -1,7 +1,14 @@
+mod bench;
+mod capture;
+mod commands_cloud;
+mod commands_media;
+mod commands_perf;
 mod commands_store;
 mod hardware;
 mod modelstore;
 mod runtime;
+mod telemetry;
+mod vault;
 mod storage;
 
 use hardware::{probe_hardware, HardwareInfo};
@@ -29,8 +36,10 @@ struct AppState {
     remote: Arc<GeniexRemoteAdapter>,
     remote_host: tokio::sync::Mutex<Option<RemoteHost>>,
     storage: Storage,
-    cancel: std::sync::Mutex<Option<Arc<Notify>>>,
+    /// One entry per in-flight chat stream (the Arena runs two at once); Stop cancels all of them.
+    cancel: std::sync::Mutex<Vec<(u64, Arc<Notify>)>>,
     transfer: commands_store::TransferSlot,
+    telemetry: tokio::sync::Mutex<commands_perf::TelemetryState>,
     log: LogSink,
 }
 
@@ -155,16 +164,22 @@ async fn stream_chat(
     let badge = backend.badge();
 
     let cancel = Arc::new(Notify::new());
-    *state.cancel.lock().unwrap() = Some(cancel.clone());
+    let cancel_id: u64 = rand::random();
+    state.cancel.lock().unwrap().push((cancel_id, cancel.clone()));
 
     let result = async {
+        // Refuse attachments the model would silently drop (or fail on) before any server starts.
+        if !request.images.is_empty() || !request.audios.is_empty() {
+            let caps = commands_media::resolve_caps(&state, &target, &request.model).await;
+            runtime::caps::check_inputs(&caps, request.images.len(), request.audios.len())?;
+        }
         backend.ensure_ready(&request).await?;
         let mut sink = |c: StreamChunk| on_chunk.send(c).map_err(|e| e.to_string());
         backend.stream_chat(&request, &mut sink, cancel).await
     }
     .await;
 
-    *state.cancel.lock().unwrap() = None;
+    state.cancel.lock().unwrap().retain(|(id, _)| *id != cancel_id);
 
     if let Err(message) = result {
         on_chunk.send(error_chunk(&badge, message)).map_err(|e| e.to_string())?;
@@ -174,7 +189,7 @@ async fn stream_chat(
 
 #[tauri::command]
 fn cancel_chat(state: State<'_, AppState>) {
-    if let Some(n) = state.cancel.lock().unwrap().as_ref() {
+    for (_, n) in state.cancel.lock().unwrap().iter() {
         n.notify_one();
     }
 }
@@ -360,14 +375,17 @@ pub fn run() {
             let storage = Storage::open(&db_path)?;
             log("storage", &format!("SQLite ready at {}", db_path.display()));
 
+            let local = Arc::new(GeniexLocalAdapter::new(log.clone()));
+            local.load_advanced(runtime::advanced::load(&runtime::advanced::settings_path()));
             app.manage(AppState {
                 x64: Arc::new(X64CompatAdapter::new(log.clone())),
-                local: Arc::new(GeniexLocalAdapter::new(log.clone())),
+                local,
                 remote: Arc::new(GeniexRemoteAdapter::new(log.clone())),
                 remote_host: tokio::sync::Mutex::new(None),
                 storage,
-                cancel: std::sync::Mutex::new(None),
+                cancel: std::sync::Mutex::new(Vec::new()),
                 transfer: commands_store::TransferSlot::new(),
+                telemetry: tokio::sync::Mutex::new(commands_perf::TelemetryState::new()),
                 log,
             });
             Ok(())
@@ -377,6 +395,36 @@ pub fn run() {
             list_models,
             stream_chat_mock,
             stream_chat,
+            commands_media::model_capabilities,
+            commands_media::stt_status,
+            commands_media::stt_download_runtime,
+            commands_media::stt_import_zip,
+            commands_media::stt_download_model,
+            commands_media::stt_transcribe,
+            commands_media::capture_screen,
+            commands_perf::telemetry_sample,
+            commands_perf::run_save,
+            commands_perf::run_list,
+            commands_perf::run_delete,
+            commands_perf::save_text_file,
+            commands_perf::bench_status,
+            commands_perf::bench_run_llama,
+            commands_perf::bench_run_geniex,
+            commands_perf::bench_download_geniex,
+            commands_perf::bench_import_geniex_zip,
+            commands_perf::advanced_get,
+            commands_perf::advanced_set,
+            commands_cloud::aihub_token_status,
+            commands_cloud::aihub_token_save,
+            commands_cloud::aihub_token_clear,
+            commands_cloud::aihub_cloud_status,
+            commands_cloud::aihub_cloud_setup,
+            commands_cloud::aihub_cloud_check,
+            commands_cloud::aihub_jobs,
+            commands_cloud::aihub_job_download,
+            commands_cloud::license_consent_get,
+            commands_cloud::license_consent_save,
+            commands_cloud::license_consent_list,
             cancel_chat,
             runtime_status,
             x64_import_zip,
@@ -410,6 +458,7 @@ pub fn run() {
             commands_store::aihub_perf,
             commands_store::aihub_install,
             commands_store::open_bundles_dir,
+            commands_cloud::open_license_url,
             commands_store::pick_path,
             commands_store::load_model,
         ])

@@ -13,6 +13,8 @@ export interface DxCoreAdapterInfo {
   isHardware: boolean;
   supportsCompute: boolean;
   supportsGraphics: boolean;
+  /** `0xHIGH_0xLOW`, as in Windows `GPU Engine` counter instance names. */
+  luid?: string | null;
 }
 
 export interface HardwareInfo {
@@ -129,10 +131,14 @@ export interface ChatRequestPayload {
   prompt: string;
   history: { role: string; content: string }[];
   images: string[];
+  /** Base64 audio Data URLs (16 kHz mono WAV) for models with a native audio encoder. */
+  audios?: string[];
   temperature: number;
   nCtx: number;
   powerMode: PowerMode;
   enableThink: boolean;
+  /** Cap on generated tokens (the Arena sets it to keep runs comparable). */
+  maxTokens?: number;
 }
 
 // ---- M2: AI Hub & Model Store -------------------------------------------------
@@ -234,4 +240,184 @@ export interface EntryView {
   /** GGUF at Q4_0: the quantization Hexagon NPU runs best. */
   npuQuant: boolean;
   installedQuants: string[];
+}
+
+// ---- M3: multimodal pipeline ----------------------------------------------------
+
+/** `null` means the capability could not be determined; the server then decides. */
+export interface ModelCaps {
+  vision: boolean | null;
+  audio: boolean | null;
+  reason: string;
+}
+
+export interface SttModel {
+  name: string;
+  file: string;
+  path: string;
+  sizeMb: number;
+}
+
+export interface SttStatus {
+  runtimeFound: boolean;
+  runtimeDir: string;
+  modelsDir: string;
+  models: SttModel[];
+  ready: boolean;
+}
+
+export interface Screenshot {
+  dataUrl: string;
+  width: number;
+  height: number;
+}
+
+// ---- M4: telemetry, arena, bench ------------------------------------------------
+
+export interface EngineUtil {
+  available: boolean;
+  percent: number;
+  instances: number;
+  reason: string | null;
+}
+
+export interface Throughput {
+  prefillTps: number | null;
+  decodeTps: number | null;
+  avgPrefillTps: number | null;
+  avgDecodeTps: number | null;
+}
+
+export interface ServeModelState {
+  id: string;
+  state: string;
+  device: string;
+  runtime: string;
+  idleSeconds: number;
+}
+
+export interface ServeStatus {
+  alive: boolean;
+  version: string | null;
+  uptimeSeconds: number;
+  models: ServeModelState[];
+}
+
+export interface TelemetrySample {
+  tsMs: number;
+  appRssMb: number;
+  ramUsedGb: number;
+  ramTotalGb: number;
+  cpuPercent: number;
+  engine: { pid: number; name: string; rssMb: number } | null;
+  gpu: EngineUtil;
+  npu: EngineUtil;
+  throughput: Throughput | null;
+  requestsProcessing: number | null;
+  kvCacheRatio: number | null;
+  status: ServeStatus | null;
+  notes: string[];
+}
+
+export interface Stat {
+  median: number;
+  min: number;
+  max: number;
+  mean: number;
+  stdev: number;
+}
+
+export interface BenchCell {
+  cellId: string;
+  tool: string;
+  plugin: string;
+  device: string;
+  model: string;
+  ttftMs: Stat | null;
+  prefillTps: Stat | null;
+  decodeTps: Stat | null;
+  nPrompt: number | null;
+  nGen: number | null;
+  repetitions: number | null;
+  schemaVersion: string | null;
+}
+
+export interface MatrixRow {
+  cellId: string;
+  plugin: string;
+  device: string;
+  model: string;
+}
+
+export interface ToolStatus {
+  found: boolean;
+  path: string | null;
+  supported: boolean;
+  note: string;
+}
+
+export interface BenchStatus {
+  llamaBench: ToolStatus;
+  geniexBench: ToolStatus;
+}
+
+export interface RunRow {
+  id: string;
+  kind: "arena" | "bench";
+  title: string;
+  config: unknown;
+  result: unknown;
+  createdAt: number;
+}
+
+export interface AdvancedOptions {
+  qairtLib: string | null;
+  hexMmSelect: number | null;
+  hexMmFwht: number | null;
+  hexFaSelect: number | null;
+  hexagonDevices: number | null;
+}
+
+export interface AdvancedView {
+  options: AdvancedOptions;
+  preview: string;
+  restarted: boolean;
+}
+
+// ---- M5: AI Hub cloud bridge ----------------------------------------------------
+
+export interface TokenStatus {
+  saved: boolean;
+  hint: string | null;
+  storage: string;
+}
+
+export interface CloudStatus {
+  venvReady: boolean;
+  clientReady: boolean;
+  tokenSaved: boolean;
+  tokenHint: string | null;
+}
+
+export interface CloudJob {
+  id: string;
+  kind: "compile" | "link" | string;
+  name: string;
+  device: string;
+  state: string;
+  success: boolean;
+  date: string;
+  url: string;
+}
+
+export interface Downloaded {
+  path: string;
+  bytes: number;
+  isZip: boolean;
+}
+
+export interface LicenseConsent {
+  modelId: string;
+  license: string;
+  acceptedAt: number;
 }

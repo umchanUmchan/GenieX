@@ -1,5 +1,10 @@
-import { Cpu, RefreshCw, Sliders } from "lucide-react";
+import { Cpu, RefreshCw, ScrollText, Sliders } from "lucide-react";
+import { useState } from "react";
+import { ttsAvailable } from "../lib/tts";
 import { useStudioStore } from "../stores/useStudioStore";
+import { AdvancedSection } from "./AdvancedSection";
+import { LicensesModal } from "./LicensesModal";
+import { TelemetryPanel } from "./TelemetryPanel";
 import type { PowerMode } from "../types/studio";
 
 export function InspectorPane() {
@@ -15,9 +20,12 @@ export function InspectorPane() {
     refreshHardware,
     enableThink,
     setEnableThink,
+    ttsEnabled,
+    setTtsEnabled,
     backendMode,
   } = useStudioStore();
 
+  const [licensesOpen, setLicensesOpen] = useState(false);
   const hasDiscreteGpu = (hardware?.adapters ?? []).some((a) =>
     /nvidia|geforce|rtx|radeon (rx|pro)|arc [ab]/i.test(a.name),
   );
@@ -90,6 +98,8 @@ export function InspectorPane() {
         )}
       </div>
 
+      <TelemetryPanel />
+
       {/* NPU Layer Offload */}
       <div className="p-3 border-b border-[#232734] space-y-2 text-[12px]">
         <div className="flex justify-between items-center">
@@ -132,6 +142,18 @@ export function InspectorPane() {
             className="accent-[#E31837]"
           />
         </label>
+        <label className="flex justify-between items-center cursor-pointer">
+          <span className="text-[#8B92A5]" title="Reads finished replies aloud with the Windows voices, offline">
+            Read replies aloud (local TTS)
+          </span>
+          <input
+            type="checkbox"
+            checked={ttsEnabled}
+            disabled={!ttsAvailable()}
+            onChange={(e) => setTtsEnabled(e.target.checked)}
+            className="accent-[#E31837]"
+          />
+        </label>
         <div>
           <div className="flex justify-between text-[#8B92A5] mb-1">
             <span>Temperature</span>
@@ -164,13 +186,23 @@ export function InspectorPane() {
         </div>
       </div>
 
+      <AdvancedSection />
+
       {/* AppData Runtime Store */}
       <div className="p-3 font-mono-tabular text-[11px] text-[#8B92A5] space-y-1">
         <div>DB: rusqlite (bundled) · {backendMode === "live" ? "live" : "mock"}</div>
         <div className="truncate" title={hardware?.x64RuntimeDir}>
           Runtime Dir: {hardware?.x64RuntimeDir ?? "%LOCALAPPDATA%\\GenieXStudio\\runtimes"}
         </div>
+        <button
+          onClick={() => setLicensesOpen(true)}
+          className="inline-flex items-center gap-1 text-[#8B92A5] hover:text-[#E5E7EB] cursor-pointer"
+        >
+          <ScrollText className="w-3 h-3" strokeWidth={1.6} />
+          Licenses &amp; notices
+        </button>
       </div>
+      {licensesOpen && <LicensesModal onClose={() => setLicensesOpen(false)} />}
     </aside>
   );
 }

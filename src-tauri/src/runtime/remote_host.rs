@@ -26,6 +26,8 @@ use tokio::sync::oneshot;
 const MAX_PIN_FAILURES: u32 = 5;
 const LOCKOUT: Duration = Duration::from_secs(60);
 const MAX_REQUEST_BYTES: usize = 64 * 1024 * 1024;
+/// The upstream is on loopback, so a healthy server accepts at once.
+const UPSTREAM_CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
 struct HostState {
     pin: String,
@@ -77,7 +79,14 @@ pub async fn start(bind_ip: IpAddr, port: u16, upstream: String) -> Result<Remot
     let state = Arc::new(HostState {
         pin: pin.clone(),
         upstream: upstream.trim_end_matches('/').to_string(),
-        client: reqwest::Client::builder().no_proxy().build().map_err(|e| e.to_string())?,
+        // Only the connect is bounded: replies stream for as long as generation takes. Without
+        // this a stopped `geniex serve` can leave the client waiting on PCs where a closed
+        // loopback port does not refuse the connection.
+        client: reqwest::Client::builder()
+            .no_proxy()
+            .connect_timeout(UPSTREAM_CONNECT_TIMEOUT)
+            .build()
+            .map_err(|e| e.to_string())?,
         tokens: Mutex::new(HashSet::new()),
         failures: Mutex::new((0, None)),
     });

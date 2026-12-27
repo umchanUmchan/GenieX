@@ -28,13 +28,34 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "GenieX Studio",
+    "category": "DeveloperTool",
+    "shortDescription": "On-device multimodal AI workbench for Qualcomm Snapdragon and x64 PCs",
+    "longDescription": "GenieX Studio runs and compares local LLM, vision and speech models on the Snapdragon NPU through GenieX, with a llama.cpp compatibility engine on x64 PCs. Model weights and Qualcomm runtime files are not included; they are downloaded on request.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "Korean"
+        ],
+        "displayLanguageSelector": false,
+        "compression": "lzma",
+        "startMenuFolder": "GenieX Studio"
+      },
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    }
   }
 }

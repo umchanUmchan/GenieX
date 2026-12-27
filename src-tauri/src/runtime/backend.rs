@@ -28,6 +28,9 @@ pub struct ChatRequest {
     /// Base64 Data URLs (`data:image/png;base64,...`). Never `file://`.
     #[serde(default)]
     pub images: Vec<String>,
+    /// Base64 audio Data URLs (`data:audio/wav;base64,...`), for models with a native audio encoder.
+    #[serde(default)]
+    pub audios: Vec<String>,
     #[serde(default = "default_temperature")]
     pub temperature: f32,
     #[serde(default = "default_n_ctx")]
@@ -37,6 +40,9 @@ pub struct ChatRequest {
     pub power_mode: String,
     #[serde(default = "default_true")]
     pub enable_think: bool,
+    /// Cap on generated tokens (`max_tokens`); the Arena sets it so runs stay comparable.
+    #[serde(default)]
+    pub max_tokens: Option<u32>,
 }
 
 fn default_temperature() -> f32 {
@@ -52,21 +58,54 @@ fn default_true() -> bool {
     true
 }
 
+/// How an `input_audio` part carries its payload. `geniex serve` takes a path, URL or
+/// Data URL in `data`; upstream `llama-server` wants raw base64 plus a `format`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AudioStyle {
+    DataUrl,
+    LlamaServer,
+}
+
+/// `data:audio/wav;base64,AAAA` -> (`AAAA`, `wav`).
+pub fn split_audio_data_url(url: &str) -> Option<(&str, &'static str)> {
+    let rest = url.strip_prefix("data:audio/")?;
+    let (mime_tail, b64) = rest.split_once(";base64,")?;
+    let format = match mime_tail {
+        "wav" | "x-wav" | "wave" | "vnd.wave" => "wav",
+        "mpeg" | "mp3" => "mp3",
+        "flac" | "x-flac" => "flac",
+        _ => return None,
+    };
+    (!b64.is_empty()).then_some((b64, format))
+}
+
 impl ChatRequest {
     /// OpenAI-compatible `messages`. Images become `image_url` parts with Data URLs.
+    #[cfg(test)]
     pub fn openai_messages(&self) -> Value {
+        self.openai_messages_with(AudioStyle::DataUrl)
+    }
+
+    pub fn openai_messages_with(&self, audio: AudioStyle) -> Value {
         let mut messages: Vec<Value> = self
             .history
             .iter()
             .map(|m| json!({ "role": m.role, "content": m.content }))
             .collect();
 
-        if self.images.is_empty() {
+        if self.images.is_empty() && self.audios.is_empty() {
             messages.push(json!({ "role": "user", "content": self.prompt }));
         } else {
             let mut parts = vec![json!({ "type": "text", "text": self.prompt })];
             for url in &self.images {
                 parts.push(json!({ "type": "image_url", "image_url": { "url": url } }));
+            }
+            for url in &self.audios {
+                let input = match (audio, split_audio_data_url(url)) {
+                    (AudioStyle::LlamaServer, Some((b64, format))) => json!({ "data": b64, "format": format }),
+                    _ => json!({ "data": url }),
+                };
+                parts.push(json!({ "type": "input_audio", "input_audio": input }));
             }
             messages.push(json!({ "role": "user", "content": parts }));
         }
@@ -75,11 +114,18 @@ impl ChatRequest {
 
     /// Body shared by llama-server and `geniex serve` (OpenAI schema + usage/timings).
     pub fn openai_body(&self) -> Map<String, Value> {
+        self.openai_body_with(AudioStyle::DataUrl)
+    }
+
+    pub fn openai_body_with(&self, audio: AudioStyle) -> Map<String, Value> {
         let mut body = Map::new();
         body.insert("model".into(), json!(self.model));
-        body.insert("messages".into(), self.openai_messages());
+        body.insert("messages".into(), self.openai_messages_with(audio));
         body.insert("stream".into(), json!(true));
         body.insert("temperature".into(), json!(self.temperature));
+        if let Some(n) = self.max_tokens.filter(|n| *n > 0) {
+            body.insert("max_tokens".into(), json!(n));
+        }
         // Terminal chunk then carries `timings` + `usage` on both servers.
         body.insert("stream_options".into(), json!({ "include_usage": true }));
         body
@@ -126,6 +172,57 @@ mod tests {
             "images": ["data:image/png;base64,AAAA"]
         }))
         .unwrap()
+    }
+
+    #[test]
+    fn max_tokens_is_sent_only_when_set() {
+        let mut r = req();
+        assert!(r.openai_body_with(AudioStyle::DataUrl).get("max_tokens").is_none());
+        r.max_tokens = Some(64);
+        assert_eq!(r.openai_body_with(AudioStyle::DataUrl)["max_tokens"], 64);
+        r.max_tokens = Some(0);
+        assert!(r.openai_body_with(AudioStyle::LlamaServer).get("max_tokens").is_none());
+    }
+
+    #[test]
+    fn audio_parts_follow_each_servers_contract() {
+        fn audio_part(msgs: &Value) -> Value {
+            msgs.as_array().unwrap().last().unwrap()["content"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|p| p["type"] == "input_audio")
+                .cloned()
+                .expect("an input_audio part")
+        }
+        let mut r = req();
+        r.audios = vec!["data:audio/wav;base64,UklGRg==".into()];
+        let geniex = audio_part(&r.openai_messages());
+        assert_eq!(geniex["input_audio"]["data"], "data:audio/wav;base64,UklGRg==");
+
+        let llama = audio_part(&r.openai_messages_with(AudioStyle::LlamaServer));
+        assert_eq!(llama["input_audio"]["data"], "UklGRg==");
+        assert_eq!(llama["input_audio"]["format"], "wav");
+
+        // An unparsable payload is passed through for the server to reject.
+        r.audios = vec!["/some/path.wav".into()];
+        let passthrough = audio_part(&r.openai_messages_with(AudioStyle::LlamaServer));
+        assert_eq!(passthrough["input_audio"]["data"], "/some/path.wav");
+
+        // Images and audio can share one message.
+        let both = r.openai_messages();
+        let parts = both.as_array().unwrap().last().unwrap()["content"].as_array().unwrap().clone();
+        assert!(parts.iter().any(|p| p["type"] == "image_url") && parts.iter().any(|p| p["type"] == "input_audio"));
+    }
+
+    #[test]
+    fn splits_audio_data_urls() {
+        assert_eq!(split_audio_data_url("data:audio/wav;base64,AAA"), Some(("AAA", "wav")));
+        assert_eq!(split_audio_data_url("data:audio/mpeg;base64,AAA"), Some(("AAA", "mp3")));
+        assert_eq!(split_audio_data_url("data:audio/flac;base64,AAA"), Some(("AAA", "flac")));
+        for bad in ["data:audio/ogg;base64,AAA", "data:image/png;base64,AAA", "data:audio/wav;base64,", "audio.wav"] {
+            assert_eq!(split_audio_data_url(bad), None, "{bad}");
+        }
     }
 
     #[test]

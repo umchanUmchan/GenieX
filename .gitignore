@@ -5,3 +5,5 @@ src-tauri/target/
 src-tauri/gen/
 .DS_Store
 *.log
+THIRD_PARTY_NOTICES.md
+sbom.cdx.json

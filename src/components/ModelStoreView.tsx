@@ -5,6 +5,7 @@ import { useModelStore } from "../stores/useModelStore";
 import { useStudioStore } from "../stores/useStudioStore";
 import { AiHubPanel } from "./store/AiHubPanel";
 import { ImportPanel } from "./store/ImportPanel";
+import { LicenseConsentModal } from "./store/LicenseConsentModal";
 import { ModelCard } from "./store/ModelCard";
 import { TransferBar } from "./store/TransferBar";
 import { UnlistedModels } from "./store/UnlistedModels";
@@ -128,6 +129,7 @@ export function ModelStoreView() {
           </>
         )}
       </div>
+      <LicenseConsentModal />
     </div>
   );
 }

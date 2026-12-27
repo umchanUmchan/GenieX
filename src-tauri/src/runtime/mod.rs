@@ -1,4 +1,7 @@
+pub mod advanced;
 pub mod aihub;
+pub mod aihub_cloud;
+pub mod caps;
 pub mod backend;
 pub mod geniex_cli;
 pub mod geniex_local;
@@ -8,6 +11,7 @@ pub mod job;
 pub mod proc;
 pub mod remote_host;
 pub mod sse;
+pub mod stt;
 pub mod x64_compat;
 
 use serde::{Deserialize, Serialize};

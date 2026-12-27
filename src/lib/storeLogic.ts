@@ -3,6 +3,7 @@ import type {
   EntryView,
   GeniexModelRow,
   InstallProgress,
+  ModelCatalogEntry,
   StoreSnapshot,
   TargetMode,
 } from "../types/studio";
@@ -18,6 +19,47 @@ export function canonicalModelName(name: string): string {
   const i = name.indexOf("/");
   if (i < 0) return `qualcomm/${name}`;
   return name.slice(0, i).toLowerCase() === "ai-hub-models" ? `qualcomm/${name.slice(i + 1)}` : name;
+}
+
+/**
+ * What is really on this PC, for the Explorer in live mode: GGUF files for the x64 engine and
+ * the `geniex` cache, NPU bundles first and then the smallest (the default selection).
+ */
+export function installedModels(snap: Pick<StoreSnapshot, "ggufs" | "geniexModels">): ModelCatalogEntry[] {
+  const local = snap.ggufs.map((g) => ({
+    id: g.id,
+    displayName: g.fileName.replace(/\.gguf$/i, ""),
+    category: "local",
+    lane: "llama_cpp / x64",
+    capabilities: ["GGUF", "Text"],
+    estRamGb: g.sizeGb,
+    installed: true,
+  }));
+  const npu = (m: GeniexModelRow) => eq(m.runtime ?? "", "qairt");
+  const cached = [...(snap.geniexModels ?? [])]
+    .sort((a, b) => Number(npu(b)) - Number(npu(a)) || (a.size ?? 0) - (b.size ?? 0))
+    .map((m) => ({
+      id: m.name,
+      displayName: m.name.slice(m.name.indexOf("/") + 1),
+      category: npu(m) ? "aihub" : "gguf",
+      lane: npu(m) ? "QAIRT NPU" : "llama_cpp",
+      capabilities: m.type === "vlm" ? ["Text", "Vision"] : ["Text"],
+      estRamGb: (m.size ?? 0) / 1e9,
+      installed: true,
+    }));
+  return [...local, ...cached];
+}
+
+/** The entries that can run on `target`. A remote host manages its own models, so all are offered. */
+export function modelsForTarget(models: ModelCatalogEntry[], target: TargetMode): ModelCatalogEntry[] {
+  if (target === "remote") return models;
+  return models.filter((m) => (m.category === "local") === (target === "x64"));
+}
+
+/** The model to switch to when `current` is not offered (a `:quant` suffix still matches). */
+export function replacementModel(current: string, offered: ModelCatalogEntry[]): ModelCatalogEntry | undefined {
+  const key = (id: string) => canonicalModelName(id.split(":")[0]).toLowerCase();
+  return offered.some((m) => key(m.id) === key(current)) ? undefined : offered[0];
 }
 
 /** The row `geniex list` reports for `name` (alias- and case-insensitive), if cached. */

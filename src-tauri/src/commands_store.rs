@@ -29,7 +29,7 @@ impl TransferSlot {
         Self(Mutex::new(None))
     }
 
-    fn begin(&self) -> Result<TransferGuard<'_>, String> {
+    pub(crate) fn begin(&self) -> Result<TransferGuard<'_>, String> {
         let mut slot = self.0.lock().unwrap();
         if slot.is_some() {
             return Err("Another download or install is already running. Wait for it or cancel it first.".to_string());
@@ -46,9 +46,9 @@ impl TransferSlot {
     }
 }
 
-struct TransferGuard<'a> {
+pub(crate) struct TransferGuard<'a> {
     slot: &'a TransferSlot,
-    cancel: Arc<Notify>,
+    pub(crate) cancel: Arc<Notify>,
 }
 
 impl Drop for TransferGuard<'_> {
@@ -57,7 +57,7 @@ impl Drop for TransferGuard<'_> {
     }
 }
 
-fn progress_sink(ch: Channel<InstallProgress>) -> impl Fn(InstallProgress) + Send + Sync {
+pub(crate) fn progress_sink(ch: Channel<InstallProgress>) -> impl Fn(InstallProgress) + Send + Sync {
     move |p| {
         let _ = ch.send(p);
     }
@@ -448,7 +448,7 @@ pub struct LoadInfo {
 /// llama-server on the GGUF; GenieX Local issues the `messages: []` warm-up call.
 #[tauri::command]
 pub async fn load_model(state: State<'_, AppState>, target: String, request: ChatRequest) -> Result<LoadInfo, String> {
-    if state.cancel.lock().unwrap().is_some() {
+    if !state.cancel.lock().unwrap().is_empty() {
         return Err("A response is being generated. Stop it before loading another model.".into());
     }
     let backend: Arc<dyn InferenceBackend> = match target.as_str() {
