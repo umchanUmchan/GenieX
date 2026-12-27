@@ -1,6 +1,6 @@
 // Tauri-facing half of the Arena: one streamed reply -> RunMetrics.
 
-import type { Lane, RunMetrics } from "./arena";
+import { uncachedPrompt, type Lane, type RunMetrics } from "./arena";
 import { cancelChat, streamChat } from "./tauri";
 import type { ChatRequestPayload, PowerMode } from "../types/studio";
 
@@ -11,11 +11,14 @@ export interface RunSettings {
   powerMode: PowerMode;
 }
 
-/** Deterministic request: temperature 0, no history, thinking off, bounded length. */
-export function arenaRequest(lane: Lane, s: RunSettings): ChatRequestPayload {
+/**
+ * Deterministic request: temperature 0, no history, thinking off, bounded length. `tag`
+ * differs per run so no engine can answer from its prompt cache (see uncachedPrompt).
+ */
+export function arenaRequest(lane: Lane, s: RunSettings, tag: string): ChatRequestPayload {
   return {
     model: lane.modelId,
-    prompt: s.prompt,
+    prompt: uncachedPrompt(s.prompt, tag),
     history: [],
     images: [],
     temperature: 0,
@@ -33,7 +36,8 @@ export function makeRunOnce(settings: RunSettings) {
     let prefill: number | null = null;
     let tokens = 0;
     let error: string | null = null;
-    await streamChat(lane.target, arenaRequest(lane, settings), (c) => {
+    const tag = crypto.randomUUID().slice(0, 8);
+    await streamChat(lane.target, arenaRequest(lane, settings, tag), (c) => {
       if (c.error) error = c.error;
       if (c.ttftMs !== null && c.ttftMs !== undefined) ttft = c.ttftMs;
       if (c.decodeTps !== null && c.decodeTps !== undefined) decode = c.decodeTps;

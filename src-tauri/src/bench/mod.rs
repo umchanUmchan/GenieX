@@ -51,23 +51,52 @@ fn stat_from_agg(v: &Value) -> Option<Stat> {
     })
 }
 
-/// A `geniex-bench --output-json` report (`schema_version` "7").
+/// The model a geniex-bench report measured: its model-manager id, else the GGUF file name or
+/// the bundle folder name from `model_path` (not the whole path, which would put the user's
+/// folders in reports). For a QAIRT bundle, v0.14.0 reports `<bundle>/tokenizer.json`.
+fn geniex_bench_model(v: &Value) -> String {
+    let text = |k: &str| v.get(k).and_then(Value::as_str).filter(|s| !s.is_empty());
+    if let Some(id) = text("model_id").or_else(|| text("model")) {
+        return id.to_string();
+    }
+    let parts: Vec<&str> = text("model_path")
+        .map(|p| p.split(['\\', '/']).filter(|s| !s.is_empty()).collect())
+        .unwrap_or_default();
+    let inside_bundle = |name: &str| {
+        let lower = name.to_ascii_lowercase();
+        lower.ends_with(".json") || lower.ends_with(".bin")
+    };
+    match parts.as_slice() {
+        [.., folder, file] if inside_bundle(file) => folder.to_string(),
+        [.., last] => last.to_string(),
+        [] => String::new(),
+    }
+}
+
+/// A `geniex-bench --output-json` report (`schema_version` "7"). The run settings live in
+/// `params` (geniex-bench v0.14.0); top-level copies are read as a fallback.
 pub fn parse_geniex_bench(json: &str) -> Result<BenchCell, String> {
     let v: Value = serde_json::from_str(json).map_err(|e| format!("geniex-bench JSON is invalid: {e}"))?;
     let agg = v.get("agg").ok_or("geniex-bench JSON has no \"agg\" section")?;
     let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+    let param = |k: &str| {
+        v.pointer(&format!("/params/{k}"))
+            .or_else(|| v.get(k))
+            .and_then(Value::as_u64)
+            .map(|n| n as u32)
+    };
     Ok(BenchCell {
         cell_id: s("cell_id"),
         tool: "geniex-bench".into(),
         plugin: s("plugin"),
         device: s("device"),
-        model: v.get("model").and_then(Value::as_str).unwrap_or("").to_string(),
+        model: geniex_bench_model(&v),
         ttft_ms: agg.get("ttft_ms").and_then(stat_from_agg),
         prefill_tps: agg.get("prefill_tps").and_then(stat_from_agg),
         decode_tps: agg.get("decode_tps").and_then(stat_from_agg),
-        n_prompt: v.get("n_prompt").and_then(Value::as_u64).map(|n| n as u32),
-        n_gen: v.get("n_gen").and_then(Value::as_u64).map(|n| n as u32),
-        repetitions: v.get("repetitions").and_then(Value::as_u64).map(|n| n as u32),
+        n_prompt: param("n_prompt"),
+        n_gen: param("n_gen"),
+        repetitions: param("repetitions"),
         schema_version: v.get("schema_version").and_then(Value::as_str).map(str::to_string),
     })
 }
@@ -306,6 +335,44 @@ mod tests {
       "agg":{"ttft_ms":{"median":198.4,"min":191.2,"max":204.1,"mean":197.9,"stdev":5.1},
              "prefill_tps":{"median":91.5,"min":89.3,"max":94.2,"mean":91.1,"stdev":2.0},
              "decode_tps":{"median":27.4,"min":26.8,"max":28.1,"mean":27.3,"stdev":0.5}}}"#;
+
+    /// A real geniex-bench v0.14.0 report (Snapdragon X Elite, one `runs` entry kept, path shortened).
+    const GENIEX_JSON_V014: &str = r#"{
+    "schema_version": "7", "cell_id": "tiny", "plugin": "llama_cpp", "device": "npu", "device_id": "HTP0",
+    "model_path": "C:\\models\\unsloth\\Qwen3-0.6B-GGUF\\Qwen3-0.6B-Q4_0.gguf",
+    "model_id": null, "model_size_bytes": 382156480, "geniex_version": "v0.13.0", "qairt_version": null, "llama_cpp_version": "56354d9",
+    "params": {"warmup": 1, "repetitions": 2, "n_prompt": 32, "n_gen": 8, "temperature": 0.000000, "top_p": 0.000000, "seed": 42, "n_ctx": 0, "n_threads": 0, "n_ubatch": 0, "n_gpu_layers": -1},
+    "runs": [{"run_idx": 0, "ttft_us": 26959, "media_us": 0, "prompt_time_us": 26811, "decode_time_us": 78283, "prompt_tokens": 32, "gen_tokens": 8, "prefill_tps": 1193.539965, "decode_tps": 102.193324, "stop_reason": "length"}],
+    "agg": {
+      "ttft_ms":     {"median": 27.041500, "min": 26.959000, "max": 27.124000, "mean": 27.041500, "stdev": 0.116673},
+      "prefill_tps": {"median": 1189.582135, "min": 1185.624305, "max": 1193.539965, "mean": 1189.582135, "stdev": 5.597217},
+      "decode_tps":  {"median": 102.252136, "min": 102.193324, "max": 102.310949, "mean": 102.252136, "stdev": 0.083173},
+      "gen_tokens":  {"median": 8.000000}, "prompt_tokens":{"median": 32.000000}, "media_ms":{"median": 0.000000}
+    }
+}"#;
+
+    #[test]
+    fn reads_model_and_run_settings_from_a_real_v0_14_report() {
+        let c = parse_geniex_bench(GENIEX_JSON_V014).unwrap();
+        assert_eq!(c.model, "Qwen3-0.6B-Q4_0.gguf");
+        assert_eq!((c.n_prompt, c.n_gen, c.repetitions), (Some(32), Some(8), Some(2)));
+        assert_eq!(c.decode_tps.as_ref().unwrap().median, 102.252136);
+
+        // A model-manager id wins over the path; a bundle folder gives its folder name.
+        let with_id = GENIEX_JSON_V014.replace(r#""model_id": null"#, r#""model_id": "unsloth/Qwen3-0.6B-GGUF:Q4_0""#);
+        assert_eq!(parse_geniex_bench(&with_id).unwrap().model, "unsloth/Qwen3-0.6B-GGUF:Q4_0");
+        let bundle = GENIEX_JSON_V014.replace(r#"unsloth\\Qwen3-0.6B-GGUF\\Qwen3-0.6B-Q4_0.gguf"#, r#"qualcomm\\Qwen3-4B-Instruct-2507\\"#);
+        assert_eq!(parse_geniex_bench(&bundle).unwrap().model, "Qwen3-4B-Instruct-2507");
+        // What v0.14.0 really writes for a QAIRT bundle: the bundle's tokenizer file.
+        let qairt = GENIEX_JSON_V014.replace(
+            r#"unsloth\\Qwen3-0.6B-GGUF\\Qwen3-0.6B-Q4_0.gguf"#,
+            r#"qualcomm\\Qwen3-4B-Instruct-2507/tokenizer.json"#,
+        );
+        assert_eq!(parse_geniex_bench(&qairt).unwrap().model, "Qwen3-4B-Instruct-2507");
+        // A dotted folder name is not mistaken for a file.
+        let dotted = GENIEX_JSON_V014.replace(r#"unsloth\\Qwen3-0.6B-GGUF\\Qwen3-0.6B-Q4_0.gguf"#, r#"Qwen2.5-VL-7B"#);
+        assert_eq!(parse_geniex_bench(&dotted).unwrap().model, "Qwen2.5-VL-7B");
+    }
 
     #[test]
     fn parses_the_documented_geniex_bench_report() {

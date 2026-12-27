@@ -188,6 +188,17 @@ export async function runArena(cfg: ArenaConfig, hooks: RunnerHooks): Promise<Ar
   };
 }
 
+/**
+ * llama.cpp reuses the longest cached prompt prefix, so sending the identical prompt again
+ * measures a cache hit: TTFT and "prefill" then cover a single token (prefill came out equal
+ * to decode). `geniex serve` ignores `cache_prompt: false`, so every run starts with its own
+ * tag instead: the cached prefix then ends inside the chat template's first tokens and each
+ * run processes the whole prompt, as a first request would.
+ */
+export function uncachedPrompt(prompt: string, tag: string): string {
+  return `[${tag}] ${prompt}`;
+}
+
 /** The standard prompt: long enough to measure prefill, short enough for small models. */
 export const ARENA_PROMPT =
   "Explain in about 150 words how a neural processing unit speeds up on-device language model inference compared with a CPU.";

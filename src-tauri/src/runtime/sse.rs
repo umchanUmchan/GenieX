@@ -35,6 +35,8 @@ impl SseLineBuffer {
 
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Timings {
+    /// Prompt tokens actually processed; tokens served from the prompt cache are not counted.
+    pub prompt_n: Option<usize>,
     pub prompt_per_second: Option<f64>,
     pub predicted_per_second: Option<f64>,
     pub predicted_n: Option<usize>,
@@ -77,6 +79,7 @@ pub fn parse_event(data: &str) -> Result<Option<ParsedEvent>, String> {
     }
     if let Some(t) = v.get("timings").filter(|t| t.is_object()) {
         ev.timings = Some(Timings {
+            prompt_n: t.get("prompt_n").and_then(Value::as_u64).map(|n| n as usize),
             prompt_per_second: t.get("prompt_per_second").and_then(Value::as_f64),
             predicted_per_second: t.get("predicted_per_second").and_then(Value::as_f64),
             predicted_n: t
@@ -91,6 +94,11 @@ pub fn parse_event(data: &str) -> Result<Option<ParsedEvent>, String> {
         .map(|n| n as usize);
     Ok(Some(ev))
 }
+
+/// Below this many processed prompt tokens, `prompt_per_second` is the time of one or two
+/// forward passes, not a prefill rate: with the prompt cache serving all but one token,
+/// llama.cpp reported "prefill" equal to the decode speed.
+pub const MIN_PREFILL_TOKENS: usize = 8;
 
 fn round1(x: f64) -> f64 {
     (x * 10.0).round() / 10.0
@@ -204,6 +212,7 @@ pub async fn stream_chat_completions(
         });
     let prompt_tps = final_timings
         .as_ref()
+        .filter(|t| t.prompt_n.map_or(true, |n| n >= MIN_PREFILL_TOKENS))
         .and_then(|t| t.prompt_per_second)
         .map(round1);
 
@@ -342,6 +351,33 @@ mod tests {
         assert_eq!(last.prompt_tps, Some(99.9));
         assert!(last.ttft_ms.is_some());
         assert_eq!(chunks.iter().filter(|c| c.done).count(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_prompt_served_from_the_cache_reports_no_prefill_rate() {
+        // Real geniex (llama.cpp) final chunk when 33 of 34 prompt tokens came from the cache.
+        let url = spawn_mock(vec![
+            "data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\n",
+            "data: {\"choices\":[],\"timings\":{\"prompt_n\":1,\"prompt_ms\":48.1,\"prompt_per_second\":20.78,\"predicted_n\":32,\"predicted_per_second\":20.42},\"usage\":{\"completion_tokens\":32,\"prompt_tokens\":34,\"prompt_tokens_details\":{\"cached_tokens\":33}}}\n\n",
+            "data: [DONE]\n\n",
+        ])
+        .await;
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let mut chunks: Vec<StreamChunk> = Vec::new();
+        let mut sink = |c: StreamChunk| {
+            chunks.push(c);
+            Ok(())
+        };
+        stream_chat_completions(&client, &url, None, json!({"stream": true}), "e", &mut sink, Arc::new(Notify::new()))
+            .await
+            .unwrap();
+        let last = chunks.last().unwrap();
+        assert_eq!(last.prompt_tps, None);
+        assert_eq!(last.decode_tps, Some(20.4));
+
+        // A prompt processed in full keeps its prefill rate.
+        let ev = parse_event(r#"{"choices":[],"timings":{"prompt_n":37,"prompt_per_second":349.86}}"#).unwrap().unwrap();
+        assert_eq!(ev.timings.unwrap().prompt_n, Some(37));
     }
 
     #[tokio::test]
