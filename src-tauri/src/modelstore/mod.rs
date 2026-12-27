@@ -72,24 +72,25 @@ pub fn scan_ggufs(models_dir: &Path) -> Vec<GgufModel> {
     out
 }
 
+/// The file a `local-gguf/<rel>` id names, and nothing else.
+fn exact_gguf(models_dir: &Path, model_id: &str) -> Option<PathBuf> {
+    let rel = model_id.strip_prefix(ID_PREFIX)?;
+    let safe = !rel.is_empty()
+        && !rel.contains("..")
+        && !rel.starts_with('/')
+        && !rel.starts_with('\\')
+        && !rel.contains(':');
+    safe.then(|| models_dir.join(rel)).filter(|p| p.is_file())
+}
+
 /// Maps a model id (`local-gguf/<rel>`), an absolute path or a bare name to a GGUF file.
 pub fn resolve_gguf(models_dir: &Path, model_id: &str) -> Result<PathBuf, String> {
     let direct = Path::new(model_id);
     if direct.is_absolute() && direct.is_file() {
         return Ok(direct.to_path_buf());
     }
-    if let Some(rel) = model_id.strip_prefix(ID_PREFIX) {
-        let safe = !rel.is_empty()
-            && !rel.contains("..")
-            && !rel.starts_with('/')
-            && !rel.starts_with('\\')
-            && !rel.contains(':');
-        if safe {
-            let p = models_dir.join(rel);
-            if p.is_file() {
-                return Ok(p);
-            }
-        }
+    if let Some(p) = exact_gguf(models_dir, model_id) {
+        return Ok(p);
     }
     let wanted = model_id
         .strip_prefix(ID_PREFIX)
@@ -256,9 +257,10 @@ fn mmproj_rank(name: &str) -> u8 {
 
 /// Chooses the model file for `quant` (and a projector for vision/audio models).
 pub fn pick_files(files: &[HfFile], quant: &str, want_mmproj: bool) -> Result<Picked, String> {
+    // The listing is remote input and these names are joined to the models folder.
     let top: Vec<&HfFile> = files
         .iter()
-        .filter(|f| !f.path.contains('/') && is_gguf(&f.path))
+        .filter(|f| !f.path.contains(['/', '\\', ':']) && !f.path.contains("..") && is_gguf(&f.path))
         .collect();
     let model = top
         .iter()
@@ -390,19 +392,18 @@ pub async fn download_hf_gguf(
     progress: ProgressSink<'_>,
     cancel: Arc<Notify>,
 ) -> Result<String, String> {
-    let client = reqwest::Client::builder()
-        .user_agent("GenieXStudio-ModelStore")
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = crate::runtime::x64_compat::download_client("GenieXStudio-ModelStore")?;
     let token = hf_token();
 
     progress(InstallProgress { stage: "resolve".into(), downloaded: 0, total: None, message: format!("Listing {repo}") });
     let files = hf_list_files(&client, base, repo, token.as_deref()).await?;
     let picked = pick_files(&files, quant, want_mmproj)?;
 
+    // Projector first: a cancelled or failed download must not leave a vision model
+    // listed as installed without vision.
     let mut queue = vec![picked.model.clone()];
     if let Some(m) = &picked.mmproj {
-        queue.push(m.clone());
+        queue.insert(0, m.clone());
     }
     let grand_total: u64 = queue.iter().map(|f| f.size).sum();
 
@@ -431,10 +432,7 @@ pub async fn download_hf_file(
     progress: ProgressSink<'_>,
     cancel: Arc<Notify>,
 ) -> Result<(), String> {
-    let client = reqwest::Client::builder()
-        .user_agent("GenieXStudio-ModelStore")
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = crate::runtime::x64_compat::download_client("GenieXStudio-ModelStore")?;
     let token = hf_token();
     progress(InstallProgress { stage: "resolve".into(), downloaded: 0, total: None, message: format!("Listing {repo}") });
     let files = hf_list_files(&client, base, repo, token.as_deref()).await?;
@@ -480,14 +478,20 @@ pub fn import_gguf(models_dir: &Path, src: &Path) -> Result<String, String> {
     if dest.exists() {
         return Err(format!("{name} is already imported"));
     }
-    std::fs::copy(src, &dest).map_err(|e| format!("copy failed: {e}"))?;
+    // Copy beside the target and rename, so an interrupted copy is never listed as a model.
+    let part = dir.join(format!("{name}.part"));
+    if let Err(e) = std::fs::copy(src, &part).and_then(|_| std::fs::rename(&part, &dest)) {
+        let _ = std::fs::remove_file(&part);
+        return Err(format!("copy failed: {e}"));
+    }
     Ok(format!("{ID_PREFIX}imported/{name}"))
 }
 
 /// Deletes a GGUF model and, when nothing else in its folder needs it, the
 /// projector and the empty folder. Only paths inside `models_dir` are touched.
 pub fn remove_gguf(models_dir: &Path, model_id: &str) -> Result<(), String> {
-    let path = resolve_gguf(models_dir, model_id)?;
+    // Exact path only: the name fallback of `resolve_gguf` could delete a different model.
+    let path = exact_gguf(models_dir, model_id).ok_or_else(|| format!("No GGUF file found for \"{model_id}\"."))?;
     let root = models_dir.canonicalize().map_err(|e| e.to_string())?;
     let canon = path.canonicalize().map_err(|e| e.to_string())?;
     if !canon.starts_with(&root) {
@@ -570,6 +574,52 @@ mod tests {
 
         let split = vec![hf("m-Q4_0-00001-of-00003.gguf", 1)];
         assert!(pick_files(&split, "Q4_0", false).is_err());
+
+        for bad in ["..\\m-Q4_0.gguf", "C:m-Q4_0.gguf", "m..-Q4_0.gguf"] {
+            assert!(pick_files(&[hf(bad, 1)], "Q4_0", false).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn remove_never_falls_back_to_a_same_named_model() {
+        let dir = tmp("samename");
+        std::fs::create_dir_all(dir.join("imported")).unwrap();
+        let other = dir.join("imported").join("m.gguf");
+        std::fs::write(&other, b"GGUFxxxx").unwrap();
+        // Loading may still find it by name; deleting must not.
+        assert!(resolve_gguf(&dir, "local-gguf/acme__demo/m.gguf").is_ok());
+        assert!(remove_gguf(&dir, "local-gguf/acme__demo/m.gguf").is_err());
+        assert!(other.is_file());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn import_goes_through_a_part_file() {
+        let root = tmp("import-part");
+        let dir = root.join("models");
+        let part = dir.join("imported").join("m.gguf.part");
+        std::fs::create_dir_all(dir.join("imported")).unwrap();
+        std::fs::write(&part, b"left over from an interrupted copy").unwrap();
+        assert!(scan_ggufs(&dir).is_empty());
+
+        std::fs::write(root.join("m.gguf"), b"GGUF1234").unwrap();
+        import_gguf(&dir, &root.join("m.gguf")).unwrap();
+        assert_eq!(std::fs::read(dir.join("imported").join("m.gguf")).unwrap(), b"GGUF1234");
+        assert!(!part.exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[tokio::test]
+    async fn failed_projector_download_leaves_no_model_listed() {
+        let root = tmp("mmproj-fail");
+        let base = mock_hf(b"GGUFmodel".to_vec(), b"GGUFprojector".to_vec(), false, false).await;
+        // A directory where the projector's partial file goes makes that download fail.
+        std::fs::create_dir_all(root.join("acme__demo-GGUF").join("mmproj-F16.gguf.part")).unwrap();
+        let report = |_p: InstallProgress| {};
+        let result = download_hf_gguf(&base, &root, "acme/demo-GGUF", "Q4_0", true, &report, Arc::new(Notify::new())).await;
+        assert!(result.is_err());
+        assert!(scan_ggufs(&root).is_empty());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

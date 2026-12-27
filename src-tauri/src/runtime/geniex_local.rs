@@ -23,6 +23,27 @@ use tokio::sync::{Mutex, Notify};
 pub const GENIEX_PORT: u16 = 18181;
 pub const BADGE: &str = "GenieX Local · Hexagon NPU";
 
+/// `/health` misses tolerated before a child that has not exited is replaced.
+const HEALTH_ATTEMPTS: u32 = 3;
+
+/// Whether the child this app started is still usable. A busy server can miss a probe, and
+/// dropping a live child kills it mid-generation.
+async fn child_still_serving<F: std::future::Future<Output = bool>>(
+    child: &mut Child,
+    mut probe: impl FnMut() -> F,
+) -> bool {
+    for _ in 0..HEALTH_ATTEMPTS {
+        if !matches!(child.try_wait(), Ok(None)) {
+            break;
+        }
+        if probe().await {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    false
+}
+
 pub struct GeniexLocalAdapter {
     log: LogSink,
     client: reqwest::Client,
@@ -165,10 +186,13 @@ impl GeniexLocalAdapter {
 
         let mut slot = self.running.lock().await;
         if let Some(child) = slot.as_mut() {
-            if matches!(child.try_wait(), Ok(None)) && self.server_alive().await {
+            if child_still_serving(child, || self.server_alive()).await {
                 return Ok(());
             }
+            // Wait until it is gone, so the probe below cannot take it for another server.
+            stop_child(child).await;
             *slot = None;
+            *self.warmed_model.lock().await = None;
         }
         if self.server_alive().await {
             (self.log)("geniex", "reusing an already running geniex serve");
@@ -186,6 +210,8 @@ impl GeniexLocalAdapter {
             (self.log)("geniex", &super::advanced::command_preview(&exe, GENIEX_PORT, &extras));
         }
         (self.log)("geniex", &format!("starting {} serve on 127.0.0.1:{GENIEX_PORT}", exe.display()));
+        // A new process has no model loaded.
+        *self.warmed_model.lock().await = None;
         let mut child = spawn_managed(cmd, "geniex", self.log.clone())?;
         let health = format!("{}/health", Self::base());
         if let Err(e) =
@@ -275,6 +301,26 @@ impl InferenceBackend for GeniexLocalAdapter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn a_missed_probe_does_not_drop_a_live_child() {
+        let mut child = Command::new("ping")
+            .args(["-n", "30", "127.0.0.1"])
+            .stdout(std::process::Stdio::null())
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        let mut probes = 0;
+        let second_answers = || {
+            probes += 1;
+            std::future::ready(probes == 2)
+        };
+        assert!(child_still_serving(&mut child, second_answers).await);
+        assert!(!child_still_serving(&mut child, || std::future::ready(false)).await);
+        stop_child(&mut child).await;
+        assert!(!child_still_serving(&mut child, || std::future::ready(true)).await, "it has exited");
+    }
 
     #[test]
     fn body_carries_geniex_controls() {

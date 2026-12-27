@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use sysinfo::{Pid, ProcessesToUpdate, System};
 use tauri::ipc::Channel;
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
 
 // ---- telemetry --------------------------------------------------------------------
 
@@ -151,11 +151,19 @@ pub fn run_delete(state: State<'_, AppState>, id: String) -> Result<(), String> 
 
 /// Saves a report (CSV / JSON / Markdown) where the user picks.
 #[tauri::command]
-pub async fn save_text_file(suggested_name: String, contents: String) -> Result<Option<String>, String> {
+pub async fn save_text_file(app: AppHandle, suggested_name: String, contents: String) -> Result<Option<String>, String> {
     let name: String = suggested_name.chars().filter(|c| c.is_ascii_alphanumeric() || "-_. ".contains(*c)).collect();
-    let picked = tokio::task::spawn_blocking(move || rfd::FileDialog::new().set_file_name(name).save_file())
-        .await
-        .map_err(|e| e.to_string())?;
+    // Without a start folder the installed app opens the dialog in its own program folder.
+    let documents = app.path().document_dir().ok().filter(|d| d.is_dir());
+    let picked = tokio::task::spawn_blocking(move || {
+        let mut dialog = rfd::FileDialog::new().set_file_name(name);
+        if let Some(dir) = documents {
+            dialog = dialog.set_directory(dir);
+        }
+        dialog.save_file()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
     match picked {
         Some(p) => {
             std::fs::write(&p, contents).map_err(|e| format!("cannot write {}: {e}", p.display()))?;
@@ -219,6 +227,25 @@ pub fn bench_status(state: State<'_, AppState>) -> BenchStatus {
     }
 }
 
+/// Benchmarks and option changes stop an engine, which would cut off a streaming reply.
+fn refuse_during_chat(state: &AppState) -> Result<(), String> {
+    if state.cancel.lock().unwrap().is_empty() {
+        Ok(())
+    } else {
+        Err("A response is being generated. Stop it before running a benchmark or applying engine options.".into())
+    }
+}
+
+/// Puts `geniex serve` back while Remote Host Mode shares it; its clients get 502 otherwise.
+async fn restore_host_server(state: &AppState) -> Result<(), String> {
+    if state.remote_host.lock().await.is_some() {
+        state.local.ensure_server().await?;
+    }
+    Ok(())
+}
+
+const BENCH_BUSY: &str = "A benchmark is already running. Wait for it to finish.";
+
 #[tauri::command]
 pub async fn bench_run_llama(
     state: State<'_, AppState>,
@@ -228,6 +255,8 @@ pub async fn bench_run_llama(
     reps: u32,
     ngl: Option<i32>,
 ) -> Result<Vec<BenchCell>, String> {
+    let _running = state.bench.try_lock().map_err(|_| BENCH_BUSY)?;
+    refuse_during_chat(&state)?;
     let path = modelstore::resolve_gguf(state.x64.models_dir(), &model)?;
     let ngl = ngl.unwrap_or_else(|| X64CompatAdapter::default_ngl(&hardware::enumerate_dxcore_adapters()));
     let args = bench::llama_bench_args(&path, n_prompt, n_gen, reps, ngl)?;
@@ -251,6 +280,8 @@ pub async fn bench_run_geniex(
     if !cfg!(target_arch = "aarch64") {
         return Err("geniex-bench runs on Windows/Linux ARM64 only.".into());
     }
+    let _running = state.bench.try_lock().map_err(|_| BENCH_BUSY)?;
+    refuse_during_chat(&state)?;
     let exe = geniex_bench_exe().ok_or("geniex-bench is not installed: download it in the Bench tab.")?;
     let tsv = bench::matrix_tsv(&rows)?;
     let dir = std::env::temp_dir().join(format!("geniex-studio-bench-{:08x}", rand::random::<u32>()));
@@ -265,6 +296,9 @@ pub async fn bench_run_geniex(
     (state.log)("bench", &format!("geniex-bench matrix of {} row(s)", rows.len()));
     let r = bench::run_geniex_bench(&exe, &matrix, &dir.join("out"), &extra).await;
     let _ = std::fs::remove_dir_all(&dir);
+    if let Err(e) = restore_host_server(&state).await {
+        (state.log)("bench", &format!("geniex serve could not be restarted for Remote Host: {e}"));
+    }
     r
 }
 
@@ -281,7 +315,7 @@ pub async fn bench_download_geniex(
     let dir = geniex_bench_dir();
     tokio::fs::create_dir_all(dir.join(".download")).await.map_err(|e| e.to_string())?;
     let zip = dir.join(".download").join("geniex-bench-windows-arm64.zip");
-    let client = reqwest::Client::builder().user_agent("GenieXStudio-BenchInstaller").build().map_err(|e| e.to_string())?;
+    let client = crate::runtime::x64_compat::download_client("GenieXStudio-BenchInstaller")?;
     // Qualcomm publishes no checksum for this archive; the size is checked against Content-Length.
     let file = modelstore::HfFile { path: "geniex-bench-windows-arm64.zip".into(), size: 0, sha256: None };
     modelstore::download_one(&client, GENIEX_BENCH_URL, None, &zip, &file, 0, 0, &sink, &guard.cancel).await?;
@@ -293,9 +327,13 @@ pub async fn bench_download_geniex(
 }
 
 #[tauri::command]
-pub fn bench_import_geniex_zip(path: String) -> Result<String, String> {
+pub async fn bench_import_geniex_zip(state: State<'_, AppState>, path: String) -> Result<String, String> {
+    let _guard = state.transfer.begin()?;
     let dir = geniex_bench_dir();
-    let n = bench::extract_all(Path::new(path.trim().trim_matches('"')), &dir)?;
+    let dest = dir.clone();
+    let n = tokio::task::spawn_blocking(move || bench::extract_all(Path::new(path.trim().trim_matches('"')), &dest))
+        .await
+        .map_err(|e| e.to_string())??;
     geniex_bench_exe().ok_or("the archive did not contain geniex-bench.exe")?;
     Ok(format!("Imported geniex-bench ({n} files) into {}", dir.display()))
 }
@@ -329,11 +367,18 @@ pub async fn advanced_set(
     state: State<'_, AppState>,
     options: AdvancedOptions,
 ) -> Result<AdvancedView, String> {
+    refuse_during_chat(&state)?;
     let restarted = state.local.set_advanced(options.clone()).await?;
     advanced::save(&advanced::settings_path(), &options)?;
     (state.log)(
         "geniex",
         &format!("advanced options applied{}", if restarted { "; geniex serve stopped and restarts on the next request" } else { "" }),
     );
+    // A running benchmark restores the server itself; starting it now would skew the run.
+    if state.bench.try_lock().is_ok() {
+        restore_host_server(&state)
+            .await
+            .map_err(|e| format!("Options saved, but geniex serve could not be restarted for Remote Host: {e}"))?;
+    }
     Ok(AdvancedView { preview: preview_for(&options), options, restarted })
 }

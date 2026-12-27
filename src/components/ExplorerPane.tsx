@@ -18,6 +18,7 @@ export function ExplorerPane() {
     target,
     backendMode,
     setActiveTab,
+    isStreaming,
   } = useStudioStore();
   const offered = backendMode === "live" ? modelsForTarget(models, target) : models;
 
@@ -69,8 +70,9 @@ export function ExplorerPane() {
                 </span>
                 <button
                   onClick={() => void deleteSession(s.id)}
-                  title="Delete session"
-                  className="hidden group-hover:block text-[#8B92A5] hover:text-[#E31837] cursor-pointer shrink-0"
+                  disabled={active && isStreaming}
+                  title={active && isStreaming ? "A reply is being generated" : "Delete session"}
+                  className="hidden group-hover:block text-[#8B92A5] hover:text-[#E31837] cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
                 </button>

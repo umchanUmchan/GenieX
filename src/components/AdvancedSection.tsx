@@ -57,7 +57,7 @@ export function AdvancedSection() {
       setMsg({
         ok: true,
         text: v.restarted
-          ? "Saved. geniex serve was stopped and restarts with these flags on the next request."
+          ? "Saved. geniex serve was stopped and restarts with these flags on the next request (right away while Remote Host is sharing)."
           : "Saved. Applies the next time geniex serve starts.",
       });
       appendLog("geniex", "Advanced serve options updated");

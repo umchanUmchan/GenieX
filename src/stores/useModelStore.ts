@@ -134,6 +134,9 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
     }
   }
 
+  // The user's chipset choice outlives leaving the store; detection only sets the default.
+  let chipsetPicked = false;
+
   return {
     snapshot: null,
     snapshotError: null,
@@ -185,13 +188,19 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
       try {
         set({ bridge: await aihubStatus() });
         const cpu = useStudioStore.getState().hardware?.cpuBrand;
-        if (cpu) set({ chipset: await aihubDefaultChipset(cpu) });
+        if (cpu) {
+          const chipset = await aihubDefaultChipset(cpu);
+          if (!chipsetPicked) set({ chipset });
+        }
       } catch (err) {
         log("aihub", `Status failed: ${errText(err)}`);
       }
     },
 
-    setChipset: (chipset) => set({ chipset }),
+    setChipset: (chipset) => {
+      chipsetPicked = true;
+      set({ chipset });
+    },
     dismissNotice: () => set({ notice: null }),
     cancelTransfer: async () => {
       await storeCancelTransfer();
@@ -284,7 +293,11 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
       log("store", `Loading ${modelId} on ${studio.target}`);
       try {
         const info = await loadModel(studio.target, request);
-        useStudioStore.setState({ activeModelId: modelId, activeModelLane: lane, loadedModelId: modelId });
+        // If the target or mode changed meanwhile, this model id belongs to the old one.
+        const now = useStudioStore.getState();
+        if (now.target === studio.target && now.backendMode === studio.backendMode) {
+          useStudioStore.setState({ activeModelId: modelId, activeModelLane: lane, loadedModelId: modelId });
+        }
         set({ notice: { ok: true, text: `${label} is ready (${info.badge}, ${(info.loadMs / 1000).toFixed(1)} s).` } });
         log("store", `Loaded ${modelId} in ${info.loadMs} ms`);
       } catch (err) {

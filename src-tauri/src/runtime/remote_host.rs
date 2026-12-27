@@ -146,10 +146,12 @@ fn path_allowed(path: &str) -> bool {
 }
 
 async fn proxy(State(st): State<Arc<HostState>>, req: Request<Body>) -> Response {
-    let path = req.uri().path().to_string();
-    if !path_allowed(&path) {
-        return StatusCode::NOT_FOUND.into_response();
-    }
+    // Check the path that will really be sent: parsing resolves `..` and `%2e%2e` segments.
+    let target = req.uri().path_and_query().map(|p| p.as_str()).unwrap_or("/");
+    let url = match reqwest::Url::parse(&format!("{}{target}", st.upstream)) {
+        Ok(u) if path_allowed(u.path()) => u,
+        _ => return StatusCode::NOT_FOUND.into_response(),
+    };
 
     let authorized = req
         .headers()
@@ -171,18 +173,13 @@ async fn proxy(State(st): State<Arc<HostState>>, req: Request<Body>) -> Response
     if !matches!(method, Method::GET | Method::POST) {
         return StatusCode::METHOD_NOT_ALLOWED.into_response();
     }
-    let url = format!(
-        "{}{}",
-        st.upstream,
-        req.uri().path_and_query().map(|p| p.as_str()).unwrap_or("/")
-    );
     let content_type = req.headers().get(header::CONTENT_TYPE).cloned();
     let body = match axum::body::to_bytes(req.into_body(), MAX_REQUEST_BYTES).await {
         Ok(b) => b,
         Err(_) => return StatusCode::PAYLOAD_TOO_LARGE.into_response(),
     };
 
-    let mut up = st.client.request(method, &url);
+    let mut up = st.client.request(method, url);
     if let Some(ct) = content_type {
         up = up.header(header::CONTENT_TYPE, ct);
     }
@@ -276,6 +273,26 @@ mod tests {
             body.push_str(&String::from_utf8_lossy(&b.unwrap()));
         }
         assert!(body.contains("data: one") && body.contains("echo="), "{body}");
+    }
+
+    #[tokio::test]
+    async fn dot_segments_cannot_reach_hidden_paths() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let host = start("127.0.0.1".parse().unwrap(), 0, mock_upstream().await).await.unwrap();
+        let base = format!("http://127.0.0.1:{}", host.port);
+        let c = reqwest::Client::builder().no_proxy().build().unwrap();
+        let token = c.post(format!("{base}/pair")).json(&json!({ "pin": host.pin })).send().await.unwrap()
+            .json::<serde_json::Value>().await.unwrap()["token"].as_str().unwrap().to_string();
+
+        // A raw socket, because an HTTP client would resolve the dots before sending.
+        for path in ["/v1/../metrics", "/v1/%2e%2e/metrics", "/v1/.%2E/metrics", "/v1\\..\\metrics"] {
+            let mut s = tokio::net::TcpStream::connect(("127.0.0.1", host.port)).await.unwrap();
+            let req = format!("GET {path} HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {token}\r\nConnection: close\r\n\r\n");
+            s.write_all(req.as_bytes()).await.unwrap();
+            let mut reply = String::new();
+            s.read_to_string(&mut reply).await.unwrap();
+            assert!(reply.starts_with("HTTP/1.1 404"), "{path}: {reply}");
+        }
     }
 
     #[tokio::test]

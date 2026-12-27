@@ -1,5 +1,5 @@
 import { FileDown, Play, Square, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ARENA_PROMPT,
   runArena,
@@ -11,8 +11,9 @@ import {
   type Lane,
   type LaneStats,
 } from "../lib/arena";
-import { makeRunOnce, stopArena } from "../lib/arenaRunner";
+import { arenaSignal, makeRunOnce, stopArena } from "../lib/arenaRunner";
 import { arenaToMarkdown, reportFileName } from "../lib/report";
+import { modelsForTarget } from "../lib/storeLogic";
 import { runDelete, runList, runSave, saveTextFile } from "../lib/tauri";
 import { useStudioStore } from "../stores/useStudioStore";
 import type { RunRow, TargetMode } from "../types/studio";
@@ -101,7 +102,8 @@ function ArenaPane({ onSaved }: { onSaved: () => void }) {
   const { models, target, activeModelId, contextLength, powerMode, appendLog, isStreaming } = useStudioStore();
   const installed = useMemo(() => models.filter((m) => m.installed), [models]);
   const [a, setA] = useState<{ target: TargetMode; modelId: string }>({ target, modelId: activeModelId });
-  const [b, setB] = useState<{ target: TargetMode; modelId: string }>({ target: "x64", modelId: "" });
+  // Same engine as lane A by default: the engine of the other side may not run these models at all.
+  const [b, setB] = useState<{ target: TargetMode; modelId: string }>({ target, modelId: "" });
   const [prompt, setPrompt] = useState(ARENA_PROMPT);
   const [warmup, setWarmup] = useState(1);
   const [runs, setRuns] = useState(3);
@@ -110,14 +112,13 @@ function ArenaPane({ onSaved }: { onSaved: () => void }) {
   const [progress, setProgress] = useState<Record<"A" | "B", ArenaProgress | null>>({ A: null, B: null });
   const [outcome, setOutcome] = useState<{ cfg: ArenaConfig; out: ArenaOutcome } | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const signal = useRef({ cancelled: false });
 
   useEffect(() => {
-    if (!b.modelId && installed.length > 1) {
-      const other = installed.find((m) => m.id !== a.modelId);
+    if (!b.modelId) {
+      const other = modelsForTarget(installed, b.target).find((m) => m.id !== a.modelId);
       if (other) setB((x) => ({ ...x, modelId: other.id }));
     }
-  }, [installed, a.modelId, b.modelId]);
+  }, [installed, a.modelId, b.modelId, b.target]);
 
   const lanes: [Lane, Lane] = [
     { id: "A", target: a.target, modelId: a.modelId, label: laneLabel(a.target, a.modelId) },
@@ -132,14 +133,14 @@ function ArenaPane({ onSaved }: { onSaved: () => void }) {
     setRunning(true);
     setOutcome(null);
     setMessage(null);
-    signal.current = { cancelled: false };
+    arenaSignal.cancelled = false;
     setProgress({ A: null, B: null });
     // Lock the shared engines: no chat or model swap while lanes are measuring.
     useStudioStore.setState({ isStreaming: true });
     appendLog("arena", `A/B ${mode}: ${lanes[0].label} vs ${lanes[1].label} (${warmup} warm-up + ${runs} runs)`);
     try {
       const out = await runArena(cfg, {
-        signal: signal.current,
+        signal: arenaSignal,
         runOnce: makeRunOnce({ prompt, maxTokens, contextLength, powerMode }),
         onProgress: (p) => setProgress((s) => ({ ...s, [p.lane]: p })),
       });
@@ -167,7 +168,6 @@ function ArenaPane({ onSaved }: { onSaved: () => void }) {
   }
 
   async function stop() {
-    signal.current.cancelled = true;
     await stopArena();
   }
 
@@ -406,6 +406,10 @@ export function ArenaView() {
   const [tab, setTab] = useState<SubTab>("arena");
   const [version, setVersion] = useState(0);
   const bump = () => setVersion((v) => v + 1);
+  const shown = useStudioStore((s) => s.activeTab === "arena");
+  // Bench stays mounted once opened, so a running measurement and its results are not lost.
+  const [benchOpened, setBenchOpened] = useState(false);
+  if (tab === "bench" && !benchOpened) setBenchOpened(true);
 
   const TABS: { id: SubTab; label: string }[] = [
     { id: "arena", label: "A/B Arena" },
@@ -440,8 +444,14 @@ export function ArenaView() {
           ))}
         </div>
       </div>
-      {tab === "arena" && <ArenaPane onSaved={bump} />}
-      {tab === "bench" && <BenchPanel onSaved={bump} />}
+      <div hidden={tab !== "arena"}>
+        <ArenaPane onSaved={bump} />
+      </div>
+      {benchOpened && (
+        <div hidden={tab !== "bench"}>
+          <BenchPanel onSaved={bump} visible={shown && tab === "bench"} />
+        </div>
+      )}
       {tab === "history" && <HistoryPane version={version} />}
     </div>
   );

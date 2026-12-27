@@ -1,0 +1,127 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { MessageRow, StreamChunk } from "../types/studio";
+
+type Chat = (params: unknown, onChunk: (c: StreamChunk) => void) => Promise<void>;
+
+const createSession = vi.fn();
+const saveMessage = vi.fn();
+const loadMessages = vi.fn();
+const deleteSession = vi.fn();
+const mockChat = vi.fn<Chat>();
+const loadModel = vi.fn();
+const defaultChipset = vi.fn();
+vi.mock("../lib/tauri", async (orig) => ({
+  ...(await orig<typeof import("../lib/tauri")>()),
+  dbCreateSession: (...a: unknown[]) => createSession(...a),
+  dbSaveMessage: (m: MessageRow) => saveMessage(m),
+  dbLoadMessages: (id: string) => loadMessages(id),
+  dbDeleteSession: (id: string) => deleteSession(id),
+  dbListSessions: async () => [],
+  streamMockChat: (p: unknown, cb: (c: StreamChunk) => void) => mockChat(p, cb),
+  cancelChat: async () => {},
+  loadModel: (...a: unknown[]) => loadModel(...a),
+  aihubStatus: async () => null,
+  aihubDefaultChipset: (cpu: string) => defaultChipset(cpu),
+}));
+
+const { useStudioStore } = await import("./useStudioStore");
+const { useModelStore } = await import("./useModelStore");
+const { arenaSignal } = await import("../lib/arenaRunner");
+
+const chunk = (patch: Partial<StreamChunk>): StreamChunk => ({
+  token: "",
+  reasoning: "",
+  done: false,
+  ttftMs: null,
+  decodeTps: null,
+  promptTps: null,
+  engineBadge: "Mock",
+  totalTokens: 0,
+  error: null,
+  ...patch,
+});
+const studio = () => useStudioStore.getState();
+
+beforeEach(() => {
+  for (const f of [createSession, saveMessage, loadMessages, deleteSession, mockChat, loadModel, defaultChipset]) {
+    f.mockReset();
+  }
+  mockChat.mockResolvedValue(undefined);
+  useStudioStore.setState({ backendMode: "mock", target: "x64", turns: [], activeSessionId: null, isStreaming: false });
+});
+
+describe("failed replies", () => {
+  it("keeps the partial answer and restores it with the error", async () => {
+    mockChat.mockImplementation(async (_p, onChunk) => {
+      onChunk(chunk({ token: "Half an answer" }));
+      onChunk(chunk({ done: true, error: "connection lost" }));
+    });
+    await studio().sendPrompt("hello");
+    const reply = saveMessage.mock.calls[1][0] as MessageRow;
+
+    loadMessages.mockResolvedValue([reply, { ...reply, id: "old", content: "[error] boom" }]);
+    await studio().openSession("s-1");
+    expect(studio().turns[0]).toMatchObject({ content: "Half an answer", error: "connection lost" });
+    expect(studio().turns[1]).toMatchObject({ content: "", error: "boom" });
+  });
+});
+
+describe("sending", () => {
+  it("truncates the session title by code points", async () => {
+    await studio().sendPrompt(`${"a".repeat(39)}\u{1F600}tail`);
+    expect(createSession.mock.calls[0][1]).toBe(`${"a".repeat(39)}\u{1F600}`);
+  });
+
+  it("sends once when submitted twice before the session exists", async () => {
+    await Promise.all([studio().sendPrompt("hello"), studio().sendPrompt("hello")]);
+    expect(mockChat).toHaveBeenCalledTimes(1);
+    expect(studio().turns).toHaveLength(2);
+  });
+
+  it("keeps chatting without a session when it cannot be created", async () => {
+    createSession.mockRejectedValue(new Error("db locked"));
+    await studio().sendPrompt("hello");
+    expect(mockChat).toHaveBeenCalledTimes(1);
+    expect(saveMessage).not.toHaveBeenCalled();
+    expect(studio().activeSessionId).toBeNull();
+    expect(studio().isStreaming).toBe(false);
+  });
+
+  it("does not delete the session whose reply is streaming", async () => {
+    useStudioStore.setState({ activeSessionId: "s-1", isStreaming: true });
+    await studio().deleteSession("s-1");
+    expect(deleteSession).not.toHaveBeenCalled();
+    await studio().deleteSession("s-2");
+    expect(deleteSession).toHaveBeenCalledWith("s-2");
+  });
+
+  it("stops a running arena from the Chat tab's Stop", async () => {
+    arenaSignal.cancelled = false;
+    useStudioStore.setState({ isStreaming: true });
+    await studio().stopStreaming();
+    expect(arenaSignal.cancelled).toBe(true);
+  });
+});
+
+describe("model store", () => {
+  it("does not select a model for a target switched to while it loaded", async () => {
+    useStudioStore.setState({ backendMode: "live", activeModelId: "before" });
+    loadModel.mockImplementation(async () => {
+      useStudioStore.setState({ target: "wos" });
+      return { badge: "x64", loadMs: 1 };
+    });
+    await useModelStore.getState().loadId("x64.gguf", "x64 model", "k");
+    expect(studio().activeModelId).toBe("before");
+    expect(studio().loadedModelId).toBeNull();
+  });
+
+  it("keeps a chosen chipset when the store is opened again", async () => {
+    useStudioStore.setState({ hardware: { cpuBrand: "Snapdragon" } as never });
+    defaultChipset.mockResolvedValue("detected");
+    await useModelStore.getState().refreshBridge();
+    expect(useModelStore.getState().chipset).toBe("detected");
+    useModelStore.getState().setChipset("chosen");
+    await useModelStore.getState().refreshBridge();
+    expect(useModelStore.getState().chipset).toBe("chosen");
+  });
+});
