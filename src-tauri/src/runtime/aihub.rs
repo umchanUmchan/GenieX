@@ -28,6 +28,14 @@ fn venv_python(pyenv: &Path) -> PathBuf {
     pyenv.join("Scripts").join("python.exe")
 }
 
+/// A command for Python (or one of its console scripts). The app reads the output as UTF-8,
+/// while Python would otherwise use the ANSI code page for pipes.
+pub fn python_command(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    let mut cmd = Command::new(program);
+    cmd.env("PYTHONIOENCODING", "utf-8").env("PYTHONUTF8", "1");
+    cmd
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BridgeStatus {
@@ -148,26 +156,44 @@ pub async fn status(pyenv: &Path) -> BridgeStatus {
     }
 }
 
+/// An interrupted `python -m venv` leaves `python.exe` behind without pip.
+async fn venv_has_pip(pyenv: &Path) -> bool {
+    let mut cmd = python_command(venv_python(pyenv));
+    cmd.args(["-m", "pip", "--version"]);
+    matches!(run_capture(cmd, Duration::from_secs(60)).await, Ok((0, _, _)))
+}
+
+/// Creates the venv, or rebuilds one that cannot run pip.
+async fn ensure_venv(
+    pyenv: &Path,
+    cancel: Arc<Notify>,
+    on_line: &mut (impl FnMut(&str) + Send),
+) -> Result<(), String> {
+    if venv_has_pip(pyenv).await {
+        return Ok(());
+    }
+    let (python, _) = find_python()
+        .await
+        .ok_or("Python 3.10-3.13 was not found. Install it from python.org (enable \"Add to PATH\") and retry.")?;
+    let spec = python.to_string_lossy().to_string();
+    let mut parts = spec.split(' ');
+    let mut cmd = python_command(parts.next().unwrap_or("python"));
+    cmd.args(parts).args(["-m", "venv", "--clear"]).arg(pyenv);
+    let out = run_streaming(cmd, cancel, on_line).await?;
+    if out.code != 0 {
+        return Err(format!("creating the virtual environment failed: {}", out.tail.join(" | ")));
+    }
+    Ok(())
+}
+
 /// Creates the venv and installs `qai_hub_models_cli` from PyPI.
 pub async fn setup(
     pyenv: &Path,
     cancel: Arc<Notify>,
     mut on_line: impl FnMut(&str) + Send,
 ) -> Result<(), String> {
-    if !venv_python(pyenv).is_file() {
-        let (python, _) = find_python()
-            .await
-            .ok_or("Python 3.10-3.13 was not found. Install it from python.org (enable \"Add to PATH\") and retry.")?;
-        let spec = python.to_string_lossy().to_string();
-        let mut parts = spec.split(' ');
-        let mut cmd = Command::new(parts.next().unwrap_or("python"));
-        cmd.args(parts).args(["-m", "venv"]).arg(pyenv);
-        let out = run_streaming(cmd, cancel.clone(), &mut on_line).await?;
-        if out.code != 0 {
-            return Err(format!("creating the virtual environment failed: {}", out.tail.join(" | ")));
-        }
-    }
-    let mut pip = Command::new(venv_python(pyenv));
+    ensure_venv(pyenv, cancel.clone(), &mut on_line).await?;
+    let mut pip = python_command(venv_python(pyenv));
     pip.args(["-m", "pip", "install", "--disable-pip-version-check", "--upgrade", PACKAGE]);
     let out = run_streaming(pip, cancel, &mut on_line).await?;
     if out.code != 0 {
@@ -231,16 +257,17 @@ pub fn parse_perf(json: &str) -> Result<Vec<PerfRow>, String> {
     Ok(rows)
 }
 
-/// The last non-empty line of `fetch -q` output is the extracted bundle path.
+/// `fetch -q` prints the extracted bundle path, but stderr warnings share the stream and may
+/// follow it: take the last line that exists on disk.
 pub fn parse_fetch_path(out: &str) -> Option<PathBuf> {
-    out.lines().map(str::trim).filter(|l| !l.is_empty()).last().map(PathBuf::from)
+    out.lines().rev().map(str::trim).filter(|l| !l.is_empty()).map(PathBuf::from).find(|p| p.exists())
 }
 
 pub async fn fetch_catalog(cli: &Path, runtime: &str) -> Result<Vec<AiHubModel>, String> {
     if runtime != GENIEX_RUNTIME && runtime != "precompiled_qnn_onnx" {
         return Err(format!("unsupported runtime \"{runtime}\""));
     }
-    let mut cmd = Command::new(cli);
+    let mut cmd = python_command(cli);
     cmd.args(["models", "--runtime", runtime, "--json"]);
     let (code, out, err) = run_capture(cmd, Duration::from_secs(120)).await?;
     if code != 0 {
@@ -252,7 +279,7 @@ pub async fn fetch_catalog(cli: &Path, runtime: &str) -> Result<Vec<AiHubModel>,
 pub async fn fetch_perf(cli: &Path, model: &str, chipset: &str) -> Result<Vec<PerfRow>, String> {
     validate_model_id(model)?;
     validate_chipset(chipset)?;
-    let mut cmd = Command::new(cli);
+    let mut cmd = python_command(cli);
     cmd.args(["perf", model, "--json", "-r", GENIEX_RUNTIME, "-c", chipset]);
     let (code, out, err) = run_capture(cmd, Duration::from_secs(120)).await?;
     if code != 0 {
@@ -278,27 +305,25 @@ pub async fn fetch_bundle(
         validate_precision(p)?;
     }
     std::fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
-    let mut cmd = Command::new(cli);
+    let mut cmd = python_command(cli);
     cmd.args(["fetch", model, "-r", GENIEX_RUNTIME, "-c", chipset]);
     if let Some(p) = precision {
         cmd.args(["-p", p]);
     }
     cmd.arg("-o").arg(out_dir).arg("-q");
 
-    let mut last_path_line = String::new();
+    let mut lines: Vec<String> = Vec::new();
     let out = run_streaming(cmd, cancel, |l| {
         on_line(l);
-        last_path_line = l.to_string();
+        lines.push(l.to_string());
     })
     .await?;
     if out.code != 0 {
         return Err(format!("download failed (exit {}): {}", out.code, out.tail.join(" | ")));
     }
-    let path = parse_fetch_path(&last_path_line).ok_or("the download finished but reported no path")?;
-    if !path.exists() {
-        return Err(format!("the download reported {} but it does not exist", path.display()));
-    }
-    Ok(path)
+    parse_fetch_path(&lines.join("\n")).ok_or_else(|| {
+        format!("the download finished but reported no path that exists: {}", out.tail.join(" | "))
+    })
 }
 
 pub fn pyenv_dir() -> PathBuf {
@@ -379,12 +404,35 @@ mod tests {
     }
 
     #[test]
-    fn fetch_path_is_last_nonempty_line() {
-        assert_eq!(
-            parse_fetch_path("downloading...\nC:\\b\\qwen3_4b\n\n"),
-            Some(PathBuf::from("C:\\b\\qwen3_4b"))
-        );
-        assert_eq!(parse_fetch_path("  \n"), None);
+    fn fetch_path_is_the_last_line_that_exists() {
+        let d = std::env::temp_dir().join(format!("gx-fetchpath-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let out = format!("downloading...\n{}\nUserWarning: noisy\n  warnings.warn(msg)\n\n", d.display());
+        assert_eq!(parse_fetch_path(&out), Some(d.clone()));
+        assert_eq!(parse_fetch_path("  \nC:\\no\\such\\bundle\n"), None);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn a_venv_without_pip_is_rebuilt() {
+        let Some((spec, _)) = find_python().await else {
+            eprintln!("skipped: no system Python 3.10-3.13");
+            return;
+        };
+        let d = std::env::temp_dir().join(format!("gx-venv-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        // What an interrupted `python -m venv` leaves behind.
+        let spec = spec.to_string_lossy().to_string();
+        let mut parts = spec.split(' ');
+        let mut cmd = Command::new(parts.next().unwrap());
+        cmd.args(parts).args(["-m", "venv", "--without-pip"]).arg(&d);
+        run_capture(cmd, Duration::from_secs(120)).await.unwrap();
+        assert!(venv_python(&d).is_file() && !venv_has_pip(&d).await);
+
+        ensure_venv(&d, Arc::new(Notify::new()), &mut |_: &str| {}).await.unwrap();
+        assert!(venv_has_pip(&d).await);
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     /// Fake `qai-hub-models.cmd`: checks argv and prints the extracted path.
@@ -399,7 +447,7 @@ mod tests {
         let cli = d.join("qai-hub-models.cmd");
         let perf_json = PERF.replace('\n', "").replace('"', "\\\"");
         let script = format!(
-            "@echo off\r\nif \"%1\"==\"fetch\" (echo downloading 10%%& echo {}& exit /b 0)\r\nif \"%1\"==\"perf\" (echo {}& exit /b 0)\r\nexit /b 2\r\n",
+            "@echo off\r\nif not \"%PYTHONUTF8%\"==\"1\" exit /b 7\r\nif not \"%PYTHONIOENCODING%\"==\"utf-8\" exit /b 8\r\nif \"%1\"==\"fetch\" (echo downloading 10%%& echo {}& echo UserWarning: late 1>&2& exit /b 0)\r\nif \"%1\"==\"perf\" (echo {}& exit /b 0)\r\nexit /b 2\r\n",
             bundle.display(),
             perf_json.replace('%', "%%").replace('&', "^&").replace('|', "^|").replace('<', "^<").replace('>', "^>"),
         );

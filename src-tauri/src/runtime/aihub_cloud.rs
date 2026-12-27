@@ -5,6 +5,7 @@
 //! private, short-lived home directory (`~/.qai_hub/client.ini`), removed afterwards,
 //! so the token is never written into the user's real profile or the app database.
 
+use super::aihub::python_command;
 use super::proc::{run_capture, run_streaming};
 use serde::Serialize;
 use serde_json::Value;
@@ -16,6 +17,7 @@ use tokio::sync::Notify;
 
 const SCRIPT: &str = include_str!("../../bridge/aihub_jobs.py");
 pub const CLIENT_PACKAGE: &str = "qai-hub";
+const HOME_PREFIX: &str = "geniexstudio-qai-";
 
 pub fn client_exe(pyenv: &Path) -> PathBuf {
     pyenv.join("Scripts").join("qai-hub.exe")
@@ -152,19 +154,15 @@ impl PrivateHome {
 
     pub fn env(&self) -> Vec<(String, String)> {
         let d = self.dir.to_string_lossy().to_string();
-        vec![
-            ("USERPROFILE".into(), d.clone()),
-            ("HOME".into(), d),
-            ("PYTHONIOENCODING".into(), "utf-8".into()),
-        ]
+        vec![("USERPROFILE".into(), d.clone()), ("HOME".into(), d)]
     }
 
     /// Creates the directory and lets the official CLI write `client.ini` into it.
     pub async fn create(configure_exe: &Path, token: &str) -> Result<Self, String> {
-        let dir = std::env::temp_dir().join(format!("geniexstudio-qai-{:08x}{:08x}", rand::random::<u32>(), rand::random::<u32>()));
+        let dir = std::env::temp_dir().join(format!("{HOME_PREFIX}{:08x}{:08x}", rand::random::<u32>(), rand::random::<u32>()));
         std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create a private folder: {e}"))?;
         let home = Self { dir };
-        let mut cmd = Command::new(configure_exe);
+        let mut cmd = python_command(configure_exe);
         cmd.args(["configure", "--api_token", token, "--no-verbose"]);
         for (k, v) in home.env() {
             cmd.env(k, v);
@@ -185,6 +183,25 @@ impl Drop for PrivateHome {
     }
 }
 
+/// Removes private homes that an earlier run left behind: closing the app mid-download skips
+/// `Drop`, and the folder still holds the API token. Returns how many were removed.
+pub fn sweep_stale_homes() -> usize {
+    sweep_homes(&std::env::temp_dir(), Duration::from_secs(60 * 60))
+}
+
+fn sweep_homes(root: &Path, min_age: Duration) -> usize {
+    let stale = |m: std::fs::Metadata| {
+        m.is_dir() && m.modified().ok().and_then(|t| t.elapsed().ok()).is_some_and(|age| age >= min_age)
+    };
+    std::fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with(HOME_PREFIX) && e.metadata().is_ok_and(stale))
+        .filter(|e| std::fs::remove_dir_all(e.path()).is_ok())
+        .count()
+}
+
 fn script_path(pyenv: &Path) -> Result<PathBuf, String> {
     let p = pyenv.join("geniex_studio_aihub_jobs.py");
     std::fs::write(&p, SCRIPT).map_err(|e| format!("cannot write the bridge script: {e}"))?;
@@ -192,7 +209,7 @@ fn script_path(pyenv: &Path) -> Result<PathBuf, String> {
 }
 
 fn script_command(python: &Path, script: &Path, args: &[&str], home: &PrivateHome, extra_env: &[(String, String)]) -> Command {
-    let mut cmd = Command::new(python);
+    let mut cmd = python_command(python);
     cmd.arg(script).args(args);
     for (k, v) in home.env().into_iter().chain(extra_env.iter().cloned()) {
         cmd.env(k, v);
@@ -207,7 +224,7 @@ pub async fn install_client(pyenv: &Path, cancel: Arc<Notify>, mut on_line: impl
     if !python_exe(pyenv).is_file() {
         return Err("The bridge environment does not exist yet: set it up in the AI Hub Store first.".into());
     }
-    let mut pip = Command::new(python_exe(pyenv));
+    let mut pip = python_command(python_exe(pyenv));
     pip.args(["-m", "pip", "install", "--disable-pip-version-check", "--upgrade", CLIENT_PACKAGE]);
     let out = run_streaming(pip, cancel, &mut on_line).await?;
     if out.code != 0 {
@@ -313,6 +330,18 @@ mod tests {
         std::fs::write(&other, b"data").unwrap();
         let info = parse_download(&format!("{{\"path\":{}}}", serde_json::to_string(&other.to_string_lossy()).unwrap())).unwrap();
         assert_eq!(normalize_zip_name(info).unwrap().path, other.to_string_lossy());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn sweep_removes_only_old_private_homes() {
+        let d = std::env::temp_dir().join(format!("gx-sweep-{}", std::process::id()));
+        let home = d.join(format!("{HOME_PREFIX}abc"));
+        std::fs::create_dir_all(home.join(".qai_hub")).unwrap();
+        std::fs::create_dir_all(d.join("unrelated")).unwrap();
+        assert_eq!(sweep_homes(&d, Duration::from_secs(3600)), 0, "a fresh home may be in use");
+        assert_eq!(sweep_homes(&d, Duration::ZERO), 1);
+        assert!(!home.exists() && d.join("unrelated").is_dir());
         let _ = std::fs::remove_dir_all(&d);
     }
 

@@ -27,6 +27,19 @@ const SERVER_EXE: &str = "llama-server.exe";
 /// binaries as `bNNNN` pre-releases, and "latest" can point at a release without assets.
 const RELEASES_API: &str = "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=20";
 pub const BADGE: &str = "x64 Compat Engine · Vulkan/CPU";
+const DOWNLOAD_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
+/// Longest silence accepted from a download server. There is no total timeout: files are large.
+const DOWNLOAD_STALL_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// HTTP client for runtime downloads (through the normal system proxy).
+pub fn download_client(user_agent: &str) -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .user_agent(user_agent)
+        .connect_timeout(DOWNLOAD_CONNECT_TIMEOUT)
+        .read_timeout(DOWNLOAD_STALL_TIMEOUT)
+        .build()
+        .map_err(|e| e.to_string())
+}
 
 struct Running {
     child: Child,
@@ -157,11 +170,7 @@ impl X64CompatAdapter {
                 message: message.to_string(),
             })
         };
-        // Release downloads go through the normal system proxy.
-        let client = reqwest::Client::builder()
-            .user_agent("GenieXStudio-RuntimeInstaller")
-            .build()
-            .map_err(|e| e.to_string())?;
+        let client = download_client("GenieXStudio-RuntimeInstaller")?;
 
         emit("resolve", 0, None, "Looking for the newest llama.cpp release with a Windows Vulkan build");
         let releases: Value = client
@@ -329,6 +338,8 @@ pub fn extract_runtime_zip(zip_path: &Path, dest: &Path) -> Result<usize, String
 }
 
 /// Extracts the folder of `zip_path` that holds `exe_name` (flattened into `dest`).
+/// It is unpacked next to `dest` first, so a bad ZIP or a full disk leaves the installed
+/// files untouched.
 pub fn extract_zip_around(zip_path: &Path, dest: &Path, exe_name: &str) -> Result<usize, String> {
     let file = std::fs::File::open(zip_path).map_err(|e| format!("cannot open ZIP: {e}"))?;
     let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("not a valid ZIP: {e}"))?;
@@ -345,8 +356,24 @@ pub fn extract_zip_around(zip_path: &Path, dest: &Path, exe_name: &str) -> Resul
     }
     let prefix = prefix.ok_or_else(|| format!("the ZIP does not contain {exe_name}"))?;
 
-    std::fs::create_dir_all(dest).map_err(|e| e.to_string())?;
-    let mut count = 0;
+    let sibling = |suffix: &str| PathBuf::from(format!("{}.{suffix}", dest.display()));
+    let (staging, old) = (sibling("staging"), sibling("old"));
+    // Leftovers of an interrupted run.
+    let _ = std::fs::remove_dir_all(&staging);
+    let _ = std::fs::remove_dir_all(&old);
+    let result = unpack(&mut archive, &prefix, &staging)
+        .and_then(|files| swap_in(&staging, dest, &old, files, exe_name));
+    let _ = std::fs::remove_dir_all(&staging);
+    result
+}
+
+/// Writes the entries under `prefix` into `dir` and returns their relative paths.
+fn unpack(
+    archive: &mut zip::ZipArchive<std::fs::File>,
+    prefix: &Path,
+    dir: &Path,
+) -> Result<Vec<PathBuf>, String> {
+    let mut files: Vec<PathBuf> = Vec::new();
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
         if entry.is_dir() {
@@ -356,19 +383,70 @@ pub fn extract_zip_around(zip_path: &Path, dest: &Path, exe_name: &str) -> Resul
         let Some(rel) = entry.enclosed_name() else {
             continue;
         };
-        let Ok(rel) = rel.strip_prefix(&prefix) else {
+        let Ok(rel) = rel.strip_prefix(prefix) else {
             continue;
         };
-        let target = dest.join(rel);
+        let target = dir.join(rel);
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
         let mut out = std::fs::File::create(&target)
             .map_err(|e| format!("cannot write {}: {e}", target.display()))?;
         std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
-        count += 1;
+        if !files.iter().any(|f| f == rel) {
+            files.push(rel.to_path_buf());
+        }
     }
-    Ok(count)
+    Ok(files)
+}
+
+/// Moves the unpacked `files` into `dest`, which keeps its other content (the llama.cpp folder
+/// also holds whisper and geniex-bench). `exe_name` leaves first and arrives last, so an
+/// interrupted swap never looks installed; a file that cannot be moved puts the old ones back.
+fn swap_in(
+    staging: &Path,
+    dest: &Path,
+    old: &Path,
+    mut files: Vec<PathBuf>,
+    exe_name: &str,
+) -> Result<usize, String> {
+    files.sort_by_key(|f| f.file_name().is_some_and(|n| n.eq_ignore_ascii_case(exe_name)));
+    let move_file = |from: PathBuf, to: PathBuf| -> std::io::Result<()> {
+        if let Some(parent) = to.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::rename(from, to)
+    };
+    let mut saved = Vec::new();
+    let mut placed = Vec::new();
+    let moved = (|| {
+        for rel in files.iter().rev() {
+            if dest.join(rel).is_file() {
+                move_file(dest.join(rel), old.join(rel))?;
+                saved.push(rel);
+            }
+        }
+        for rel in &files {
+            move_file(staging.join(rel), dest.join(rel))?;
+            placed.push(rel);
+        }
+        Ok::<_, std::io::Error>(())
+    })();
+    if let Err(e) = moved {
+        for rel in placed {
+            let _ = std::fs::remove_file(dest.join(rel));
+        }
+        for rel in saved.into_iter().rev() {
+            let _ = move_file(old.join(rel), dest.join(rel));
+        }
+        return Err(format!(
+            "cannot replace the files in {} (is one of them in use?): {e}",
+            dest.display()
+        ));
+    }
+    // A DLL that is still loaded cannot be deleted yet; the next import clears it.
+    let _ = std::fs::remove_dir_all(old);
+    Ok(files.len())
 }
 
 #[async_trait]
@@ -574,6 +652,40 @@ mod tests {
             w.finish().unwrap();
         }
         assert!(extract_runtime_zip(&bad, &tmp.join("rt2")).is_err());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_failed_import_keeps_the_old_runtime_whole() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let tmp = temp_dir("swap");
+        let rt = tmp.join("rt");
+        std::fs::create_dir_all(rt.join("whisper")).unwrap();
+        for f in ["llama-server.exe", "ggml.dll", "whisper/keep.txt"] {
+            std::fs::write(rt.join(f), b"old").unwrap();
+        }
+        let zip_path = tmp.join("new.zip");
+        {
+            let mut w = zip::ZipWriter::new(std::fs::File::create(&zip_path).unwrap());
+            for f in ["llama-server.exe", "ggml.dll"] {
+                w.start_file(f, zip::write::SimpleFileOptions::default()).unwrap();
+                w.write_all(b"new").unwrap();
+            }
+            w.finish().unwrap();
+        }
+        let read = |f: &str| std::fs::read(rt.join(f)).unwrap();
+
+        // Shared for reading only: like a file in use, it cannot be renamed.
+        let lock = std::fs::OpenOptions::new().read(true).share_mode(1).open(rt.join("ggml.dll")).unwrap();
+        assert!(extract_runtime_zip(&zip_path, &rt).is_err());
+        assert_eq!((read("llama-server.exe"), read("ggml.dll")), (b"old".to_vec(), b"old".to_vec()));
+        drop(lock);
+
+        assert_eq!(extract_runtime_zip(&zip_path, &rt).unwrap(), 2);
+        assert_eq!((read("llama-server.exe"), read("ggml.dll")), (b"new".to_vec(), b"new".to_vec()));
+        assert_eq!(read("whisper/keep.txt"), b"old");
+        assert!(!tmp.join("rt.staging").exists() && !tmp.join("rt.old").exists());
         let _ = std::fs::remove_dir_all(&tmp);
     }
 

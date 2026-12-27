@@ -7,7 +7,7 @@
 
 use super::{InstallProgress, ProgressSink};
 use super::proc::run_capture;
-use super::x64_compat::{extract_zip_around, first_release_with, ReleaseAsset};
+use super::x64_compat::{download_client, extract_zip_around, first_release_with, ReleaseAsset};
 use crate::modelstore;
 use base64::Engine;
 use serde::Serialize;
@@ -206,21 +206,25 @@ pub async fn download_runtime(
     progress: ProgressSink<'_>,
     cancel: Arc<Notify>,
 ) -> Result<String, String> {
-    let client = reqwest::Client::builder()
-        .user_agent("GenieXStudio-SttInstaller")
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = download_client("GenieXStudio-SttInstaller")?;
     progress(InstallProgress { stage: "resolve".into(), downloaded: 0, total: None, message: "Looking for the newest whisper.cpp release with a Windows build".into() });
-    let releases: Value = client
-        .get(RELEASES_API)
-        .header("Accept", "application/vnd.github+json")
-        .send()
-        .await
-        .and_then(|r| r.error_for_status())
-        .map_err(|e| format!("GitHub release lookup failed: {e}"))?
-        .json()
-        .await
-        .map_err(|e| format!("GitHub release JSON invalid: {e}"))?;
+    let lookup = async {
+        client
+            .get(RELEASES_API)
+            .header("Accept", "application/vnd.github+json")
+            .send()
+            .await
+            .and_then(|r| r.error_for_status())
+            .map_err(|e| format!("GitHub release lookup failed: {e}"))?
+            .json::<Value>()
+            .await
+            .map_err(|e| format!("GitHub release JSON invalid: {e}"))
+    };
+    let releases = tokio::select! {
+        biased;
+        _ = cancel.notified() => return Err("cancelled".to_string()),
+        r = lookup => r?,
+    };
     let asset = first_release_with(&releases, |r| select_asset(r, prefer_arm64))?;
     let sha = asset.sha256.clone().ok_or(
         "GitHub did not publish a SHA256 digest for this asset, so it cannot be verified. Download the ZIP manually and use Import ZIP.",
@@ -343,6 +347,15 @@ mod tests {
         ]);
         let a = first_release_with(&releases, |r| select_asset(r, false)).unwrap();
         assert_eq!((a.url.as_str(), a.sha256.as_deref()), ("x", Some("abc")));
+    }
+
+    #[tokio::test]
+    async fn a_cancelled_install_stops_before_the_release_lookup() {
+        let cancel = Arc::new(Notify::new());
+        cancel.notify_one();
+        let d = tmp("cancel");
+        assert_eq!(download_runtime(&d, false, &|_| {}, cancel).await.unwrap_err(), "cancelled");
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

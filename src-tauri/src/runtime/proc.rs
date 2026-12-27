@@ -33,16 +33,20 @@ fn pump_lines<R: AsyncRead + Unpin + Send + 'static>(
     reader: R,
     source: &'static str,
     log: LogSink,
-) {
+) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move {
-        let mut lines = BufReader::new(reader).lines();
-        while let Ok(Some(line)) = lines.next_line().await {
+        // Bytes, not `lines()`: one non-UTF-8 byte would end forwarding and close the pipe.
+        let mut reader = BufReader::new(reader);
+        let mut buf = Vec::new();
+        while matches!(reader.read_until(b'\n', &mut buf).await, Ok(n) if n > 0) {
+            let line = String::from_utf8_lossy(&buf);
             let line = line.trim_end();
             if !line.is_empty() {
                 log(source, line);
             }
+            buf.clear();
         }
-    });
+    })
 }
 
 /// Spawns a hidden child process, binds it to the kill-on-close Job Object and
@@ -293,6 +297,15 @@ mod tests {
         assert_eq!(parse_percent("12% then 87%"), Some(87));
         assert_eq!(parse_percent("no progress"), None);
         assert_eq!(parse_percent("999%"), None);
+    }
+
+    #[tokio::test]
+    async fn log_forwarding_survives_non_utf8_bytes() {
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let sink = seen.clone();
+        let log: LogSink = Arc::new(move |_, line| sink.lock().unwrap().push(line.to_string()));
+        pump_lines(&b"a\r\nbad \xff byte\nlast"[..], "test", log).await.unwrap();
+        assert_eq!(*seen.lock().unwrap(), ["a", "bad \u{fffd} byte", "last"]);
     }
 
     #[cfg(windows)]
