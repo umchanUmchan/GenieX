@@ -189,7 +189,7 @@ pub fn hf_token() -> Option<String> {
 fn http_error(status: reqwest::StatusCode, what: &str, token_present: bool) -> String {
     match status.as_u16() {
         401 | 403 => format!(
-            "Hugging Face denied access to {what} (HTTP {status}). This repo is gated: accept its license on huggingface.co and {} (GENIEX_HFTOKEN or HF_TOKEN).",
+            "Hugging Face denied access to {what} (HTTP {status}). The repo is gated or private, or does not exist. If it is gated, accept its license on huggingface.co and {} (GENIEX_HFTOKEN or HF_TOKEN).",
             if token_present { "make sure your token has Read access" } else { "set an access token" }
         ),
         404 => format!("{what} was not found on Hugging Face (HTTP 404)."),

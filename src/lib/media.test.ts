@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { encodeWav, floatToPcm16, wavDurationSeconds, arrayBufferToDataUrl } from "./audio";
 import { attachmentLabel, imageBlockReason, routeAudio } from "./audioRouter";
 import { fitWithin, selectionToSource } from "./image";
-import { stripForSpeech } from "./tts";
+import { pickVoice, speechLang, stripForSpeech } from "./tts";
 import type { ModelCaps } from "../types/studio";
 
 const caps = (vision: boolean | null, audio: boolean | null): ModelCaps => ({ vision, audio, reason: "test" });
@@ -99,5 +99,26 @@ describe("speech text", () => {
     expect(out).toContain("bold item with code and a link");
     expect(out).toContain("code block omitted");
     expect(out).not.toMatch(/hidden|console|http|\*\*|```/);
+  });
+
+  it("reads a reply in the language of its script, not of the UI", () => {
+    expect(speechLang("대한민국의 수도는 서울입니다.", "en-US")).toBe("ko-KR");
+    expect(speechLang("Hello, how are you today?", "ko")).toBe("en-US");
+    expect(speechLang("Guten Tag, wie geht es dir?", "de-DE")).toBe("de-DE");
+    expect(speechLang("東京は日本の首都です。", "en-US")).toBe("ja-JP");
+    expect(speechLang("北京是中国的首都。", "en-US")).toBe("zh-CN");
+    // A few Korean words in an English reply do not switch the voice, and vice versa.
+    expect(speechLang("The Korean word for hello is 안녕, a casual greeting used among friends.", "en-US")).toBe("en-US");
+    expect(speechLang("GenieX는 Snapdragon의 NPU에서 모델을 실행합니다.", "en-US")).toBe("ko-KR");
+    expect(speechLang("42", "ko")).toBe("ko");
+  });
+
+  it("falls back to the UI-language voice when the text's language has none", () => {
+    const ko = { lang: "ko-KR" };
+    const en = { lang: "en-US" };
+    expect(pickVoice([ko, en], "Hello there.", "ko")).toBe(en);
+    expect(pickVoice([en, ko], "안녕하세요.", "en-US")).toBe(ko);
+    expect(pickVoice([ko], "Hello there.", "ko")).toBe(ko);
+    expect(pickVoice([], "Hello there.", "ko")).toBeUndefined();
   });
 });

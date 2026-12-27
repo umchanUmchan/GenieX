@@ -18,7 +18,9 @@ use std::time::Duration;
 use tokio::sync::Notify;
 
 pub const EXE: &str = "whisper-cli.exe";
-pub const MODEL_REPO: &str = "ggml-org/whisper.cpp";
+/// The ggml models live under the original author on Hugging Face. The `ggml-org` name is
+/// right for the GitHub releases below, but on Hugging Face it answers 401.
+pub const MODEL_REPO: &str = "ggerganov/whisper.cpp";
 /// Recent releases, newest first: `/releases/latest` can point at a release without binaries.
 const RELEASES_API: &str = "https://api.github.com/repos/ggml-org/whisper.cpp/releases?per_page=20";
 const HF_BASE: &str = "https://huggingface.co";
