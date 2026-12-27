@@ -2,9 +2,10 @@
  * User preferences kept between launches (localStorage of the app's webview).
  * Only the fields listed here are ever written: never tokens, PINs, prompts or addresses.
  */
-import type { PowerMode } from "../types/studio";
+import type { PowerMode, UiMode } from "../types/studio";
 
 export interface SavedSettings {
+  uiMode: UiMode;
   powerMode: PowerMode;
   temperature: number;
   contextLength: number;
@@ -17,6 +18,7 @@ export interface SavedSettings {
 }
 
 export const DEFAULT_SETTINGS: SavedSettings = {
+  uiMode: "beginner",
   powerMode: "balanced",
   temperature: 0.6,
   contextLength: 4096,
@@ -44,6 +46,7 @@ const text = (v: unknown) => typeof v === "string" && v.length > 0 && v.length <
 const between = (lo: number, hi: number) => (v: unknown) => typeof v === "number" && v >= lo && v <= hi;
 
 const VALID: { [K in keyof SavedSettings]: (v: unknown) => boolean } = {
+  uiMode: (v) => v === "beginner" || v === "expert",
   powerMode: (v) => v === "burst" || v === "balanced" || v === "efficiency",
   temperature: between(0, 1),
   contextLength: (v) => between(1024, 8192)(v) && (v as number) % 1024 === 0,

@@ -43,6 +43,8 @@ export interface TransferState {
 export interface Notice {
   ok: boolean;
   text: string;
+  /** Known outcomes, so the beginner screen can word them itself. */
+  code?: "downloaded" | "cancelled" | "declined" | "removed" | "busy";
 }
 
 /** A pending license question: the install waits until the user answers. */
@@ -105,7 +107,7 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
     task: (onProgress: (p: InstallProgress) => void) => Promise<T>,
   ): Promise<T | undefined> {
     if (get().transfer) {
-      set({ notice: { ok: false, text: "Another download or install is already running." } });
+      set({ notice: { ok: false, code: "busy", text: "Another download or install is already running." } });
       return undefined;
     }
     set({ transfer: { key, label, stage: "resolve", pct: null, message: "Starting", }, notice: null });
@@ -121,7 +123,7 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
     } catch (err) {
       const text = errText(err);
       if (text === "cancelled") {
-        set({ notice: { ok: true, text: `${label}: cancelled` } });
+        set({ notice: { ok: true, code: "cancelled", text: `${label}: cancelled` } });
       } else {
         set({ notice: { ok: false, text } });
         log("store", `${label} failed: ${text}`);
@@ -212,7 +214,7 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
       const view = entryView(entry, snap, useStudioStore.getState().target, quant);
       const key = `${entry.id}|${quant}`;
       if ((view.action === "pull" || view.action === "download") && !(await get().ensureConsent(entry))) {
-        set({ notice: { ok: false, text: `Not downloaded: the license of ${entry.name} was not accepted.` } });
+        set({ notice: { ok: false, code: "declined", text: `Not downloaded: the license of ${entry.name} was not accepted.` } });
         return;
       }
       if (view.action === "pull") {
@@ -222,12 +224,12 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
           await geniexPull(name, precision, onProgress);
           return true;
         });
-        if (done) set({ notice: { ok: true, text: `${entry.name} was pulled into the GenieX cache.` } });
+        if (done) set({ notice: { ok: true, code: "downloaded", text: `${entry.name} was pulled into the GenieX cache.` } });
       } else if (view.action === "download" && entry.repo) {
         const id = await runTransfer(key, `Download ${entry.name} ${quant}`, (onProgress) =>
           storeDownloadGguf(entry.repo!, quant, entry.mmproj === true, onProgress),
         );
-        if (id) set({ notice: { ok: true, text: `${entry.name} ${quant} downloaded and verified (SHA256).` } });
+        if (id) set({ notice: { ok: true, code: "downloaded", text: `${entry.name} ${quant} downloaded and verified (SHA256).` } });
       } else {
         set({ notice: { ok: false, text: view.blocker ?? "This model cannot be installed here." } });
       }
@@ -313,7 +315,7 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
         if (kind === "gguf") await storeRemoveGguf(id);
         else await geniexRemove(id);
         if (useStudioStore.getState().loadedModelId === id) useStudioStore.setState({ loadedModelId: null });
-        set({ notice: { ok: true, text: `${label} removed.` } });
+        set({ notice: { ok: true, code: "removed", text: `${label} removed.` } });
       } catch (err) {
         set({ notice: { ok: false, text: errText(err) } });
       }

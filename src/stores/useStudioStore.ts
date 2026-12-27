@@ -34,6 +34,7 @@ import type {
   StreamChunk,
   SttStatus,
   TargetMode,
+  UiMode,
   WorkbenchTab,
 } from "../types/studio";
 
@@ -43,6 +44,9 @@ const MAX_HISTORY_MESSAGES = 12;
 export type SidePane = "explorer" | "inspector";
 
 interface StudioState {
+  uiMode: UiMode;
+  /** False until the first model scan ends, so "no models" is not shown too early. */
+  catalogLoaded: boolean;
   target: TargetMode;
   backendMode: BackendMode;
   activeTab: WorkbenchTab;
@@ -78,6 +82,7 @@ interface StudioState {
   refreshHardware: () => Promise<void>;
   refreshRuntime: () => Promise<void>;
   refreshCatalog: () => Promise<void>;
+  setUiMode: (mode: UiMode) => void;
   setTarget: (target: TargetMode) => void;
   setBackendMode: (mode: BackendMode) => void;
   setActiveTab: (tab: WorkbenchTab) => void;
@@ -151,6 +156,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   activeTab: "chat",
   ...loadSettings(),
   openPane: null,
+  catalogLoaded: false,
   setupOpen: false,
   hardware: null,
   runtime: null,
@@ -190,8 +196,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     }
 
     // First-run: the x64 engine is not bundled, so guide the user to install it.
-    const { backendMode, target, runtime } = get();
-    if (backendMode === "live" && target === "x64" && runtime && !runtime.x64.ready) {
+    // The beginner screen has its own guide for this.
+    const { backendMode, target, runtime, uiMode } = get();
+    if (uiMode === "expert" && backendMode === "live" && target === "x64" && runtime && !runtime.x64.ready) {
       set({ setupOpen: true });
     }
   },
@@ -245,6 +252,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       });
     } catch (err) {
       get().appendLog("catalog", `Failed to load catalog: ${String(err)}`);
+    } finally {
+      set({ catalogLoaded: true });
     }
   },
 
@@ -275,6 +284,21 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setTtsEnabled: (on) => {
     if (!on) stopSpeaking();
     set({ ttsEnabled: on });
+  },
+
+  setUiMode: (uiMode) => {
+    const { isStreaming, activeTab, hardware, target, backendMode, setTarget, setBackendMode } = get();
+    // A reply or an arena run belongs to the target it started on.
+    if (isStreaming || uiMode === get().uiMode) return;
+    if (uiMode === "expert") {
+      set({ uiMode, openPane: null, activeTab: activeTab === "settings" ? "chat" : activeTab });
+      return;
+    }
+    set({ uiMode, openPane: null, setupOpen: false, activeTab: activeTab === "models" ? "models" : "chat" });
+    // The beginner screen cannot change these, so give it the ones that fit this PC.
+    const own: TargetMode = hardware?.isWosArm64 ? "wos" : "x64";
+    if (hardware && target !== own) setTarget(own);
+    if (backendMode === "mock" && isTauri()) setBackendMode("live");
   },
 
   setTarget: (target) => {
@@ -477,7 +501,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           apply(chunk);
           if (chunk.done && chunk.error) {
             get().appendLog("orchestrator", `Stream failed: ${chunk.error}`);
-            if (chunk.error.startsWith("RUNTIME_MISSING")) set({ setupOpen: true });
+            if (chunk.error.startsWith("RUNTIME_MISSING") && get().uiMode === "expert") set({ setupOpen: true });
           } else if (chunk.done) {
             get().appendLog(
               "metrics",

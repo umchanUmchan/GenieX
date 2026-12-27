@@ -6,12 +6,13 @@ import { telemetrySample } from "./tauri";
 
 export const POLL_MS = 2000;
 
-/** Polls the backend sampler while the window is visible; restarts when the target changes. */
+/** Polls the backend sampler while the window is visible and shows it (expert mode only). */
 export function useTelemetryPolling() {
   const target = useStudioStore((s) => s.target);
+  const shown = useStudioStore((s) => s.uiMode === "expert");
 
   useEffect(() => {
-    if (!isTauri()) return;
+    if (!isTauri() || !shown) return;
     const { push, fail, reset } = useTelemetryStore.getState();
     reset();
     let alive = true;
@@ -36,5 +37,5 @@ export function useTelemetryPolling() {
       alive = false;
       window.clearInterval(id);
     };
-  }, [target]);
+  }, [target, shown]);
 }

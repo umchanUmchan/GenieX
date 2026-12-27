@@ -1,3 +1,4 @@
+import { Sprout } from "lucide-react";
 import { engineState, formatMb } from "../lib/telemetry";
 import { useStudioStore } from "../stores/useStudioStore";
 import { useTelemetryStore } from "../stores/useTelemetryStore";
@@ -20,6 +21,7 @@ export function TitleBar() {
     backendMode,
     setBackendMode,
     isStreaming,
+    setUiMode,
   } = useStudioStore();
   const latest = useTelemetryStore((t) => t.latest);
   const eng = engineState(latest);
@@ -32,6 +34,16 @@ export function TitleBar() {
         <span className="font-semibold text-[12.5px] tracking-tight text-[#E5E7EB] whitespace-nowrap">
           GenieX Studio
         </span>
+        <button
+          onClick={() => setUiMode("beginner")}
+          disabled={isStreaming}
+          title={isStreaming ? "Available when the current run ends" : "Switch to the simple Korean screen"}
+          aria-label="쉬운 모드"
+          className="shrink-0 text-[11px] px-1.5 py-0.5 rounded bg-[#181B23] hover:bg-[#232734] border border-[#232734] text-[#38BDF8] whitespace-nowrap flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+        >
+          <Sprout className="w-3 h-3" strokeWidth={1.6} />
+          <span className="hidden md:inline">쉬운 모드</span>
+        </button>
         {hardware && (
           <span className="hidden lg:inline font-mono-tabular text-[11px] text-[#8B92A5] truncate">
             {hardware.arch.toUpperCase()}

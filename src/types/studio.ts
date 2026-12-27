@@ -1,6 +1,10 @@
 export type TargetMode = "wos" | "remote" | "x64";
 
-export type WorkbenchTab = "chat" | "arena" | "models" | "cloud";
+/** "beginner" is the short Korean screen; "expert" is the full workbench. */
+export type UiMode = "beginner" | "expert";
+
+/** "settings" is a page of the beginner screen only. */
+export type WorkbenchTab = "chat" | "arena" | "models" | "cloud" | "settings";
 
 export type PowerMode = "burst" | "balanced" | "efficiency";
 
