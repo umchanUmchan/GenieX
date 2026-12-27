@@ -42,33 +42,42 @@ function Step([string] $Title, [scriptblock] $Body) {
   if ($LASTEXITCODE -ne 0) { throw "$Title failed (exit $LASTEXITCODE)" }
 }
 
-if (-not $SkipChecks) {
-  Step 'TypeScript'          { pnpm exec tsc --noEmit }
-  Step 'Unit tests'          { pnpm test }
-  Step 'License policy'      { node scripts/gen-sbom.mjs --check }
-  Step 'QAIRT guard (source)' { node scripts/check-no-qairt.mjs }
-}
-
-# Notices and SBOM are generated for the installer; they are not committed.
-Step 'SBOM and notices'      { node scripts/gen-sbom.mjs }
-# A config file, not an inline JSON string: Windows PowerShell 5.1 strips quotes from native arguments.
-$resourcesFile = Join-Path $env:TEMP 'geniex-studio-bundle-extra.json'
-[System.IO.File]::WriteAllText($resourcesFile, '{"bundle":{"resources":{"../THIRD_PARTY_NOTICES.md":"THIRD_PARTY_NOTICES.md"}}}')
-
 $targets = @()
 if ($Arch -in 'x64', 'both')   { $targets += 'x86_64-pc-windows-msvc' }
 if ($Arch -in 'arm64', 'both') { $targets += 'aarch64-pc-windows-msvc' }
 
-foreach ($triple in $targets) {
-  Step "rustup target $triple" { rustup target add $triple }
-  Step "Build $triple (NSIS)"  { pnpm tauri build --target $triple --bundles nsis --config $resourcesFile }
-
-  $nsi = Get-ChildItem "src-tauri\target\$triple\release" -Recurse -Filter installer.nsi -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($nsi) {
-    Step "QAIRT guard (installer $triple)" { node scripts/check-no-qairt.mjs --nsi $nsi.FullName }
-  } else {
-    Write-Warning "installer.nsi not found for $triple; the installer contents were not checked."
+if (-not $SkipChecks) {
+  Step 'TypeScript'          { pnpm exec tsc --noEmit }
+  Step 'Unit tests'          { pnpm test }
+  foreach ($triple in $targets) {
+    Step "License policy ($triple)" { node scripts/gen-sbom.mjs --check --triple $triple }
   }
-  Get-ChildItem "src-tauri\target\$triple\release\bundle\nsis" -Filter *.exe -ErrorAction SilentlyContinue |
-    ForEach-Object { Write-Host ("built {0}  ({1:N1} MB)" -f $_.FullName, ($_.Length / 1MB)) -ForegroundColor Green }
+  Step 'QAIRT guard (source)' { node scripts/check-no-qairt.mjs }
+}
+
+# A config file, not an inline JSON string: Windows PowerShell 5.1 strips quotes from native arguments.
+$resourcesFile = Join-Path $env:TEMP 'geniex-studio-bundle-extra.json'
+[System.IO.File]::WriteAllText($resourcesFile, '{"bundle":{"resources":{"../THIRD_PARTY_NOTICES.md":"THIRD_PARTY_NOTICES.md"}}}')
+
+# The in-app license summary is tracked in git but regenerated for each target: put it back afterwards.
+$summaryFile = Join-Path (Get-Location) 'src\generated\license-summary.json'
+$summaryBytes = [System.IO.File]::ReadAllBytes($summaryFile)
+try {
+  foreach ($triple in $targets) {
+    Step "rustup target $triple" { rustup target add $triple }
+    # Notices and SBOM describe the dependency tree of the target being built; they are not committed.
+    Step "SBOM and notices ($triple)" { node scripts/gen-sbom.mjs --triple $triple }
+    Step "Build $triple (NSIS)"  { pnpm tauri build --target $triple --bundles nsis --config $resourcesFile }
+
+    $nsi = Get-ChildItem "src-tauri\target\$triple\release" -Recurse -Filter installer.nsi -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($nsi) {
+      Step "QAIRT guard (installer $triple)" { node scripts/check-no-qairt.mjs --nsi $nsi.FullName }
+    } else {
+      Write-Warning "installer.nsi not found for $triple; the installer contents were not checked."
+    }
+    Get-ChildItem "src-tauri\target\$triple\release\bundle\nsis" -Filter *.exe -ErrorAction SilentlyContinue |
+      ForEach-Object { Write-Host ("built {0}  ({1:N1} MB)" -f $_.FullName, ($_.Length / 1MB)) -ForegroundColor Green }
+  }
+} finally {
+  [System.IO.File]::WriteAllBytes($summaryFile, $summaryBytes)
 }

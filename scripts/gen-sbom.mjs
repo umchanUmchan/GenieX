@@ -6,8 +6,9 @@
 //   node scripts/gen-sbom.mjs --check         policy check only, exit 1 on a violation
 //   node scripts/gen-sbom.mjs --triple <t>    Rust target to resolve (default x86_64-pc-windows-msvc)
 //
-// Works offline: it reads `cargo metadata --offline` and `pnpm licenses`, and the license
-// files already present in the cargo registry and node_modules.
+// Reads `cargo metadata --offline` and `pnpm licenses`, and the license files already present
+// in the cargo registry and node_modules. It only goes online (`cargo fetch --locked`) when the
+// registry lacks crates of the requested target.
 
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
@@ -37,8 +38,21 @@ function licenseFiles(dir) {
     .filter((f) => fs.statSync(f).size < 200 * 1024);
 }
 
+function cargoMetadata() {
+  const cwd = path.join(root, "src-tauri");
+  const read = () => JSON.parse(run("cargo", ["metadata", "--format-version", "1", "--offline", "--filter-platform", triple], cwd));
+  try {
+    return read();
+  } catch {
+    // A PC that never built this target (x86_64 on a Snapdragon PC) does not have its crates.
+    console.log(`fetching crates for ${triple}`);
+    run("cargo", ["fetch", "--locked", "--target", triple], cwd);
+    return read();
+  }
+}
+
 function cargoComponents() {
-  const meta = JSON.parse(run("cargo", ["metadata", "--format-version", "1", "--offline", "--filter-platform", triple], path.join(root, "src-tauri")));
+  const meta = cargoMetadata();
   const byId = new Map(meta.packages.map((p) => [p.id, p]));
   const nodes = new Map(meta.resolve.nodes.map((n) => [n.id, n]));
   const seen = new Set();
