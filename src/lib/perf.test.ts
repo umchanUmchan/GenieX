@@ -7,6 +7,7 @@ import {
   runArena,
   stdev,
   summarize,
+  uncachedPrompt,
   validateConfig,
   type ArenaConfig,
   type Lane,
@@ -59,6 +60,16 @@ describe("verdict", () => {
   it("does not call a winner when a lane has no decode speed", () => {
     const empty = summarize([null]);
     expect(compare(summarize([run(10)]), empty).winner).toBeNull();
+  });
+});
+
+describe("prompt cache", () => {
+  it("gives every run a different start, so a cached prefix cannot cover the prompt", () => {
+    const a = uncachedPrompt(ARENA_PROMPT, "1a2b3c4d");
+    const b = uncachedPrompt(ARENA_PROMPT, "9f8e7d6c");
+    expect(a).not.toBe(b);
+    expect(a[1]).not.toBe(b[1]);
+    expect(a.endsWith(ARENA_PROMPT)).toBe(true);
   });
 });
 

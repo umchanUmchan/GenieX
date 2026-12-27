@@ -231,7 +231,8 @@ function ArenaPane({ onSaved }: { onSaved: () => void }) {
         {mode === "sequential"
           ? "Both lanes use the same engine or machine, so they run one after the other: no memory, core or thermal contention skews the comparison."
           : "One lane runs on the remote host, so the lanes run in parallel on separate machines."}{" "}
-        Temperature 0, thinking off, capped length; warm-up runs are discarded.
+        Temperature 0, thinking off, capped length; warm-up runs are discarded. Each run starts with
+        a short unique tag so no engine answers from its prompt cache.
       </p>
 
       <div className="rounded-[6px] border border-[#232734] bg-[#12141A] p-3 space-y-2.5">
