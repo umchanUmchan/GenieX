@@ -25,6 +25,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
+use std::time::Duration;
 use storage::{MessageRow, SessionRow, Storage};
 use tauri::ipc::Channel;
 use tauri::{Emitter, Manager, State};
@@ -40,6 +41,8 @@ struct AppState {
     cancel: std::sync::Mutex<Vec<(u64, Arc<Notify>)>>,
     transfer: commands_store::TransferSlot,
     telemetry: tokio::sync::Mutex<commands_perf::TelemetryState>,
+    /// Held while a benchmark runs.
+    bench: tokio::sync::Mutex<()>,
     log: LogSink,
 }
 
@@ -133,6 +136,16 @@ async fn list_models(state: State<'_, AppState>) -> Result<Vec<ModelCatalogEntry
 
 // ---- chat ------------------------------------------------------------------
 
+/// Runs `work` until it finishes or Stop is pressed (`None`, and `work` is dropped).
+/// A Stop that arrives as `work` finishes is kept by `Notify` for the next waiter.
+async fn unless_cancelled<T>(cancel: &Notify, work: impl std::future::Future<Output = T>) -> Option<T> {
+    tokio::select! {
+        biased;
+        _ = cancel.notified() => None,
+        out = work => Some(out),
+    }
+}
+
 #[tauri::command]
 async fn stream_chat_mock(
     target: String,
@@ -168,12 +181,22 @@ async fn stream_chat(
     state.cancel.lock().unwrap().push((cancel_id, cancel.clone()));
 
     let result = async {
-        // Refuse attachments the model would silently drop (or fail on) before any server starts.
-        if !request.images.is_empty() || !request.audios.is_empty() {
-            let caps = commands_media::resolve_caps(&state, &target, &request.model).await;
-            runtime::caps::check_inputs(&caps, request.images.len(), request.audios.len())?;
+        let load = async {
+            // Refuse attachments the model would silently drop (or fail on) before any server starts.
+            if !request.images.is_empty() || !request.audios.is_empty() {
+                let caps = commands_media::resolve_caps(&state, &target, &request.model).await;
+                runtime::caps::check_inputs(&caps, request.images.len(), request.audios.len())?;
+            }
+            backend.ensure_ready(&request).await
+        };
+        // Loading can take minutes, so Stop has to work here too.
+        match unless_cancelled(&cancel, load).await {
+            Some(loaded) => loaded?,
+            None => {
+                let stopped = StreamChunk { done: true, engine_badge: badge.clone(), ..Default::default() };
+                return on_chunk.send(stopped).map_err(|e| e.to_string());
+            }
         }
-        backend.ensure_ready(&request).await?;
         let mut sink = |c: StreamChunk| on_chunk.send(c).map_err(|e| e.to_string());
         backend.stream_chat(&request, &mut sink, cancel).await
     }
@@ -377,6 +400,8 @@ pub fn run() {
 
             let local = Arc::new(GeniexLocalAdapter::new(log.clone()));
             local.load_advanced(runtime::advanced::load(&runtime::advanced::settings_path()));
+            // Job downloads keep the AI Hub token in a temp folder, which survives a killed app.
+            std::thread::spawn(runtime::aihub_cloud::sweep_stale_homes);
             app.manage(AppState {
                 x64: Arc::new(X64CompatAdapter::new(log.clone())),
                 local,
@@ -386,6 +411,7 @@ pub fn run() {
                 cancel: std::sync::Mutex::new(Vec::new()),
                 transfer: commands_store::TransferSlot::new(),
                 telemetry: tokio::sync::Mutex::new(commands_perf::TelemetryState::new()),
+                bench: tokio::sync::Mutex::new(()),
                 log,
             });
             Ok(())
@@ -470,13 +496,34 @@ pub fn run() {
             // Graceful stop; the kill-on-close Job Object is the safety net if we crash.
             if let Some(state) = handle.try_state::<AppState>() {
                 tauri::async_runtime::block_on(async {
-                    state.x64.shutdown().await;
-                    state.local.shutdown().await;
-                    if let Some(mut h) = state.remote_host.lock().await.take() {
-                        h.stop();
-                    }
+                    // A model load holds an engine lock for minutes. Give up quickly instead of
+                    // lingering without a window: the Job Object kills the children on exit.
+                    let shutdown = async {
+                        tokio::join!(state.x64.shutdown(), state.local.shutdown(), async {
+                            if let Some(mut h) = state.remote_host.lock().await.take() {
+                                h.stop();
+                            }
+                        });
+                    };
+                    let _ = tokio::time::timeout(Duration::from_secs(3), shutdown).await;
                 });
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn stop_interrupts_a_load_and_is_never_lost() {
+        let cancel = Notify::new();
+        // Pressed during the load.
+        cancel.notify_one();
+        assert_eq!(unless_cancelled(&cancel, std::future::pending::<()>()).await, None);
+        // Pressed just as the load finishes: the stream that follows still sees it.
+        assert_eq!(unless_cancelled(&cancel, async { cancel.notify_one() }).await, Some(()));
+        tokio::time::timeout(Duration::from_secs(1), cancel.notified()).await.expect("Stop was lost");
+    }
 }

@@ -74,9 +74,13 @@ pub async fn stt_download_runtime(
 }
 
 #[tauri::command]
-pub fn stt_import_zip(state: State<'_, AppState>, path: String) -> Result<String, String> {
+pub async fn stt_import_zip(state: State<'_, AppState>, path: String) -> Result<String, String> {
+    let _guard = state.transfer.begin()?;
     let dir = stt_runtime_dir(&state);
-    let n = stt::import_zip(Path::new(path.trim().trim_matches('"')), &dir)?;
+    let dest = dir.clone();
+    let n = tokio::task::spawn_blocking(move || stt::import_zip(Path::new(path.trim().trim_matches('"')), &dest))
+        .await
+        .map_err(|e| e.to_string())??;
     let msg = format!("Imported whisper.cpp ({n} files) into {}", dir.display());
     (state.log)("stt", &msg);
     Ok(msg)

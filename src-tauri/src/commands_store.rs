@@ -169,8 +169,13 @@ pub async fn store_download_gguf(
 }
 
 #[tauri::command]
-pub fn store_import_gguf(state: State<'_, AppState>, path: String) -> Result<String, String> {
-    let id = modelstore::import_gguf(state.x64.models_dir(), Path::new(path.trim().trim_matches('"')))?;
+pub async fn store_import_gguf(state: State<'_, AppState>, path: String) -> Result<String, String> {
+    let _guard = state.transfer.begin()?;
+    let dir = state.x64.models_dir().to_path_buf();
+    // Copying gigabytes on the main thread would freeze the window.
+    let id = tokio::task::spawn_blocking(move || modelstore::import_gguf(&dir, Path::new(path.trim().trim_matches('"'))))
+        .await
+        .map_err(|e| e.to_string())??;
     (state.log)("store", &format!("imported {id}"));
     Ok(id)
 }
