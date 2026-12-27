@@ -1,4 +1,5 @@
 import { Database, FolderOpen, Plus, Trash2 } from "lucide-react";
+import { modelsForTarget } from "../lib/storeLogic";
 import { useStudioStore } from "../stores/useStudioStore";
 
 export function ExplorerPane() {
@@ -14,7 +15,11 @@ export function ExplorerPane() {
     deleteSession,
     newSession,
     setSetupOpen,
+    target,
+    backendMode,
+    setActiveTab,
   } = useStudioStore();
+  const offered = backendMode === "live" ? modelsForTarget(models, target) : models;
 
   return (
     <aside className="hidden md:flex w-[220px] shrink-0 bg-[#12141A] border-r border-[#232734] flex-col min-h-0">
@@ -77,7 +82,15 @@ export function ExplorerPane() {
         <div>
           <div className="text-[11px] text-[#8B92A5] px-1.5 mb-1 font-medium">MODEL CATALOG</div>
           <div className="space-y-0.5">
-            {models.map((m) => {
+            {offered.length === 0 && (
+              <button
+                onClick={() => setActiveTab("models")}
+                className="w-full text-left px-2 py-1.5 text-[11.5px] text-[#8B92A5] hover:text-[#E5E7EB] cursor-pointer"
+              >
+                No models on this PC yet. Get one in the AI Hub Store.
+              </button>
+            )}
+            {offered.map((m) => {
               const active = m.id === activeModelId;
               return (
                 <button

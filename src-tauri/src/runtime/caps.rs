@@ -227,10 +227,11 @@ pub fn caps_for_geniex(rows: &[Value], model: &str, catalog_audio: bool) -> Mode
         } else {
             None
         },
-        reason: if qairt {
-            "QAIRT bundle: no audio encoder".into()
-        } else {
-            format!("runtime {runtime}")
+        // The same text explains a blocked image and a blocked audio clip.
+        reason: match (is_vlm, qairt) {
+            (Some(false), _) => format!("text-only model, runtime {runtime}"),
+            (_, true) => "QAIRT bundle: no audio encoder".into(),
+            _ => format!("runtime {runtime}"),
         },
     }
 }
@@ -365,6 +366,7 @@ mod tests {
         assert_eq!((vl.vision, vl.audio), (Some(true), Some(false)));
         let llm = caps_for_geniex(&rows, "qualcomm/qwen3-4b:w4a16", false);
         assert_eq!((llm.vision, llm.audio), (Some(false), Some(false)));
+        assert_eq!(llm.reason, "text-only model, runtime qairt", "shown for a blocked image too");
         let gemma = caps_for_geniex(&rows, "google/gemma-4-E2B-it-qat-q4_0-gguf", true);
         assert_eq!((gemma.vision, gemma.audio), (Some(true), Some(true)));
         let other = caps_for_geniex(&rows, "unsloth/other-gguf", false);

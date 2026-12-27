@@ -7,7 +7,10 @@ import {
   fmtBytes,
   fmtParams,
   geniexHasQuant,
+  installedModels,
+  modelsForTarget,
   progressPercent,
+  replacementModel,
 } from "./storeLogic";
 import type { CatalogEntry, StoreSnapshot } from "../types/studio";
 
@@ -126,6 +129,42 @@ describe("entryView on Windows on Snapdragon with geniex", () => {
   it("says so when the CLI is missing", () => {
     const v = entryView(aihub, snap({ platform: "wos", geniexFound: false }), "wos");
     expect(v.blocker).toMatch(/geniex CLI/);
+  });
+});
+
+describe("Explorer models in live mode", () => {
+  const models = installedModels({
+    ggufs: [{ id: "local-gguf/a/a-Q4_0.gguf", fileName: "a-Q4_0.gguf", sizeGb: 1.5 }] as never,
+    geniexModels: [
+      { name: "unsloth/Qwen3-0.6B-GGUF", size: 4e8, runtime: "llama_cpp", type: "llm" },
+      { name: "qualcomm/Gemma-4-E4B-it", size: 1e10, runtime: "qairt", type: "vlm" },
+      { name: "qualcomm/Qwen3-4B-Instruct-2507", size: 3e9, runtime: "qairt", type: "llm" },
+    ],
+  });
+
+  it("lists only what is on the PC, NPU bundles first and then the smallest", () => {
+    expect(models.map((m) => m.displayName)).toEqual([
+      "a-Q4_0",
+      "Qwen3-4B-Instruct-2507",
+      "Gemma-4-E4B-it",
+      "Qwen3-0.6B-GGUF",
+    ]);
+    expect(models.every((m) => m.installed)).toBe(true);
+    expect(installedModels({ ggufs: [], geniexModels: null })).toEqual([]);
+  });
+
+  it("offers each engine only the models it can run", () => {
+    expect(modelsForTarget(models, "x64").map((m) => m.id)).toEqual(["local-gguf/a/a-Q4_0.gguf"]);
+    expect(modelsForTarget(models, "wos").map((m) => m.id)).not.toContain("local-gguf/a/a-Q4_0.gguf");
+    expect(modelsForTarget(models, "remote")).toHaveLength(4);
+  });
+
+  it("replaces a selection that is not on the PC, and keeps one that is", () => {
+    const wos = modelsForTarget(models, "wos");
+    expect(replacementModel("ai-hub-models/Qwen2.5-VL-7B-Instruct", wos)?.id).toBe("qualcomm/Qwen3-4B-Instruct-2507");
+    expect(replacementModel("ai-hub-models/Qwen3-4B-Instruct-2507", wos)).toBeUndefined();
+    expect(replacementModel("unsloth/Qwen3-0.6B-GGUF:Q4_0", wos)).toBeUndefined();
+    expect(replacementModel("anything", [])).toBeUndefined();
   });
 });
 
