@@ -29,6 +29,7 @@ const clean = (e: unknown) => String(e).replace(/^Error: /, "");
 
 export function CloudByomView() {
   const { appendLog } = useStudioStore();
+  const visible = useStudioStore((s) => s.activeTab === "cloud");
   const [status, setStatus] = useState<CloudStatus | null>(null);
   const [token, setToken] = useState("");
   const [jobs, setJobs] = useState<CloudJob[] | null>(null);
@@ -45,9 +46,10 @@ export function CloudByomView() {
       setMsg({ ok: false, text: clean(e) });
     }
   }, []);
+  // The view stays mounted while hidden: re-read the status on return.
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (visible) void refresh();
+  }, [visible, refresh]);
 
   async function run<T>(key: string, task: () => Promise<T>, okText?: (r: T) => string): Promise<T | undefined> {
     setBusy(key);

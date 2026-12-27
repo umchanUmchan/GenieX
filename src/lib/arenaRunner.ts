@@ -51,4 +51,10 @@ export function makeRunOnce(settings: RunSettings) {
   };
 }
 
-export const stopArena = cancelChat;
+/** Cancel flag of the arena run. Shared so the Chat tab's Stop ends the whole run too. */
+export const arenaSignal = { cancelled: false };
+
+export async function stopArena(): Promise<void> {
+  arenaSignal.cancelled = true;
+  await cancelChat();
+}

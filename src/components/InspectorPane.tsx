@@ -109,10 +109,6 @@ export function InspectorPane() {
         <div className="h-1.5 bg-[#0C0D10] rounded-[3px] border border-[#232734] overflow-hidden">
           <div className="h-full bg-[#38BDF8]" style={{ width: offloadPct }} />
         </div>
-        <div className="flex justify-between text-[11.5px] text-[#8B92A5] font-mono-tabular">
-          <span>QNN Context Cache</span>
-          <span className="text-[#8B92A5]">M3</span>
-        </div>
       </div>
 
       {/* Sampling & Power */}

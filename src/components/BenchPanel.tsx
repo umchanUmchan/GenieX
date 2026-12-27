@@ -115,7 +115,7 @@ export function BenchResults({ cells, onSaved }: { cells: BenchCell[]; onSaved?:
 
 const NEW_ROW: MatrixRow = { cellId: "", plugin: "llama_cpp", device: "npu", model: "" };
 
-export function BenchPanel({ onSaved }: { onSaved?: () => void }) {
+export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; visible?: boolean }) {
   const { models, appendLog } = useStudioStore();
   const ggufs = useMemo(() => models.filter((m) => m.category === "local"), [models]);
   const [status, setStatus] = useState<BenchStatus | null>(null);
@@ -130,11 +130,12 @@ export function BenchPanel({ onSaved }: { onSaved?: () => void }) {
   const [progress, setProgress] = useState<InstallProgress | null>(null);
 
   const refresh = () => benchStatus().then(setStatus).catch((e) => setMsg({ ok: false, text: String(e).replace(/^Error: /, "") }));
+  // The panel stays mounted while hidden: re-check on return (a runtime may have been installed).
   useEffect(() => {
-    void refresh();
-  }, []);
+    if (visible) void refresh();
+  }, [visible]);
   useEffect(() => {
-    if (!model && ggufs[0]) setModel(ggufs[0].id);
+    if (ggufs[0] && !ggufs.some((m) => m.id === model)) setModel(ggufs[0].id);
   }, [ggufs, model]);
 
   async function run(key: string, task: () => Promise<BenchCell[]>) {

@@ -1,6 +1,6 @@
 import { create } from "zustand";
+import { stopArena } from "../lib/arenaRunner";
 import {
-  cancelChat,
   dbCreateSession,
   dbDeleteSession,
   dbListSessions,
@@ -116,6 +116,23 @@ function newId(prefix: string): string {
 let logListenerStarted = false;
 let capsTicket = 0;
 
+// A failed reply is stored in `content` alone (no schema change): the partial answer, this
+// marker (U+001E does not occur in model text), then the error. Without a partial answer the
+// row is "[error] ...", as older rows are.
+const ERROR_MARK = "\u001e[error] ";
+
+function packReply(content: string, error?: string): string {
+  if (!error) return content;
+  return content ? `${content}${ERROR_MARK}${error}` : `[error] ${error}`;
+}
+
+function unpackReply(stored: string): { content: string; error?: string } {
+  const at = stored.lastIndexOf(ERROR_MARK);
+  if (at !== -1) return { content: stored.slice(0, at), error: stored.slice(at + ERROR_MARK.length) };
+  if (stored.startsWith("[error] ")) return { content: "", error: stored.slice(8) };
+  return { content: stored };
+}
+
 /** The visible answer of a reply (reasoning traces removed), for text-to-speech. */
 function splitAnswer(content: string): string {
   return content.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/, "").trim();
@@ -151,7 +168,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       id: "l-0",
       ts: nowTime(),
       source: "studio_boot",
-      message: "GenieX Studio M1 Workbench initialized (Dual-backend orchestrator, SQLite, Job Object)",
+      message: "GenieX Studio Workbench initialized (Dual-backend orchestrator, SQLite, Job Object)",
     },
   ],
 
@@ -303,9 +320,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         turns: rows.map((m) => ({
           id: m.id,
           role: m.role,
-          // Failed replies are stored as "[error] ..."; restore them as errors, not content.
-          content: m.content.startsWith("[error] ") ? "" : m.content,
-          error: m.content.startsWith("[error] ") ? m.content.slice(8) : undefined,
+          ...unpackReply(m.content),
           reasoning: m.reasoning ?? undefined,
           attachmentLabel: m.attachmentLabel ?? undefined,
           engineBadge: m.engineBadge ?? undefined,
@@ -320,6 +335,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   },
 
   deleteSession: async (id) => {
+    // The reply being streamed belongs to the open session and could no longer be saved.
+    if (get().isStreaming && get().activeSessionId === id) return;
     try {
       await dbDeleteSession(id);
       set((s) => ({
@@ -334,7 +351,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   stopStreaming: async () => {
     if (!get().isStreaming) return;
     get().appendLog("orchestrator", "Cancel requested");
-    await cancelChat();
+    // Also flags a running arena to stop: cancelling its current request alone would not.
+    await stopArena();
   },
 
   sendPrompt: async (prompt, opts) => {
@@ -364,19 +382,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       .slice(-MAX_HISTORY_MESSAGES)
       .map((t) => ({ role: t.role, content: t.content }));
 
-    // Lazily create the persisted session from the first prompt.
-    let sessionId = state.activeSessionId;
-    if (!sessionId) {
-      sessionId = newId("s");
-      const title = clean.replace(/\s+/g, " ").slice(0, 40);
-      try {
-        await dbCreateSession(sessionId, title, activeModelId, target);
-      } catch (err) {
-        get().appendLog("storage", `Failed to create session: ${String(err)}`);
-      }
-      set({ activeSessionId: sessionId });
-    }
-
+    // Mark as streaming before the first await, so a double Enter cannot send twice.
     const userId = newId("u");
     const assistantId = newId("a");
     set((s) => ({
@@ -387,16 +393,34 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         { id: assistantId, role: "assistant", content: "", engineBadge: "Starting..." },
       ],
     }));
-    try {
-      await dbSaveMessage({
-        id: userId,
-        sessionId,
-        role: "user",
-        content: clean,
-        attachmentLabel: attachmentLabel ?? null,
-      });
-    } catch (err) {
-      get().appendLog("storage", `Failed to save message: ${String(err)}`);
+
+    // Lazily create the persisted session from the first prompt. If that fails the chat goes
+    // on unsaved, and the next prompt tries again.
+    let sessionId = state.activeSessionId;
+    if (!sessionId) {
+      const id = newId("s");
+      // Cut by code points: half a surrogate pair makes the IPC call fail.
+      const title = Array.from(clean.replace(/\s+/g, " ")).slice(0, 40).join("");
+      try {
+        await dbCreateSession(id, title, activeModelId, target);
+        sessionId = id;
+        set({ activeSessionId: id });
+      } catch (err) {
+        get().appendLog("storage", `Failed to create session: ${String(err)}`);
+      }
+    }
+    if (sessionId) {
+      try {
+        await dbSaveMessage({
+          id: userId,
+          sessionId,
+          role: "user",
+          content: clean,
+          attachmentLabel: attachmentLabel ?? null,
+        });
+      } catch (err) {
+        get().appendLog("storage", `Failed to save message: ${String(err)}`);
+      }
     }
 
     get().appendLog(
@@ -478,7 +502,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             id: assistantId,
             sessionId,
             role: "assistant",
-            content: final.error ? `[error] ${final.error}` : final.content,
+            content: packReply(final.content, final.error),
             reasoning: final.reasoning ?? null,
             engineBadge: final.engineBadge ?? null,
             ttftMs: final.ttftMs ?? null,

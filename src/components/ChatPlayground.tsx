@@ -1,6 +1,6 @@
 import { FileAudio, Image as ImageIcon, Mic, Monitor, Send, Square, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import { blobToWav16k, MicRecorder } from "../lib/audio";
@@ -49,7 +49,34 @@ interface AudioAttachment {
 }
 
 const MAX_IMAGES = 4;
+const IMAGE_LIMIT_NOTICE = `Up to ${MAX_IMAGES} images can be attached; the rest were skipped.`;
 const AUDIO_EXT = /\.(wav|mp3|flac)$/i;
+
+/** A link in a reply never navigates the app window: it only copies its address. */
+function CopyLink({ href, children }: { href: string; children?: ReactNode }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      title={`Copy link: ${href}`}
+      onClick={() => void navigator.clipboard.writeText(href).then(() => setCopied(true), () => {})}
+      className="underline text-[#34D399] cursor-pointer"
+    >
+      {children}
+      {copied && " (link copied)"}
+    </button>
+  );
+}
+
+// Model output is untrusted: an image URL would be fetched on render and can carry data out.
+const MARKDOWN_COMPONENTS: Components = {
+  a: ({ href, children }) => <CopyLink href={href ?? ""}>{children}</CopyLink>,
+  img: ({ src, alt }) => (
+    <span className="text-[#8B92A5] break-all">
+      [image: {alt} {typeof src === "string" ? src : ""}]
+    </span>
+  ),
+};
 
 export function ChatPlayground() {
   const {
@@ -63,6 +90,8 @@ export function ChatPlayground() {
     caps,
     stt,
     refreshStt,
+    activeTab,
+    activeSessionId,
   } = useStudioStore();
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -77,18 +106,33 @@ export function ChatPlayground() {
   const fileRef = useRef<HTMLInputElement>(null);
   const audioFileRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MicRecorder | null>(null);
+  const micStartingRef = useRef(false);
+  /** Follow the stream only while the view is at (or near) the bottom. */
+  const stickRef = useRef(true);
   const live = backendMode === "live";
   const imageBlock = live ? imageBlockReason(caps) : null;
 
-  useEffect(() => {
-    if (scrollRef.current) {
+  useLayoutEffect(() => {
+    stickRef.current = true;
+  }, [activeSessionId]);
+
+  // A layout effect, so the scroll event of new content never sees the old position.
+  useLayoutEffect(() => {
+    if (scrollRef.current && stickRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [turns]);
+  }, [turns, activeTab]);
 
+  // This view stays mounted while hidden: refresh on return, and turn the mic off on leaving
+  // (its Stop button is out of sight).
   useEffect(() => {
-    void refreshStt();
-  }, [refreshStt]);
+    if (activeTab === "chat") {
+      void refreshStt();
+      return;
+    }
+    recorderRef.current?.cancel();
+    setRecording(false);
+  }, [activeTab, refreshStt]);
 
   useEffect(() => () => recorderRef.current?.cancel(), []);
 
@@ -105,7 +149,7 @@ export function ChatPlayground() {
       setNotice(imageBlock);
       return;
     }
-    setNotice(null);
+    setNotice(attachments.length + files.length > MAX_IMAGES ? IMAGE_LIMIT_NOTICE : null);
     for (const file of files.slice(0, MAX_IMAGES)) {
       try {
         addImage(file.name || "pasted-image", await imageToDataUrl(file));
@@ -159,11 +203,17 @@ export function ChatPlayground() {
       }
       return;
     }
+    // A second click while the device is opening would orphan the first stream (mic stays on).
+    if (micStartingRef.current) return;
+    micStartingRef.current = true;
     setNotice(null);
     try {
-      recorderRef.current = new MicRecorder();
-      await recorderRef.current.start();
-      setRecording(true);
+      const recorder = new MicRecorder();
+      recorderRef.current = recorder;
+      await recorder.start();
+      // The tab may have been left while the device was opening.
+      if (useStudioStore.getState().activeTab === "chat") setRecording(true);
+      else recorder.cancel();
     } catch (err) {
       recorderRef.current = null;
       const name = err instanceof DOMException ? err.name : "";
@@ -174,6 +224,8 @@ export function ChatPlayground() {
             ? "No microphone was found."
             : `Cannot start recording: ${String(err).replace(/^Error: /, "")}`,
       );
+    } finally {
+      micStartingRef.current = false;
     }
   }
 
@@ -226,6 +278,7 @@ export function ChatPlayground() {
     setAudio(null);
     setHasAudio(false);
     setNotice(null);
+    stickRef.current = true;
     await sendPrompt(text, { images, audios, attachmentLabel: label, hasAudio: mockAudio });
   }
 
@@ -257,12 +310,20 @@ export function ChatPlayground() {
           shot={shot}
           onCancel={() => setShot(null)}
           onPick={(dataUrl, label) => {
+            if (attachments.length >= MAX_IMAGES) setNotice(IMAGE_LIMIT_NOTICE);
             addImage(label, dataUrl);
             setShot(null);
           }}
         />
       )}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
+      <div
+        ref={scrollRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+        }}
+        className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5"
+      >
         {turns.length === 0 && (
           <div className="h-full flex items-center justify-center text-center text-[#8B92A5] text-[12.5px]">
             <div className="max-w-[420px] space-y-2">
@@ -329,7 +390,25 @@ export function ChatPlayground() {
                 </details>
               )}
 
-              {turn.error ? (
+              {turn.role === "user" ? (
+                <div className="whitespace-pre-wrap text-[13px] text-[#E5E7EB] leading-relaxed">
+                  {turn.content}
+                </div>
+              ) : answer ? (
+                <div className="md text-[13px] text-[#E5E7EB] leading-relaxed">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    rehypePlugins={[[rehypeHighlight, { detect: true, ignoreMissing: true }]]}
+                    components={MARKDOWN_COMPONENTS}
+                  >
+                    {answer}
+                  </ReactMarkdown>
+                </div>
+              ) : turn.error ? null : (
+                <div className="text-[13px] text-[#8B92A5]">{isStreaming && last ? "..." : ""}</div>
+              )}
+
+              {turn.error && (
                 <div className="text-[12.5px] text-[#FBBF24] whitespace-pre-wrap break-words">
                   {turn.error.replace(/^[A-Z_]+: /, "")}
                   {turn.error.startsWith("RUNTIME_MISSING") && (
@@ -341,21 +420,6 @@ export function ChatPlayground() {
                     </button>
                   )}
                 </div>
-              ) : turn.role === "user" ? (
-                <div className="whitespace-pre-wrap text-[13px] text-[#E5E7EB] leading-relaxed">
-                  {turn.content}
-                </div>
-              ) : answer ? (
-                <div className="md text-[13px] text-[#E5E7EB] leading-relaxed">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                    rehypePlugins={[[rehypeHighlight, { detect: true, ignoreMissing: true }]]}
-                  >
-                    {answer}
-                  </ReactMarkdown>
-                </div>
-              ) : (
-                <div className="text-[13px] text-[#8B92A5]">{isStreaming && last ? "..." : ""}</div>
               )}
             </div>
           );

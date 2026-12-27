@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { ActivityRail } from "./components/ActivityRail";
 import { ArenaView } from "./components/ArenaView";
 import { ChatPlayground } from "./components/ChatPlayground";
@@ -28,6 +28,30 @@ export function App() {
     void init();
   }, [init]);
   useTelemetryPolling();
+
+  // With Tauri's drop handler off, a file or link dropped outside a drop zone would make the
+  // webview navigate to it.
+  useEffect(() => {
+    const block = (e: DragEvent) => {
+      if (e.defaultPrevented || !e.dataTransfer?.types.some((t) => t === "Files" || t === "text/uri-list")) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "none";
+    };
+    window.addEventListener("dragover", block);
+    window.addEventListener("drop", block);
+    return () => {
+      window.removeEventListener("dragover", block);
+      window.removeEventListener("drop", block);
+    };
+  }, []);
+
+  // These views are mounted on first visit and then only hidden, so a running arena or bench,
+  // the chat draft and the cloud job list survive a tab switch. The store view keeps its state
+  // in useModelStore and rescans on every visit, so it may unmount.
+  const visited = useRef(new Set<WorkbenchTab>());
+  visited.current.add(activeTab);
+  const kept = (tab: WorkbenchTab, view: React.ReactNode) =>
+    visited.current.has(tab) && <div className={activeTab === tab ? "contents" : "hidden"}>{view}</div>;
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[#0C0D10] text-[#E5E7EB] overflow-hidden">
@@ -59,10 +83,10 @@ export function App() {
           </div>
 
           <div className="flex-1 min-h-0 flex flex-col">
-            {activeTab === "chat" && <ChatPlayground />}
-            {activeTab === "arena" && <ArenaView />}
+            {kept("chat", <ChatPlayground />)}
+            {kept("arena", <ArenaView />)}
             {activeTab === "models" && <ModelStoreView />}
-            {activeTab === "cloud" && <CloudByomView />}
+            {kept("cloud", <CloudByomView />)}
           </div>
 
           <ConsoleDrawer />
