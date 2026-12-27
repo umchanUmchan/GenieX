@@ -18,6 +18,7 @@ import {
 } from "../lib/tauri";
 import { isTauri } from "@tauri-apps/api/core";
 import { installedModels, modelsForTarget, replacementModel } from "../lib/storeLogic";
+import { loadSettings, saveSettings, settingsChanged } from "../lib/settings";
 import { speak, stopSpeaking } from "../lib/tts";
 import type {
   BackendMode,
@@ -39,6 +40,8 @@ import type {
 /** Messages replayed to the model on each turn (older ones are dropped to protect nctx). */
 const MAX_HISTORY_MESSAGES = 12;
 
+export type SidePane = "explorer" | "inspector";
+
 interface StudioState {
   target: TargetMode;
   backendMode: BackendMode;
@@ -48,6 +51,8 @@ interface StudioState {
   contextLength: number;
   enableThink: boolean;
   drawerCollapsed: boolean;
+  /** Side pane shown over the page when the window is too narrow to dock it. */
+  openPane: SidePane | null;
   setupOpen: boolean;
   hardware: HardwareInfo | null;
   runtime: RuntimeStatus | null;
@@ -85,6 +90,8 @@ interface StudioState {
   refreshStt: () => Promise<void>;
   setTtsEnabled: (on: boolean) => void;
   toggleDrawer: () => void;
+  togglePane: (pane: SidePane) => void;
+  closePane: () => void;
   selectModel: (model: ModelCatalogEntry) => void;
   newSession: () => void;
   openSession: (id: string) => Promise<void>;
@@ -142,21 +149,15 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   target: "x64",
   backendMode: "live",
   activeTab: "chat",
-  powerMode: "balanced",
-  temperature: 0.6,
-  contextLength: 4096,
-  enableThink: true,
-  drawerCollapsed: false,
+  ...loadSettings(),
+  openPane: null,
   setupOpen: false,
   hardware: null,
   runtime: null,
   models: [],
-  activeModelId: "ai-hub-models/Qwen2.5-VL-7B-Instruct",
   loadedModelId: null,
   caps: null,
   stt: null,
-  ttsEnabled: false,
-  activeModelLane: "QAIRT NPU",
   isStreaming: false,
   lastTtftMs: 0,
   lastDecodeTps: 0,
@@ -288,26 +289,29 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     void get().refreshCatalog();
   },
 
-  setActiveTab: (activeTab) => set({ activeTab }),
+  setActiveTab: (activeTab) => set({ activeTab, openPane: null }),
   setPowerMode: (powerMode) => set({ powerMode }),
   setTemperature: (temperature) => set({ temperature }),
   setContextLength: (contextLength) => set({ contextLength }),
   setEnableThink: (enableThink) => set({ enableThink }),
   setSetupOpen: (setupOpen) => set({ setupOpen }),
   toggleDrawer: () => set((s) => ({ drawerCollapsed: !s.drawerCollapsed })),
+  togglePane: (pane) => set((s) => ({ openPane: s.openPane === pane ? null : pane })),
+  closePane: () => set({ openPane: null }),
 
   selectModel: (model) => {
     set({
       activeModelId: model.id,
       activeModelLane: model.lane,
       activeTab: "chat",
+      openPane: null,
     });
     get().appendLog("registry", `Selected model "${model.id}" (${model.lane})`);
   },
 
   newSession: () => {
     if (get().isStreaming) return;
-    set({ activeSessionId: null, turns: [], activeTab: "chat" });
+    set({ activeSessionId: null, turns: [], activeTab: "chat", openPane: null });
   },
 
   openSession: async (id) => {
@@ -317,6 +321,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       set({
         activeSessionId: id,
         activeTab: "chat",
+        openPane: null,
         turns: rows.map((m) => ({
           id: m.id,
           role: m.role,
@@ -530,6 +535,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     }));
   },
 }));
+
+useStudioStore.subscribe((s, prev) => {
+  if (settingsChanged(s, prev)) saveSettings(s);
+});
 
 // Capabilities follow the model that chats will use, so re-resolve when it or its engine changes.
 useStudioStore.subscribe((s, prev) => {

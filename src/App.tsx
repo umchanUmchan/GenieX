@@ -22,7 +22,7 @@ const TABS: { id: WorkbenchTab; label: string }[] = [
 ];
 
 export function App() {
-  const { activeTab, setActiveTab, init } = useStudioStore();
+  const { activeTab, setActiveTab, init, openPane, closePane } = useStudioStore();
 
   useEffect(() => {
     void init();
@@ -44,6 +44,15 @@ export function App() {
       window.removeEventListener("drop", block);
     };
   }, []);
+
+  useEffect(() => {
+    if (!openPane) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closePane();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openPane, closePane]);
 
   // These views are mounted on first visit and then only hidden, so a running arena or bench,
   // the chat draft and the cloud job list survive a tab switch. The store view keeps its state
@@ -93,6 +102,15 @@ export function App() {
         </section>
 
         <InspectorPane />
+        {openPane && (
+          <div
+            aria-hidden
+            onClick={closePane}
+            className={`fixed left-[46px] right-0 top-10 bottom-6 z-30 bg-black/50 ${
+              openPane === "explorer" ? "md:hidden" : "xl:hidden"
+            }`}
+          />
+        )}
       </div>
 
       <StatusBar />

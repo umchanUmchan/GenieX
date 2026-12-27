@@ -25,7 +25,7 @@ export function StatusBar() {
   return (
     <footer className="h-6 shrink-0 bg-[#090A0D] border-t border-[#232734] px-3 flex items-center justify-between gap-3 text-[11px] font-mono-tabular text-[#8B92A5] select-none">
       <span className="truncate">{endpointText}</span>
-      <span className="shrink-0 flex items-center gap-2.5">
+      <span className="shrink-0 flex items-center gap-2.5 whitespace-nowrap">
         {samples.length > 1 && (
           <Sparkline
             width={64}
@@ -39,11 +39,11 @@ export function StatusBar() {
           TTFT {lastTtftMs}ms | Decode {lastDecodeTps} tok/s
           {live ? ` (live ${formatTps(live)})` : ""}
         </span>
-        <span title={latest?.engine ? `${latest.engine.name} pid ${latest.engine.pid}` : "No engine process running"}>
+        <span className="hidden md:inline" title={latest?.engine ? `${latest.engine.name} pid ${latest.engine.pid}` : "No engine process running"}>
           Eng {latest?.engine ? formatMb(latest.engine.rssMb) : "-"}
         </span>
-        <span title={latest?.gpu.reason ?? "GPU utilisation"}>GPU {formatUtil(latest?.gpu)}</span>
-        <span title={latest?.npu.reason ?? "NPU utilisation"}>NPU {formatUtil(latest?.npu)}</span>
+        <span className="hidden md:inline" title={latest?.gpu.reason ?? "GPU utilisation"}>GPU {formatUtil(latest?.gpu)}</span>
+        <span className="hidden md:inline" title={latest?.npu.reason ?? "NPU utilisation"}>NPU {formatUtil(latest?.npu)}</span>
         <span>RAM {ram}</span>
       </span>
     </footer>
