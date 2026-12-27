@@ -107,6 +107,8 @@ pub async fn telemetry_sample(
     let cpu_percent = tele.sys.global_cpu_usage() as f64;
     let (gpu, npu) = tele.util.read();
     drop(tele);
+    let status = status_text.and_then(|t| serde_json::from_str(&t).ok()).map(|v| telemetry::parse_status(&v));
+    let npu = telemetry::npu_visibility(npu, status.as_ref());
     if !npu.available {
         if let Some(r) = &npu.reason {
             notes.push(format!("NPU utilisation: {r}"));
@@ -125,7 +127,7 @@ pub async fn telemetry_sample(
         throughput,
         requests_processing: now_counters.as_ref().map(|c| c.requests_processing),
         kv_cache_ratio: now_counters.as_ref().and_then(|c| c.kv_cache_ratio),
-        status: status_text.and_then(|t| serde_json::from_str(&t).ok()).map(|v| telemetry::parse_status(&v)),
+        status,
         notes,
     })
 }

@@ -15,6 +15,16 @@ use std::collections::BTreeMap;
 pub const NPU_PATHS: &[&str] = &["\\NPU Engine(*)\\Utilization Percentage"];
 pub const GPU_PATHS: &[&str] = &["\\GPU Engine(*)\\Utilization Percentage"];
 
+/// One process's share of one engine cannot pass 100%. Readings a little above it are
+/// timing jitter (106% was seen), but a process that is exiting can leave one absurd
+/// sample (587.5% and 1,968.5% seen on a Snapdragon X Elite). Such readings are dropped
+/// instead of being clamped into a false 100%.
+pub const MAX_PLAUSIBLE_PERCENT: f64 = 150.0;
+
+pub fn plausible(v: f64) -> bool {
+    v.is_finite() && (0.0..=MAX_PLAUSIBLE_PERCENT).contains(&v)
+}
+
 /// Highest value among the instances, ignoring non-finite readings.
 pub fn peak(values: &[f64]) -> Option<f64> {
     values.iter().copied().filter(|v| v.is_finite()).fold(None, |m, v| Some(m.map_or(v, |x: f64| x.max(v))))
@@ -51,7 +61,7 @@ pub fn split_engines(items: &[(String, f64)], npu_luids: &[String]) -> (Vec<f64>
     let mut gpu_engines: BTreeMap<String, f64> = BTreeMap::new();
     let mut npu_engines: BTreeMap<String, f64> = BTreeMap::new();
     for (name, value) in items {
-        if !value.is_finite() {
+        if !plausible(*value) {
             continue;
         }
         match engine_of(name) {
@@ -215,7 +225,10 @@ impl UtilQueries {
         };
 
         let npu = if let Some(q) = self.npu.as_mut() {
-            to_util(q.read(), "collecting (first sample)")
+            match q.read() {
+                Some(v) => to_util(Some(v.into_iter().filter(|x| plausible(*x)).collect()), "no valid NPU Engine readings"),
+                None => to_util(None, "collecting (first sample)"),
+            }
         } else if self.npu_luids.is_empty() {
             to_util(None, "no NPU Engine performance counters (no NPU, or Windows without NPU counters)")
         } else if !have_gpu_counters {
@@ -285,6 +298,22 @@ mod tests {
         let items = vec![("pid_1_luid_0x00000000_0x00011CAA_phys_0_eng_0_engtype_Compute".to_string(), 40.0)];
         let (gpu, npu) = split_engines(&items, &[]);
         assert_eq!((gpu, npu), (vec![40.0], vec![]));
+    }
+
+    #[test]
+    fn an_absurd_reading_from_an_exiting_process_is_dropped() {
+        // Captured when a GGUF run on the NPU ended: the process's last NPU sample.
+        let items = vec![
+            ("pid_29996_luid_0x00000000_0x00011CAA_phys_0_eng_0_engtype_Compute".to_string(), 1968.5),
+            ("pid_5376_luid_0x00000000_0x00010D5B_phys_0_eng_0_engtype_3D".to_string(), 106.0),
+            ("pid_7_luid_0x00000000_0x00010D5B_phys_0_eng_1_engtype_Compute".to_string(), -3.0),
+        ];
+        let (gpu, npu) = split_engines(&items, &["0x00000000_0x00011CAA".to_string()]);
+        assert!(npu.is_empty(), "not a false 100%: {npu:?}");
+        assert_eq!(npu_from_gpu_engines(npu).percent, 0.0);
+        // jitter just above 100% is kept and clamped
+        assert_eq!(to_util(Some(gpu), "x").percent, 100.0);
+        assert!(plausible(0.0) && plausible(150.0) && !plausible(150.1) && !plausible(f64::NAN));
     }
 
     #[test]

@@ -128,6 +128,36 @@ pub fn parse_status(v: &Value) -> ServeStatus {
     }
 }
 
+// ---- NPU work Windows cannot see ------------------------------------------------
+
+/// A loaded model whose NPU work Windows performance counters do not see: llama.cpp on the
+/// Hexagon NPU. During a GGUF run on `HTP0` (Snapdragon X Elite) the NPU's counter stayed
+/// at 0% while the engine used about one CPU core; on the CPU the same run used about
+/// eleven. QAIRT models on the NPU do show up (94% in the same check).
+pub fn npu_invisible_model(status: &ServeStatus) -> Option<&ModelState> {
+    status.models.iter().find(|m| {
+        let device = m.device.to_ascii_lowercase();
+        m.runtime.eq_ignore_ascii_case("llama_cpp") && (device.contains("htp") || device == "npu")
+    })
+}
+
+/// While such a model is loaded, a 0% NPU reading would look like an idle NPU, so the
+/// reading is reported as unavailable with the reason instead.
+pub fn npu_visibility(npu: EngineUtil, status: Option<&ServeStatus>) -> EngineUtil {
+    match status.and_then(npu_invisible_model) {
+        Some(m) => EngineUtil {
+            available: false,
+            percent: 0.0,
+            instances: npu.instances,
+            reason: Some(format!(
+                "not measurable: llama.cpp on the Hexagon NPU ({}) is not visible to Windows performance counters",
+                m.device
+            )),
+        },
+        None => npu,
+    }
+}
+
 // ---- the sample the UI polls -----------------------------------------------------
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -218,5 +248,28 @@ mod tests {
         assert_eq!(s.models[0].state, "active");
         assert_eq!(s.models[0].device, "npu");
         assert_eq!(parse_status(&json!({})).models.len(), 0);
+    }
+
+    #[test]
+    fn llama_cpp_on_the_npu_is_reported_as_not_measurable() {
+        let status = |runtime: &str, device: &str| {
+            parse_status(&json!({"alive":true,"models":[
+                {"id":"m","runtime":runtime,"device":device,"state":"idle","idle_seconds":0}]}))
+        };
+        let reading = EngineUtil { available: true, percent: 0.0, instances: 1, reason: None };
+
+        // as geniex v0.10.0 / v0.13.0 report a GGUF model loaded on the NPU
+        let u = npu_visibility(reading.clone(), Some(&status("llama_cpp", "HTP0")));
+        assert!(!u.available);
+        assert!(u.reason.as_deref().unwrap().contains("HTP0"));
+        assert!(!npu_visibility(reading.clone(), Some(&status("llama_cpp", "npu"))).available);
+
+        // QAIRT on the NPU and llama.cpp elsewhere keep the counter reading
+        for (runtime, device) in [("qairt", "NPU"), ("llama_cpp", "cpu"), ("llama_cpp", "gpu")] {
+            let u = npu_visibility(reading.clone(), Some(&status(runtime, device)));
+            assert!(u.available && u.reason.is_none(), "{runtime}/{device}");
+        }
+        assert!(npu_visibility(reading.clone(), None).available);
+        assert!(npu_visibility(reading, Some(&parse_status(&json!({"alive":true,"models":[]})))).available);
     }
 }
