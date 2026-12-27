@@ -11,10 +11,13 @@ import {
   fetchRuntimeStatus,
   listenRuntimeLog,
   modelCapabilities,
+  storeSnapshot,
   sttStatus,
   streamChat,
   streamMockChat,
 } from "../lib/tauri";
+import { isTauri } from "@tauri-apps/api/core";
+import { installedModels, modelsForTarget, replacementModel } from "../lib/storeLogic";
 import { speak, stopSpeaking } from "../lib/tts";
 import type {
   BackendMode,
@@ -208,18 +211,18 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   refreshCatalog: async () => {
     try {
-      const models = await fetchModelCatalog();
+      // Live mode lists what is on this PC. The sample catalog is for the mock simulator, and
+      // gives model names to ask a remote host for.
+      const { backendMode, target } = get();
+      const real = backendMode === "live" && target !== "remote" && isTauri();
+      const models = real ? installedModels(await storeSnapshot()) : await fetchModelCatalog();
       set((s) => {
-        // Prefer a runnable local GGUF when the current selection is a catalog-only entry.
-        const firstLocal = models.find((m) => m.category === "local" && m.installed);
-        const current = models.find((m) => m.id === s.activeModelId);
-        const needsSwitch =
-          s.target === "x64" && s.backendMode === "live" && current?.category !== "local" && firstLocal;
+        // The target or mode may have changed while `geniex list` was running.
+        if (s.target !== target || s.backendMode !== backendMode) return {};
+        const next = real ? replacementModel(s.activeModelId, modelsForTarget(models, target)) : undefined;
         return {
           models,
-          ...(needsSwitch
-            ? { activeModelId: firstLocal.id, activeModelLane: firstLocal.lane }
-            : {}),
+          ...(next ? { activeModelId: next.id, activeModelLane: next.lane } : {}),
         };
       });
     } catch (err) {
@@ -265,6 +268,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setBackendMode: (backendMode) => {
     set({ backendMode });
     get().appendLog("orchestrator", `Backend mode: ${backendMode}`);
+    void get().refreshCatalog();
   },
 
   setActiveTab: (activeTab) => set({ activeTab }),
