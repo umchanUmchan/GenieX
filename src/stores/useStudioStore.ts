@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { stopArena } from "../lib/arenaRunner";
+import { chatHistory } from "../lib/chatHistory";
 import {
+  cancelChat,
   dbCreateSession,
   dbDeleteSession,
   dbListSessions,
@@ -19,6 +21,7 @@ import {
 import { isTauri } from "@tauri-apps/api/core";
 import { installedModels, modelsForTarget, replacementModel } from "../lib/storeLogic";
 import { loadSettings, saveSettings, settingsChanged } from "../lib/settings";
+import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
 import type {
   BackendMode,
@@ -37,9 +40,6 @@ import type {
   UiMode,
   WorkbenchTab,
 } from "../types/studio";
-
-/** Messages replayed to the model on each turn (older ones are dropped to protect nctx). */
-const MAX_HISTORY_MESSAGES = 12;
 
 export type SidePane = "explorer" | "inspector";
 
@@ -405,11 +405,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             ? "WHISPER_STT · mic_16k.wav"
             : undefined);
 
-    // Replay history before adding the new turn (errors and empty replies are skipped).
-    const history = state.turns
-      .filter((t) => !t.error && t.content.trim())
-      .slice(-MAX_HISTORY_MESSAGES)
-      .map((t) => ({ role: t.role, content: t.content }));
+    // Taken before the new turn is added.
+    const history = chatHistory(state.turns, hasImage, state.caps?.vision);
 
     // Mark as streaming before the first await, so a double Enter cannot send twice.
     const userId = newId("u");
@@ -418,7 +415,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       isStreaming: true,
       turns: [
         ...s.turns,
-        { id: userId, role: "user", content: clean, attachmentLabel },
+        { id: userId, role: "user", content: clean, attachmentLabel, images: hasImage ? images : undefined },
         { id: assistantId, role: "assistant", content: "", engineBadge: "Starting..." },
       ],
     }));
@@ -457,7 +454,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       `POST ${backendMode === "mock" ? "mock" : "live"} stream target=${target} model=${activeModelId}`,
     );
 
-    const apply = (chunk: StreamChunk) => {
+    let looped = false;
+    const apply = (raw: StreamChunk) => {
+      // What still arrives after the stop is more of the same.
+      const chunk = looped ? { ...raw, token: "", reasoning: "" } : raw;
       set((s) => ({
         lastTtftMs: chunk.ttftMs ?? s.lastTtftMs,
         lastDecodeTps: chunk.decodeTps ?? s.lastDecodeTps,
@@ -476,6 +476,16 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             : t,
         ),
       }));
+      if (looped || !chunk.token) return;
+      const content = get().turns.find((t) => t.id === assistantId)?.content ?? "";
+      const cut = loopCut(content);
+      if (cut === null) return;
+      looped = true;
+      set((s) => ({
+        turns: s.turns.map((t) => (t.id === assistantId ? { ...t, content: content.slice(0, cut).trimEnd(), looped } : t)),
+      }));
+      get().appendLog("orchestrator", "Reply stopped: the model kept repeating itself");
+      if (!chunk.done) void cancelChat().catch((err) => get().appendLog("orchestrator", `Cancel failed: ${String(err)}`));
     };
 
     stopSpeaking();

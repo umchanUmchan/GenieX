@@ -8,6 +8,7 @@ const saveMessage = vi.fn();
 const loadMessages = vi.fn();
 const deleteSession = vi.fn();
 const mockChat = vi.fn<Chat>();
+const cancelChat = vi.fn();
 const loadModel = vi.fn();
 const defaultChipset = vi.fn();
 vi.mock("../lib/tauri", async (orig) => ({
@@ -18,7 +19,7 @@ vi.mock("../lib/tauri", async (orig) => ({
   dbDeleteSession: (id: string) => deleteSession(id),
   dbListSessions: async () => [],
   streamMockChat: (p: unknown, cb: (c: StreamChunk) => void) => mockChat(p, cb),
-  cancelChat: async () => {},
+  cancelChat: () => cancelChat(),
   loadModel: (...a: unknown[]) => loadModel(...a),
   aihubStatus: async () => null,
   aihubDefaultChipset: (cpu: string) => defaultChipset(cpu),
@@ -47,6 +48,8 @@ beforeEach(() => {
     f.mockReset();
   }
   mockChat.mockResolvedValue(undefined);
+  cancelChat.mockReset();
+  cancelChat.mockResolvedValue(undefined);
   useStudioStore.setState({ backendMode: "mock", target: "x64", turns: [], activeSessionId: null, isStreaming: false });
 });
 
@@ -73,6 +76,24 @@ describe("beginner and expert mode", () => {
     useStudioStore.setState({ uiMode: "expert", isStreaming: true });
     studio().setUiMode("beginner");
     expect(studio().uiMode).toBe("expert");
+  });
+});
+
+describe("a reply that repeats itself", () => {
+  it("is stopped once, trimmed and saved without the repeats", async () => {
+    mockChat.mockImplementation(async (_p, onChunk) => {
+      onChunk(chunk({ token: "A whale. " }));
+      for (let i = 0; i < 200; i++) onChunk(chunk({ token: "It is blue, very blue. " }));
+      onChunk(chunk({ done: true, totalTokens: 9 }));
+    });
+    await studio().sendPrompt("hello");
+    expect(cancelChat).toHaveBeenCalledTimes(1);
+    const reply = studio().turns[1];
+    expect(reply.looped).toBe(true);
+    expect(reply.content.startsWith("A whale. ")).toBe(true);
+    expect(reply.content.length).toBeLessThan(60);
+    expect((saveMessage.mock.calls[1][0] as MessageRow).content).toBe(reply.content);
+    expect(studio().isStreaming).toBe(false);
   });
 });
 

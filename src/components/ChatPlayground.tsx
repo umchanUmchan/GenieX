@@ -443,6 +443,8 @@ export function ChatPlayground() {
                 <div className="text-[13px] text-[#8B92A5]">{isStreaming && last ? t.waiting : ""}</div>
               )}
 
+              {turn.looped && <div className="mt-1.5 text-[12.5px] text-[#8B92A5]">{t.looped}</div>}
+
               {turn.error && (
                 <div className="text-[12.5px] text-[#FBBF24] whitespace-pre-wrap break-words">
                   {simple &&
