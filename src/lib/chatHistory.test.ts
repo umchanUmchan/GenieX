@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChatTurn } from "../types/studio";
-import { chatHistory, MAX_HISTORY_MESSAGES, PICTURE_INSTRUCTION } from "./chatHistory";
+import { chatHistory, MAX_HISTORY_MESSAGES, INSTRUCTION } from "./chatHistory";
 
 let n = 0;
 const user = (content: string, images?: string[]): ChatTurn => ({ id: `t${n++}`, role: "user", content, images });
@@ -11,18 +11,25 @@ const IMG2 = "data:image/jpeg;base64,BBBB";
 describe("chat history", () => {
   it("replays a text chat, without failed or empty replies and within the limit", () => {
     const chat = Array.from({ length: 20 }, (_, i) => (i % 2 ? ai(`a${i}`) : user(`u${i}`)));
-    expect(chatHistory(chat, false, true).map((m) => m.content)).toEqual(chat.slice(-MAX_HISTORY_MESSAGES).map((t) => t.content));
+    expect(chatHistory(chat, false, false).map((m) => m.content)).toEqual(chat.slice(-MAX_HISTORY_MESSAGES).map((t) => t.content));
     expect(chatHistory([user("a"), ai("", undefined), ai("half", "lost")], false, null)).toEqual([{ role: "user", content: "a" }]);
   });
 
+  it("starts a text chat with the instruction only for a model that takes pictures", () => {
+    expect(chatHistory([], false, true)).toEqual([INSTRUCTION]);
+    expect(chatHistory([user("a")], false, true)).toEqual([INSTRUCTION, { role: "user", content: "a" }]);
+    expect(chatHistory([], false, false)).toEqual([]);
+    expect(chatHistory([], false, null)).toEqual([]);
+  });
+
   it("gives a new picture a fresh context", () => {
-    expect(chatHistory([user("who are you"), ai("I am a language model")], true, true)).toEqual([PICTURE_INSTRUCTION]);
+    expect(chatHistory([user("who are you"), ai("I am a language model")], true, true)).toEqual([INSTRUCTION]);
   });
 
   it("sends the latest picture again with a follow-up, and nothing from before it", () => {
     const chat = [user("hi"), ai("hello"), user("old", [IMG]), ai("a cat"), user("new", [IMG2]), ai("a dog")];
     expect(chatHistory(chat, false, null)).toEqual([
-      PICTURE_INSTRUCTION,
+      INSTRUCTION,
       { role: "user", content: "new", images: [IMG2] },
       { role: "assistant", content: "a dog" },
     ]);

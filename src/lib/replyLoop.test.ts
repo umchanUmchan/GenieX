@@ -18,6 +18,11 @@ describe("reply loops", () => {
     expect(text.slice(0, loopCut(text)!)).toBe(unit);
   });
 
+  it("stops a short phrase after about ten repeats", () => {
+    const text = "후아유는 정해진 단어가 " + "**“후아유”**라는 단어를 ".repeat(10);
+    expect(text.slice(0, loopCut(text)!).match(/라는/g)).toHaveLength(1);
+  });
+
   it("finds a loop of whole paragraphs", () => {
     const unit = "저는 **대형 언어 모델**입니다.  \n**Qwen**라는 이름으로 알려져 있으며, **Alibaba**에서 개발했습니다.  \n\n";
     expect(loopCut("안녕하세요!\n" + unit.repeat(6))).not.toBeNull();

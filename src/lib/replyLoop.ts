@@ -6,7 +6,7 @@
 const MIN_PERIOD = 8;
 const MAX_PERIOD = 400;
 const MIN_REPEATS = 5;
-const MIN_LENGTH = 240;
+const MIN_LENGTH = 150;
 
 /** Rules, padding and rows of numbers repeat on purpose; a phrase has several different letters. */
 function isPhrase(unit: string): boolean {
