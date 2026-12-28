@@ -13,6 +13,7 @@ import {
   fetchRuntimeStatus,
   listenRuntimeLog,
   modelCapabilities,
+  readAhead,
   storeSnapshot,
   sttStatus,
   streamChat,
@@ -140,6 +141,8 @@ function newId(prefix: string): string {
 
 let logListenerStarted = false;
 let capsTicket = 0;
+/** Stop was pressed during the current reply. */
+let stopPressed = false;
 
 // A failed reply is stored in `content` alone (no schema change): the partial answer, this
 // marker (U+001E does not occur in model text), then the error. Without a partial answer the
@@ -421,6 +424,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   stopStreaming: async () => {
     if (!get().isStreaming) return;
+    stopPressed = true;
     get().appendLog("orchestrator", "Cancel requested");
     // Also flags a running arena to stop: cancelling its current request alone would not.
     await stopArena();
@@ -451,6 +455,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const history = chatHistory(state.turns, hasImage, state.caps?.vision, clean, state.contextLength);
 
     // Mark as streaming before the first await, so a double Enter cannot send twice.
+    stopPressed = false;
     const userId = newId("u");
     const assistantId = newId("a");
     set((s) => ({
@@ -532,6 +537,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     };
 
     stopSpeaking();
+    let sent: ChatRequestPayload | undefined;
     try {
       if (backendMode === "mock") {
         await streamMockChat(
@@ -551,6 +557,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           enableThink: state.enableThink,
           device: requestDevice(state, target, activeModelId),
         };
+        sent = request;
         const record = replyRecorder({ source: "chat", target, model: activeModelId, device: request.device, contextLength: request.nCtx });
         await streamChat(target, request, (chunk) => {
           apply(chunk);
@@ -604,6 +611,15 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         }
       }
       set({ isStreaming: false });
+      // After Stop the PC should go quiet, and the efficiency mode saves the work in case no
+      // question follows.
+      if (sent && final?.content.trim() && !final.error && !stopPressed && sent.powerMode !== "efficiency") {
+        // The next question is taken to be about as long as this one.
+        const next = chatHistory(get().turns, false, get().caps?.vision, clean, sent.nCtx);
+        void readAhead(target, { ...sent, history: next, images: [], audios: [] }).catch((err) =>
+          get().appendLog("orchestrator", `Reading ahead failed: ${String(err)}`),
+        );
+      }
       if (get().ttsEnabled && final && !final.error && final.content.trim()) {
         speak(splitAnswer(final.content));
       }

@@ -5,9 +5,9 @@
 //! first run (SHA256-verified) or imported from an offline ZIP into
 //! `%LOCALAPPDATA%\GenieXStudio\runtimes\`.
 
-use super::backend::{AudioStyle, ChatRequest, ChunkSink, InferenceBackend, LogSink};
+use super::backend::{AudioStyle, ChatRequest, ChunkSink, HistoryMessage, InferenceBackend, LogSink};
 use super::device::{parse_device_list, pick_gpus, ComputeDevice};
-use super::{InstallProgress, ProgressSink};
+use super::{InstallProgress, ProgressSink, StreamChunk};
 use crate::modelstore::{self, GgufModel};
 use super::proc::{free_port, local_client, run_capture, spawn_managed, stop_child, wait_http_ready};
 use super::sse::stream_chat_completions;
@@ -15,21 +15,27 @@ use crate::hardware::{self, DxCoreAdapterInfo};
 use crate::telemetry::memory::{EngineMemory, MemoryTracker};
 use async_trait::async_trait;
 use futures_util::StreamExt;
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, Notify};
+use tokio::task::JoinHandle;
 
 const SERVER_EXE: &str = "llama-server.exe";
 /// The recent releases, newest first. Not `/releases/latest`: ggml-org publishes its
 /// binaries as `bNNNN` pre-releases, and "latest" can point at a release without assets.
 const RELEASES_API: &str = "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=20";
 pub const BADGE: &str = "x64 Compat Engine · Vulkan/CPU";
+/// Prompt tokens per batch. llama-server drops a cancelled request only between two batches; with
+/// its default of 2048 a PC without a graphics card can be busy for half a minute. The speed was the
+/// same with both on a CPU.
+const BATCH_TOKENS: &str = "512";
 const DOWNLOAD_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 /// Longest silence accepted from a download server. There is no total timeout: files are large.
 const DOWNLOAD_STALL_TIMEOUT: Duration = Duration::from_secs(60);
@@ -52,6 +58,19 @@ struct Running {
     device: ComputeDevice,
     /// Started without `-ngl` because the whole model did not fit in graphics memory.
     split: bool,
+}
+
+/// The engine reading a finished reply before the next question comes.
+struct ReadAhead {
+    /// `history_id` of what it reads.
+    history: u64,
+    task: JoinHandle<()>,
+}
+
+fn history_id(history: &[HistoryMessage]) -> u64 {
+    let mut h = DefaultHasher::new();
+    history.hash(&mut h);
+    h.finish()
 }
 
 /// Lines llama.cpp prints when a model or its buffers do not fit in graphics memory or RAM.
@@ -82,6 +101,7 @@ pub struct X64CompatAdapter {
     memory: MemoryTracker,
     /// `log_args` of the installed llama-server, with the file time they were read at.
     log_args: Mutex<Option<(SystemTime, Vec<String>)>>,
+    read_ahead: std::sync::Mutex<Option<ReadAhead>>,
 }
 
 impl X64CompatAdapter {
@@ -102,6 +122,7 @@ impl X64CompatAdapter {
             running: Mutex::new(None),
             memory: MemoryTracker::default(),
             log_args: Mutex::new(None),
+            read_ahead: std::sync::Mutex::new(None),
         }
     }
 
@@ -231,7 +252,88 @@ impl X64CompatAdapter {
         args
     }
 
+    fn chat_url(port: u16) -> String {
+        format!("http://127.0.0.1:{port}/v1/chat/completions")
+    }
+
+    fn chat_body(req: &ChatRequest) -> Map<String, Value> {
+        let mut body = req.openai_body_with(AudioStyle::LlamaServer);
+        body.insert("reasoning_format".into(), json!("deepseek"));
+        body.insert(
+            "chat_template_kwargs".into(),
+            json!({ "enable_thinking": req.enable_think }),
+        );
+        body
+    }
+
+    /// Makes the engine read `req.history` while the user reads the reply, so that the next
+    /// question only has to wait for itself to be read.
+    ///
+    /// The engine keeps the tokens it generated, but they are not what the next request starts
+    /// with: chat templates leave the thinking out of earlier replies (Qwen3 also an empty one),
+    /// and a long chat loses its oldest messages. From the first difference on, all is read again.
+    ///
+    /// Does nothing unless the engine already runs with the settings of `req`. `chat_started` is
+    /// asked last, so that this never gets in the way of a chat that has just begun.
+    pub async fn read_ahead(&self, req: &ChatRequest, chat_started: impl Fn() -> bool) {
+        let Ok(model_path) = self.resolve_model(&req.model) else { return };
+        let port = match self.running.lock().await.as_ref() {
+            Some(r) if r.model_path == model_path && r.n_ctx == req.n_ctx && r.device == req.device => r.port,
+            _ => return,
+        };
+        // The template needs a question after the last reply. The next one takes its place, and
+        // the engine keeps everything before it.
+        let next = ChatRequest { prompt: ".".into(), images: Vec::new(), audios: Vec::new(), ..req.clone() };
+        let mut body = Self::chat_body(&next);
+        body.insert("stream".into(), json!(false));
+        body.remove("stream_options");
+        body.insert("max_tokens".into(), json!(0));
+        let request = self.client.post(Self::chat_url(port)).json(&body);
+
+        let mut slot = self.read_ahead.lock().unwrap();
+        if chat_started() {
+            return;
+        }
+        let log = self.log.clone();
+        let task = tokio::spawn(async move {
+            let done = async { request.send().await?.error_for_status()?.json::<Value>().await };
+            match done.await {
+                Ok(v) => {
+                    let timing = |name: &str| v.pointer(&format!("/timings/{name}")).and_then(Value::as_f64).unwrap_or(0.0);
+                    log(
+                        "llama-server",
+                        &format!("read ahead for the next question: {} tokens in {:.0} ms", timing("prompt_n"), timing("prompt_ms")),
+                    );
+                }
+                // The next question is then read as a whole, as without this.
+                Err(e) => log("llama-server", &format!("reading ahead failed: {e}")),
+            }
+        });
+        if let Some(old) = slot.replace(ReadAhead { history: history_id(&req.history), task }) {
+            old.task.abort();
+        }
+    }
+
+    /// Ends the reading ahead before a chat starts. If it reads what `req` starts with, it is
+    /// waited for: the same tokens would have to be read anyway. `false` when Stop was pressed.
+    async fn finish_read_ahead(&self, req: &ChatRequest, cancel: &Notify) -> bool {
+        let Some(mut ahead) = self.read_ahead.lock().unwrap().take() else { return true };
+        if ahead.history == history_id(&req.history) {
+            tokio::select! {
+                _ = &mut ahead.task => return true,
+                _ = cancel.notified() => {}
+            }
+            ahead.task.abort();
+            return false;
+        }
+        ahead.task.abort();
+        true
+    }
+
     async fn stop_locked(&self, slot: &mut Option<Running>) {
+        if let Some(ahead) = self.read_ahead.lock().unwrap().take() {
+            ahead.task.abort();
+        }
         if let Some(mut r) = slot.take() {
             (self.log)("llama-server", "stopping server");
             stop_child(&mut r.child).await;
@@ -609,6 +711,7 @@ impl InferenceBackend for X64CompatAdapter {
                 .arg(&model_path)
                 .args(["--host", "127.0.0.1", "--port", &port.to_string()])
                 .args(["-c", &req.n_ctx.to_string()])
+                .args(["-b", BATCH_TOKENS])
                 .args(&offload)
                 .args(&log_args)
                 .arg("--metrics");
@@ -686,19 +789,23 @@ impl InferenceBackend for X64CompatAdapter {
             let slot = self.running.lock().await;
             slot.as_ref().map(|r| r.port).ok_or("llama-server is not running")?
         };
-        let mut body = req.openai_body_with(AudioStyle::LlamaServer);
-        body.insert("reasoning_format".into(), json!("deepseek"));
-        body.insert(
-            "chat_template_kwargs".into(),
-            json!({ "enable_thinking": req.enable_think }),
-        );
+        let started = Instant::now();
+        if !self.finish_read_ahead(req, &cancel).await {
+            return sink(StreamChunk { done: true, engine_badge: BADGE.to_string(), ..Default::default() });
+        }
+        // The user waited for this too, so it belongs to the time to the first token.
+        let waited = started.elapsed().as_millis() as u64;
+        let mut sink = |mut chunk: StreamChunk| {
+            chunk.ttft_ms = chunk.ttft_ms.map(|ms| ms + waited);
+            sink(chunk)
+        };
         stream_chat_completions(
             &self.client,
-            &format!("http://127.0.0.1:{port}/v1/chat/completions"),
+            &Self::chat_url(port),
             None,
-            Value::Object(body),
+            Value::Object(Self::chat_body(req)),
             BADGE,
-            sink,
+            &mut sink,
             cancel,
         )
         .await
@@ -823,6 +930,43 @@ mod tests {
         let a = adapter(&std::env::temp_dir().join("geniex-studio-no-runtime"));
         assert_eq!(a.resolve_device(ComputeDevice::Cpu).await, Ok((0, vec![])));
         assert!(a.resolve_device(ComputeDevice::Npu).await.unwrap_err().starts_with("DEVICE_UNAVAILABLE"));
+    }
+
+    #[tokio::test]
+    async fn a_chat_waits_only_for_the_reading_it_can_use() {
+        let a = adapter(&std::env::temp_dir().join("geniex-studio-no-runtime"));
+        let chat = |reply: &str| -> ChatRequest {
+            serde_json::from_value(json!({
+                "model": "m", "prompt": "and then?",
+                "history": [{ "role": "user", "content": "hi" }, { "role": "assistant", "content": reply }]
+            }))
+            .unwrap()
+        };
+        let read = |millis: u64| {
+            let done = Arc::new(AtomicBool::new(false));
+            let flag = done.clone();
+            let task = tokio::spawn(async move {
+                tokio::time::sleep(Duration::from_millis(millis)).await;
+                flag.store(true, Ordering::Relaxed);
+            });
+            *a.read_ahead.lock().unwrap() = Some(ReadAhead { history: history_id(&chat("yo").history), task });
+            done
+        };
+        let stop = Notify::new();
+
+        let done = read(50);
+        assert!(a.finish_read_ahead(&chat("yo"), &stop).await);
+        assert!(done.load(Ordering::Relaxed), "the next question needs it");
+
+        let started = Instant::now();
+        let done = read(60_000);
+        assert!(a.finish_read_ahead(&chat("another chat"), &stop).await);
+        assert!(!done.load(Ordering::Relaxed) && started.elapsed() < Duration::from_secs(30));
+
+        read(60_000);
+        stop.notify_one();
+        assert!(!a.finish_read_ahead(&chat("yo"), &stop).await, "Stop works while it waits");
+        assert!(a.finish_read_ahead(&chat("yo"), &stop).await, "nothing is left to wait for");
     }
 
     #[test]

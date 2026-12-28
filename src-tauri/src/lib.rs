@@ -230,6 +230,16 @@ async fn stream_chat(
     Ok(())
 }
 
+/// Lets the engine read the finished exchange (`request.history`) before the next question.
+/// Only the x64 engine does this.
+#[tauri::command]
+async fn read_ahead(state: State<'_, AppState>, target: String, request: ChatRequest) -> Result<(), String> {
+    if target == "x64" {
+        state.x64.read_ahead(&request, || !state.cancel.lock().unwrap().is_empty()).await;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 fn cancel_chat(state: State<'_, AppState>) {
     for (_, n) in state.cancel.lock().unwrap().iter() {
@@ -443,6 +453,7 @@ pub fn run() {
             list_models,
             stream_chat_mock,
             stream_chat,
+            read_ahead,
             commands_update::update_check,
             commands_update::update_install,
             commands_engine::engine_versions,
