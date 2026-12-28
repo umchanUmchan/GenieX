@@ -1,4 +1,5 @@
 import { Sprout } from "lucide-react";
+import { noModelFor } from "../lib/storeLogic";
 import { engineState, formatMb } from "../lib/telemetry";
 import { useStudioStore } from "../stores/useStudioStore";
 import { useTelemetryStore } from "../stores/useTelemetryStore";
@@ -16,6 +17,8 @@ export function TitleBar() {
     setTarget,
     activeModelId,
     activeModelLane,
+    models,
+    catalogLoaded,
     setActiveTab,
     hardware,
     backendMode,
@@ -25,6 +28,7 @@ export function TitleBar() {
     language,
   } = useStudioStore();
   const easyMode = language === "ko" ? "쉬운 모드" : "Easy mode";
+  const noModel = noModelFor({ models, catalogLoaded, live: backendMode === "live" }, target);
   const latest = useTelemetryStore((t) => t.latest);
   const eng = engineState(latest);
   const engColor =
@@ -54,9 +58,13 @@ export function TitleBar() {
       </div>
 
       <div className="flex-1 max-w-[500px] h-7 bg-pane border border-line rounded-[5px] px-2.5 flex items-center justify-between gap-2 min-w-0">
-        <span title={activeModelId} className="font-mono-tabular text-[12px] text-fg truncate">
-          {activeModelId} <span className="text-muted">({activeModelLane})</span>
-        </span>
+        {noModel ? (
+          <span className="text-[12px] text-muted truncate">No model yet</span>
+        ) : (
+          <span title={activeModelId} className="font-mono-tabular text-[12px] text-fg truncate">
+            {activeModelId} <span className="text-muted">({activeModelLane})</span>
+          </span>
+        )}
         <button
           onClick={() => setActiveTab("models")}
           className="shrink-0 bg-raised hover:bg-line text-muted hover:text-fg px-2 py-0.5 rounded-[3px] text-[11px] cursor-pointer transition-colors"
