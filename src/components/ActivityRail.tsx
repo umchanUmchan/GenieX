@@ -6,7 +6,7 @@ const RAIL_ITEMS: { id: WorkbenchTab; label: string; Icon: typeof MessageSquare 
   { id: "chat", label: "Playground", Icon: MessageSquare },
   { id: "arena", label: "A/B Arena & Bench", Icon: BarChart2 },
   { id: "models", label: "AI Hub Store", Icon: Box },
-  { id: "cloud", label: "Cloud BYOM", Icon: Cloud },
+  { id: "cloud", label: "AI Hub Cloud", Icon: Cloud },
 ];
 
 export function ActivityRail() {

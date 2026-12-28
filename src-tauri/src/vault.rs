@@ -8,7 +8,7 @@ pub const AIHUB_TARGET: &str = "GenieXStudio/aihub-api-token";
 pub fn validate_token(t: &str) -> Result<String, String> {
     let t = t.trim();
     if t.len() < 8 || t.len() > 512 {
-        return Err("The token looks too short or too long. Copy it from AI Hub: Settings, API Token.".into());
+        return Err("The token looks too short or too long. Copy it from AI Hub: Account, Settings, API Token.".into());
     }
     if t.chars().any(|c| c.is_whitespace() || c.is_control()) || t.starts_with('-') {
         return Err("The token must be a single word without spaces.".into());

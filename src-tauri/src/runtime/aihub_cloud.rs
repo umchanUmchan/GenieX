@@ -4,11 +4,15 @@
 //! from the Windows Credential Manager (see `vault`) and reaches the client through a
 //! private, short-lived home directory (`~/.qai_hub/client.ini`), removed afterwards,
 //! so the token is never written into the user's real profile or the app database.
+//!
+//! Converting a model is `compile` (model file to a DLC) and then `link` (DLC to a context
+//! binary for one Hexagon NPU), the same two jobs `qai_hub_models` uses for its
+//! `qnn_context_binary` target.
 
 use super::aihub::python_command;
 use super::proc::{run_capture, run_streaming};
-use serde::Serialize;
-use serde_json::Value;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -31,7 +35,7 @@ pub fn client_installed(pyenv: &Path) -> bool {
     client_exe(pyenv).is_file()
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CloudJob {
     pub id: String,
@@ -52,6 +56,221 @@ pub struct Downloaded {
     pub bytes: u64,
     /// A `.zip` can be imported as a GenieX bundle; anything else is only kept.
     pub is_zip: bool,
+}
+
+/// A device AI Hub can build a context binary for.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CloudDevice {
+    pub name: String,
+    pub os: String,
+    pub chipset: String,
+    /// Hexagon NPU generation, such as `v73`.
+    pub hexagon: String,
+    pub windows: bool,
+    /// Without it the NPU runs quantized models only.
+    pub fp16: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelInput {
+    pub name: String,
+    /// `None` is a dynamic dimension: the NPU needs a number there.
+    pub shape: Vec<Option<u32>>,
+    pub dtype: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelFile {
+    pub name: String,
+    pub bytes: u64,
+}
+
+/// What a local model file is and exactly which files an upload would send.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelInspection {
+    /// `onnx`, `exported` (.pt2), `torchscript` or `dlc`.
+    pub kind: String,
+    pub files: Vec<ModelFile>,
+    pub bytes: u64,
+    /// Known for ONNX only.
+    pub inputs: Vec<ModelInput>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConvertInput {
+    pub name: String,
+    pub shape: Vec<u32>,
+    pub dtype: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConvertRequest {
+    pub path: String,
+    pub device: String,
+    pub device_os: String,
+    pub name: String,
+    /// `context_binary` or `dlc`.
+    pub output: String,
+    /// Empty: the model's own input shapes are used.
+    pub inputs: Vec<ConvertInput>,
+    /// Empty: AI Hub's default QAIRT version.
+    pub qairt_version: String,
+    pub compile_options: String,
+    pub link_options: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkRequest {
+    pub job_ids: Vec<String>,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Submitted {
+    pub compile_job: Option<CloudJob>,
+    pub link_job: Option<CloudJob>,
+    /// The compile job was accepted but the link job after it was not.
+    pub link_error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct JobDetail {
+    #[serde(flatten)]
+    pub job: CloudJob,
+    /// Why the job failed, in AI Hub's words.
+    pub message: String,
+    pub options: String,
+}
+
+// ---- job options ------------------------------------------------------------------
+
+const DTYPES: [&str; 9] = ["float32", "float16", "int8", "int16", "int32", "int64", "uint8", "uint16", "bool"];
+
+/// Joins option strings and merges every `--qnn_options` into one: AI Hub takes a single
+/// `;`-separated list there. For a repeated key the first value wins.
+fn merge_options(parts: &[&str]) -> String {
+    let joined = parts.join(" ");
+    let mut rest: Vec<&str> = Vec::new();
+    let mut qnn: Vec<&str> = Vec::new();
+    let mut words = joined.split_whitespace();
+    while let Some(w) = words.next() {
+        let list = match w.strip_prefix("--qnn_options") {
+            Some("") => words.next().unwrap_or(""),
+            Some(v) if v.starts_with('=') => &v[1..],
+            _ => {
+                rest.push(w);
+                continue;
+            }
+        };
+        for item in list.split(';').filter(|i| !i.is_empty()) {
+            let key = item.split('=').next();
+            if !qnn.iter().any(|q| q.split('=').next() == key) {
+                qnn.push(item);
+            }
+        }
+    }
+    let mut out = rest.join(" ");
+    if !qnn.is_empty() {
+        out = format!("{out} --qnn_options {}", qnn.join(";"));
+    }
+    out.trim().to_string()
+}
+
+fn qairt_option(version: &str) -> Result<String, String> {
+    let v = version.trim();
+    let numeric = v.split('.').count() >= 2 && v.split('.').all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()));
+    match v {
+        "" | "default" => Ok(String::new()),
+        "latest" => Ok("--qairt_version latest".into()),
+        _ if numeric => Ok(format!("--qairt_version {v}")),
+        _ => Err(format!("\"{v}\" is not a QAIRT version. Use a number such as 2.51, or leave it empty.")),
+    }
+}
+
+/// The graph inside the context binary is named after the job, so that graphs of several
+/// jobs stay apart when they are linked together.
+fn graph_name(name: &str) -> String {
+    let mut g: String = name.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '_' }).collect();
+    while g.contains("__") {
+        g = g.replace("__", "_");
+    }
+    let g: String = g.trim_matches('_').chars().take(48).collect();
+    match g.chars().next() {
+        None => "model".into(),
+        Some(c) if c.is_ascii_digit() => format!("m_{g}"),
+        _ => g,
+    }
+}
+
+fn validate_name(name: &str) -> Result<&str, String> {
+    let n = name.trim();
+    if n.is_empty() || n.chars().count() > 100 || n.chars().any(char::is_control) {
+        return Err("Give the job a name of 1 to 100 characters.".into());
+    }
+    Ok(n)
+}
+
+/// The request file the bridge reads: checked values and the final option strings.
+pub fn submit_payload(r: &ConvertRequest) -> Result<Value, String> {
+    let name = validate_name(&r.name)?;
+    if r.device.trim().is_empty() {
+        return Err("Choose a target device first.".into());
+    }
+    if !matches!(r.output.as_str(), "context_binary" | "dlc") {
+        return Err(format!("unknown output \"{}\"", r.output));
+    }
+    for o in [&r.compile_options, &r.link_options] {
+        for (flag, hint) in [("--target_runtime", "The output is chosen above"), ("--qairt_version", "Use the QAIRT version field")] {
+            if o.split_whitespace().any(|w| w == flag || w.starts_with(&format!("{flag}="))) {
+                return Err(format!("{hint}: remove {flag} from the extra options."));
+            }
+        }
+    }
+    let mut seen = std::collections::HashSet::new();
+    for i in &r.inputs {
+        if i.name.trim().is_empty() || !seen.insert(i.name.as_str()) {
+            return Err("Every model input needs its own name.".into());
+        }
+        if i.shape.contains(&0) || i.shape.iter().any(|d| *d > i32::MAX as u32) {
+            return Err(format!("The shape of input \"{}\" needs whole numbers above 0.", i.name));
+        }
+        if !DTYPES.contains(&i.dtype.as_str()) {
+            return Err(format!("\"{}\" is not a supported type for input \"{}\".", i.dtype, i.name));
+        }
+    }
+    let qairt = qairt_option(&r.qairt_version)?;
+    let graph = format!("--qnn_options context_enable_graphs={}", graph_name(name));
+    Ok(json!({
+        "path": r.path,
+        "device": r.device,
+        "deviceOs": r.device_os,
+        "name": name,
+        "output": r.output,
+        "inputs": r.inputs.iter().map(|i| json!({"name": i.name, "shape": i.shape, "dtype": i.dtype})).collect::<Vec<_>>(),
+        // Extra options first: they win over the graph name set here.
+        "compileOptions": merge_options(&["--target_runtime qnn_dlc", &qairt, &r.compile_options, &graph]),
+        "linkOptions": merge_options(&[&qairt, &r.link_options]),
+    }))
+}
+
+pub fn link_payload(r: &LinkRequest) -> Result<Value, String> {
+    let name = validate_name(&r.name)?;
+    if r.job_ids.is_empty() || r.job_ids.len() > 16 {
+        return Err("Select 1 to 16 compile jobs to link.".into());
+    }
+    for id in &r.job_ids {
+        validate_job_id(id)?;
+    }
+    Ok(json!({"jobIds": r.job_ids, "name": name, "linkOptions": ""}))
 }
 
 // ---- output parsing -------------------------------------------------------------
@@ -91,6 +310,19 @@ pub fn parse_jobs(out: &str) -> Result<Vec<CloudJob>, String> {
             url: s(j, "url"),
         })
         .collect())
+}
+
+/// Reads a bridge result, or one field of it, into its type.
+pub fn parse_result<T: serde::de::DeserializeOwned>(out: &str, field: Option<&str>) -> Result<T, String> {
+    let mut v = last_json(out).ok_or("The AI Hub bridge returned no result.")?;
+    if let Some(e) = bridge_error(&v) {
+        return Err(e);
+    }
+    let v = match field {
+        Some(f) => v.get_mut(f).map(Value::take).ok_or("The AI Hub bridge returned an incomplete result.")?,
+        None => v,
+    };
+    serde_json::from_value(v).map_err(|e| format!("The AI Hub bridge returned an unexpected result: {e}"))
 }
 
 pub fn parse_download(out: &str) -> Result<Downloaded, String> {
@@ -147,14 +379,15 @@ pub struct PrivateHome {
 }
 
 impl PrivateHome {
-    #[cfg(test)]
     pub fn path(&self) -> &Path {
         &self.dir
     }
 
+    /// Temporary files (a zipped model, a partial download) go here too, so that a cancelled
+    /// transfer leaves nothing behind.
     pub fn env(&self) -> Vec<(String, String)> {
         let d = self.dir.to_string_lossy().to_string();
-        vec![("USERPROFILE".into(), d.clone()), ("HOME".into(), d)]
+        ["USERPROFILE", "HOME", "TEMP", "TMP", "TMPDIR"].iter().map(|k| (k.to_string(), d.clone())).collect()
     }
 
     /// Creates the directory and lets the official CLI write `client.ini` into it.
@@ -204,7 +437,10 @@ fn sweep_homes(root: &Path, min_age: Duration) -> usize {
 
 fn script_path(pyenv: &Path) -> Result<PathBuf, String> {
     let p = pyenv.join("geniex_studio_aihub_jobs.py");
-    std::fs::write(&p, SCRIPT).map_err(|e| format!("cannot write the bridge script: {e}"))?;
+    // Calls can overlap: rewriting the file each time could hand another call half a script.
+    if std::fs::read(&p).map(|old| old != SCRIPT.as_bytes()).unwrap_or(true) {
+        std::fs::write(&p, SCRIPT).map_err(|e| format!("cannot write the bridge script: {e}"))?;
+    }
     Ok(p)
 }
 
@@ -251,6 +487,58 @@ pub async fn list_jobs(pyenv: &Path, token: &str, limit: u32, extra_env: &[(Stri
     finish(code, &out, &err).and_then(|o| parse_jobs(&o))
 }
 
+pub async fn list_devices(pyenv: &Path, token: &str, extra_env: &[(String, String)]) -> Result<Vec<CloudDevice>, String> {
+    let home = PrivateHome::create(&client_exe(pyenv), token).await?;
+    let script = script_path(pyenv)?;
+    let (code, out, err) = run_capture(script_command(&python_exe(pyenv), &script, &["devices"], &home, extra_env), Duration::from_secs(90)).await?;
+    finish(code, &out, &err).and_then(|o| parse_result(&o, Some("devices")))
+}
+
+pub async fn job_detail(pyenv: &Path, token: &str, job_id: &str, extra_env: &[(String, String)]) -> Result<JobDetail, String> {
+    validate_job_id(job_id)?;
+    let home = PrivateHome::create(&client_exe(pyenv), token).await?;
+    let script = script_path(pyenv)?;
+    let (code, out, err) = run_capture(script_command(&python_exe(pyenv), &script, &["detail", job_id], &home, extra_env), Duration::from_secs(90)).await?;
+    finish(code, &out, &err).and_then(|o| parse_result(&o, Some("job")))
+}
+
+/// Reads a model file on this PC. Needs neither the token nor the network.
+pub async fn inspect_model(pyenv: &Path, path: &str) -> Result<ModelInspection, String> {
+    let mut cmd = python_command(python_exe(pyenv));
+    cmd.arg(script_path(pyenv)?).args(["inspect", path]);
+    let (code, out, err) = run_capture(cmd, Duration::from_secs(120)).await?;
+    finish(code, &out, &err).and_then(|o| parse_result(&o, None))
+}
+
+/// Runs `submit` or `link`. The request travels in a file inside the private home, because
+/// model names and options are the user's text and do not belong on a command line.
+pub async fn submit(
+    pyenv: &Path,
+    token: &str,
+    command: &str,
+    payload: &Value,
+    cancel: Arc<Notify>,
+    extra_env: &[(String, String)],
+    mut on_line: impl FnMut(&str) + Send,
+) -> Result<Submitted, String> {
+    let home = PrivateHome::create(&client_exe(pyenv), token).await?;
+    let script = script_path(pyenv)?;
+    let request = home.path().join("request.json");
+    std::fs::write(&request, payload.to_string()).map_err(|e| format!("cannot write the request: {e}"))?;
+    let request = request.to_string_lossy().to_string();
+    let cmd = script_command(&python_exe(pyenv), &script, &[command, &request], &home, extra_env);
+    let mut last = String::new();
+    let res = run_streaming(cmd, cancel, |l| {
+        if l.starts_with('{') {
+            last = l.to_string();
+        } else {
+            on_line(l);
+        }
+    })
+    .await?;
+    finish(res.code, &last, &res.tail.join("\n")).and_then(|o| parse_result(&o, None))
+}
+
 pub async fn download_job(
     pyenv: &Path,
     token: &str,
@@ -258,6 +546,7 @@ pub async fn download_job(
     out_dir: &Path,
     cancel: Arc<Notify>,
     extra_env: &[(String, String)],
+    mut on_line: impl FnMut(&str) + Send,
 ) -> Result<Downloaded, String> {
     validate_job_id(job_id)?;
     let home = PrivateHome::create(&client_exe(pyenv), token).await?;
@@ -265,7 +554,11 @@ pub async fn download_job(
     let out_s = out_dir.to_string_lossy().to_string();
     let cmd = script_command(&python_exe(pyenv), &script, &["download", job_id, &out_s], &home, extra_env);
     let mut lines: Vec<String> = Vec::new();
-    let res = run_streaming(cmd, cancel, |l| lines.push(l.to_string())).await?;
+    let res = run_streaming(cmd, cancel, |l| {
+        on_line(l);
+        lines.push(l.to_string());
+    })
+    .await?;
     finish(res.code, &lines.join("\n"), "").and_then(|o| parse_download(&o)).and_then(normalize_zip_name)
 }
 
@@ -306,6 +599,82 @@ mod tests {
         assert!(d.is_zip && d.bytes == 12);
         assert!(!parse_download(r#"{"path":"C:\\x\\job.bin"}"#).unwrap().is_zip);
         assert_eq!(parse_check(r#"{"ok":true,"devices":7}"#).unwrap(), 7);
+    }
+
+    fn request() -> ConvertRequest {
+        ConvertRequest {
+            path: "C:\\models\\net.onnx".into(),
+            device: "Snapdragon X Elite CRD".into(),
+            device_os: "11".into(),
+            name: " MobileNet V2 (224) ".into(),
+            output: "context_binary".into(),
+            inputs: vec![ConvertInput { name: "image".into(), shape: vec![1, 3, 224, 224], dtype: "float32".into() }],
+            qairt_version: String::new(),
+            compile_options: String::new(),
+            link_options: String::new(),
+        }
+    }
+
+    #[test]
+    fn a_conversion_compiles_to_a_dlc_with_a_named_graph() {
+        let v = submit_payload(&request()).unwrap();
+        assert_eq!(v["name"], "MobileNet V2 (224)");
+        assert_eq!(v["compileOptions"], "--target_runtime qnn_dlc --qnn_options context_enable_graphs=mobilenet_v2_224");
+        assert_eq!(v["linkOptions"], "");
+        assert_eq!(v["inputs"][0]["shape"], json!([1, 3, 224, 224]));
+        assert_eq!((graph_name("한글"), graph_name("3d-net")), ("model".into(), "m_3d_net".into()));
+    }
+
+    #[test]
+    fn extra_options_share_one_qnn_options_flag_and_one_qairt_version() {
+        let mut r = request();
+        r.qairt_version = " 2.51 ".into();
+        r.compile_options = "--truncate_64bit_io --qnn_options default_graph_htp_precision=FLOAT16".into();
+        r.link_options = "--qnn_options=a=1 --qnn_options a=2;b=3".into();
+        let v = submit_payload(&r).unwrap();
+        assert_eq!(
+            v["compileOptions"],
+            "--target_runtime qnn_dlc --qairt_version 2.51 --truncate_64bit_io --qnn_options default_graph_htp_precision=FLOAT16;context_enable_graphs=mobilenet_v2_224"
+        );
+        assert_eq!(v["linkOptions"], "--qairt_version 2.51 --qnn_options a=1;b=3");
+    }
+
+    #[test]
+    fn bad_requests_are_refused_before_anything_is_uploaded() {
+        let broken: [fn(&mut ConvertRequest); 9] = [
+            |r| r.name = "  ".into(),
+            |r| r.device = String::new(),
+            |r| r.output = "gguf".into(),
+            |r| r.inputs[0].shape = vec![1, 0],
+            |r| r.inputs[0].dtype = "complex64".into(),
+            |r| r.inputs.push(r.inputs[0].clone()),
+            |r| r.qairt_version = "2.51 --x".into(),
+            |r| r.compile_options = "--target_runtime tflite".into(),
+            |r| r.link_options = "--qairt_version=2.40".into(),
+        ];
+        for (i, f) in broken.iter().enumerate() {
+            let mut r = request();
+            f(&mut r);
+            assert!(submit_payload(&r).is_err(), "case {i}");
+        }
+        assert!(link_payload(&LinkRequest { job_ids: vec![], name: "x".into() }).is_err());
+        assert!(link_payload(&LinkRequest { job_ids: vec!["../x".into()], name: "x".into() }).is_err());
+        assert!(link_payload(&LinkRequest { job_ids: vec!["jaaaa1".into(), "jbbbb2".into()], name: "x".into() }).is_ok());
+    }
+
+    #[test]
+    fn parses_inspections_submissions_and_details() {
+        let i: ModelInspection =
+            parse_result(r#"{"kind":"onnx","files":[{"name":"a.onnx","bytes":5}],"bytes":5,"inputs":[{"name":"x","shape":[null,3],"dtype":"float32"}]}"#, None).unwrap();
+        assert_eq!(i.inputs[0].shape, [None, Some(3)]);
+        let job = r#"{"id":"jaaaa1","kind":"compile","name":"n","device":"d","state":"CREATED","success":false,"date":"","url":""}"#;
+        let s: Submitted = parse_result(&format!(r#"{{"compileJob":{job},"linkJob":null,"linkError":"no"}}"#), None).unwrap();
+        assert_eq!((s.compile_job.unwrap().id.as_str(), s.link_job, s.link_error.as_deref()), ("jaaaa1", None, Some("no")));
+        let d: JobDetail = parse_result(&format!(r#"{{"job":{},"message":"m","options":""}}}}"#, &job[..job.len() - 1]), Some("job")).unwrap();
+        assert_eq!((d.job.id.as_str(), d.message.as_str()), ("jaaaa1", "m"));
+        assert!(serde_json::to_value(&d).unwrap()["id"] == "jaaaa1", "flattened for the UI");
+        assert_eq!(parse_result::<Submitted>(r#"{"error":"nope"}"#, None).unwrap_err(), "nope");
+        assert!(parse_result::<Vec<CloudDevice>>("{}", Some("devices")).is_err());
     }
 
     #[test]

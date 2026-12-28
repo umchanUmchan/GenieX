@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { canDownload, formatBytes, formatJobDate, kindLabel, maskText, statusTone } from "./cloudJobs";
+import type { CloudDevice, CloudJob } from "../types/studio";
+import {
+  canDownload,
+  canImport,
+  defaultDevice,
+  deviceLabel,
+  formatBytes,
+  formatJobDate,
+  inputRows,
+  justFinished,
+  kindLabel,
+  maskText,
+  mergeJobs,
+  needsShapes,
+  parseInputs,
+  parseShape,
+  statusTone,
+} from "./cloudJobs";
 import { consentLines, licenseFor } from "./license";
 
 describe("cloud job helpers", () => {
@@ -32,6 +49,51 @@ describe("cloud job helpers", () => {
     expect(maskText("ab")).toBe("**");
     expect(maskText("")).toBe("");
     expect(maskText("Qwen3-4B-Instruct-2507-long-name")).not.toContain("Instruct");
+  });
+});
+
+describe("model conversion helpers", () => {
+  const job = (id: string, state: string): CloudJob => ({ id, kind: "link", name: id, device: "d", state, success: state === "SUCCESS", date: "", url: "" });
+
+  it("keeps submitted jobs in the list and reports when they finish", () => {
+    const mine = new Set(["a", "b"]);
+    const before = [job("a", "LINKING_MODELS"), job("b", "CREATED"), job("other", "CREATED")];
+    const after = mergeJobs([job("a", "SUCCESS"), job("other", "SUCCESS")], before, mine);
+    expect(after.map((j) => j.id)).toEqual(["b", "a", "other"]);
+    expect(justFinished(before, after, mine).map((j) => j.id)).toEqual(["a"]);
+    expect(justFinished(after, after, mine)).toEqual([]);
+  });
+
+  it("reads shapes the way people write them and refuses open dimensions", () => {
+    expect(parseShape("1, 3, 224, 224")).toEqual([1, 3, 224, 224]);
+    expect(parseShape("(1,3,)")).toEqual([1, 3]);
+    expect(parseShape("1x3x224")).toEqual([1, 3, 224]);
+    expect(parseShape("")).toEqual([]);
+    for (const bad of ["?, 3", "0, 3", "-1, 3", "1.5", "a"]) expect(parseShape(bad)).toBeNull();
+    const rows = inputRows({ inputs: [{ name: "x", shape: [null, 3], dtype: "" }] });
+    expect(rows).toEqual([{ name: "x", shape: "?, 3", dtype: "float32" }]);
+    expect(parseInputs(rows)).toEqual({ error: expect.stringContaining('"x"') });
+    expect(parseInputs([{ ...rows[0], shape: "1, 3" }])).toEqual({ inputs: [{ name: "x", shape: [1, 3], dtype: "float32" }] });
+    expect(parseInputs([{ name: " ", shape: "1", dtype: "int8" }])).toHaveProperty("error");
+    expect(parseInputs([1, 2].map(() => ({ name: "x", shape: "1", dtype: "int8" })))).toHaveProperty("error");
+  });
+
+  it("asks for shapes only when the file cannot give them", () => {
+    expect(needsShapes({ kind: "torchscript", inputs: [] })).toBe(true);
+    expect(needsShapes({ kind: "onnx", inputs: [{ name: "x", shape: [null], dtype: "float32" }] })).toBe(true);
+    expect(needsShapes({ kind: "onnx", inputs: [{ name: "x", shape: [1], dtype: "float32" }] })).toBe(false);
+    expect(needsShapes({ kind: "exported", inputs: [] })).toBe(false);
+  });
+
+  it("prefers a Snapdragon X Elite PC and offers import only for bundles", () => {
+    const dev = (name: string, chipset: string, windows: boolean): CloudDevice => ({ name, os: "11", chipset, hexagon: "v73", windows, fp16: true });
+    const list = [dev("phone", "qualcomm-snapdragon-8gen3", false), dev("x2", "qualcomm-snapdragon-x2-elite", true), dev("x", "qualcomm-snapdragon-x-elite", true)];
+    expect(defaultDevice(list)?.name).toBe("x");
+    expect(defaultDevice(list.slice(0, 2))?.name).toBe("x2");
+    expect(defaultDevice([])).toBeUndefined();
+    expect(deviceLabel(list[2])).toBe("x (Windows 11 Hexagon v73)");
+    expect(canImport({ isZip: true, path: "C:/a/j.zip" })).toBe(true);
+    expect(canImport({ isZip: true, path: "C:/a/j.onnx.zip" })).toBe(false);
   });
 });
 

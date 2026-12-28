@@ -513,6 +513,51 @@ export interface CloudJob {
   url: string;
 }
 
+/** A device AI Hub can build a context binary for. */
+export interface CloudDevice {
+  name: string;
+  os: string;
+  chipset: string;
+  /** Hexagon NPU generation, such as v73. */
+  hexagon: string;
+  windows: boolean;
+  /** Without it the NPU runs quantized models only. */
+  fp16: boolean;
+}
+
+export interface ModelInspection {
+  kind: "onnx" | "exported" | "torchscript" | "dlc";
+  /** Exactly what an upload would send. */
+  files: { name: string; bytes: number }[];
+  bytes: number;
+  /** Known for ONNX only; null is a dynamic dimension. */
+  inputs: { name: string; shape: (number | null)[]; dtype: string }[];
+}
+
+export interface ConvertRequest {
+  path: string;
+  device: string;
+  deviceOs: string;
+  name: string;
+  output: "context_binary" | "dlc";
+  inputs: { name: string; shape: number[]; dtype: string }[];
+  qairtVersion: string;
+  compileOptions: string;
+  linkOptions: string;
+}
+
+export interface SubmittedJobs {
+  compileJob: CloudJob | null;
+  linkJob: CloudJob | null;
+  /** The compile job was accepted but the link job after it was not. */
+  linkError: string | null;
+}
+
+export interface CloudJobDetail extends CloudJob {
+  message: string;
+  options: string;
+}
+
 export interface Downloaded {
   path: string;
   bytes: number;

@@ -8,8 +8,11 @@ import type {
   AiHubCatalog,
   BenchCell,
   BenchStatus,
+  CloudDevice,
   CloudJob,
+  CloudJobDetail,
   CloudStatus,
+  ConvertRequest,
   Downloaded,
   LicenseConsent,
   TokenStatus,
@@ -26,6 +29,7 @@ import type {
   LoadInfo,
   MessageRow,
   ModelCaps,
+  ModelInspection,
   ModelCatalogEntry,
   RemoteInfo,
   RuntimeStatus,
@@ -33,6 +37,7 @@ import type {
   Screenshot,
   SttStatus,
   SessionRow,
+  SubmittedJobs,
   StoreSnapshot,
   StreamChunk,
   TargetMode,
@@ -556,6 +561,12 @@ export async function aihubTokenClear(): Promise<TokenStatus> {
   return invoke<TokenStatus>("aihub_token_clear");
 }
 
+/** Opens the AI Hub account page, where the API token is, in the user's browser. */
+export async function openAihubAccount(): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  await invoke("open_aihub_account");
+}
+
 export async function aihubCloudStatus(): Promise<CloudStatus> {
   if (!isTauri()) throw new Error(NEEDS_TAURI);
   return invoke<CloudStatus>("aihub_cloud_status");
@@ -576,9 +587,36 @@ export async function aihubJobs(limit = 50): Promise<CloudJob[]> {
   return invoke<CloudJob[]>("aihub_jobs", { limit });
 }
 
-export async function aihubJobDownload(jobId: string): Promise<Downloaded> {
+export async function aihubJobDownload(jobId: string, onProgress: (p: InstallProgress) => void): Promise<Downloaded> {
   if (!isTauri()) throw new Error(NEEDS_TAURI);
-  return invoke<Downloaded>("aihub_job_download", { jobId });
+  return invoke<Downloaded>("aihub_job_download", { jobId, onProgress: channelFor(onProgress) });
+}
+
+export async function aihubJobDetail(jobId: string): Promise<CloudJobDetail> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<CloudJobDetail>("aihub_job_detail", { jobId });
+}
+
+export async function aihubDevices(): Promise<CloudDevice[]> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<CloudDevice[]>("aihub_devices");
+}
+
+/** Reads a model file on this PC; nothing is uploaded. */
+export async function aihubModelInspect(path: string): Promise<ModelInspection> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<ModelInspection>("aihub_model_inspect", { path });
+}
+
+/** Uploads the model to the user's AI Hub account and queues its jobs. */
+export async function aihubConvert(request: ConvertRequest, onProgress: (p: InstallProgress) => void): Promise<SubmittedJobs> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<SubmittedJobs>("aihub_convert", { request, onProgress: channelFor(onProgress) });
+}
+
+export async function aihubLink(jobIds: string[], name: string, onProgress: (p: InstallProgress) => void): Promise<SubmittedJobs> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<SubmittedJobs>("aihub_link", { request: { jobIds, name }, onProgress: channelFor(onProgress) });
 }
 
 // ---- M5: model license consent -----------------------------------------------------------

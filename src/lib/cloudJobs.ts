@@ -1,6 +1,6 @@
 // Pure helpers for the AI Hub cloud jobs table.
 
-import type { CloudJob } from "../types/studio";
+import type { CloudDevice, CloudJob, Downloaded, ModelInspection } from "../types/studio";
 
 export type Tone = "ok" | "run" | "bad" | "idle";
 
@@ -47,6 +47,85 @@ export function formatBytes(n: number): string {
   }
   return `${v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1)} ${units[i]}`;
 }
+
+export const isRunning = (job: Pick<CloudJob, "state" | "success">) => statusTone(job) === "run";
+
+/** A GenieX bundle is a ZIP, but so is an ONNX model that AI Hub packs with its weights. */
+export function canImport(d: Pick<Downloaded, "isZip" | "path">): boolean {
+  return d.isZip && !/\.onnx\.zip$/i.test(d.path);
+}
+
+/**
+ * The list covers the whole AI Hub organization and is cut at a limit, so a job submitted here
+ * may be missing from a fresh copy: keep it, newest first.
+ */
+export function mergeJobs(fresh: CloudJob[], known: CloudJob[], mine: ReadonlySet<string>): CloudJob[] {
+  const ids = new Set(fresh.map((j) => j.id));
+  return [...known.filter((j) => mine.has(j.id) && !ids.has(j.id)), ...fresh];
+}
+
+/** Jobs submitted here that were running in `before` and are not any more. */
+export function justFinished(before: CloudJob[], after: CloudJob[], mine: ReadonlySet<string>): CloudJob[] {
+  const running = new Set(before.filter(isRunning).map((j) => j.id));
+  return after.filter((j) => mine.has(j.id) && running.has(j.id) && !isRunning(j));
+}
+
+// ---- convert form ---------------------------------------------------------------
+
+export interface InputRow {
+  name: string;
+  /** Text such as "1, 3, 224, 224"; "?" marks a dynamic dimension that needs a number. */
+  shape: string;
+  dtype: string;
+}
+
+export const INPUT_DTYPES = ["float32", "float16", "int8", "int16", "int32", "int64", "uint8", "uint16", "bool"];
+
+export function inputRows(m: Pick<ModelInspection, "inputs">): InputRow[] {
+  return m.inputs.map((i) => ({
+    name: i.name,
+    shape: i.shape.map((d) => d ?? "?").join(", "),
+    dtype: i.dtype || "float32",
+  }));
+}
+
+/** The NPU needs fixed shapes, and TorchScript files do not carry any. */
+export function needsShapes(m: Pick<ModelInspection, "kind" | "inputs">): boolean {
+  return m.kind === "torchscript" || m.inputs.some((i) => i.shape.includes(null));
+}
+
+export function parseShape(text: string): number[] | null {
+  const t = text.trim().replace(/^[[(]|[\])]$/g, "").replace(/,\s*$/, "");
+  if (!t.trim()) return [];
+  const dims = t.split(/[,x\s]+/).filter(Boolean);
+  return dims.every((d) => /^[1-9]\d{0,8}$/.test(d)) ? dims.map(Number) : null;
+}
+
+export function parseInputs(rows: InputRow[]): { inputs: { name: string; shape: number[]; dtype: string }[] } | { error: string } {
+  const inputs: { name: string; shape: number[]; dtype: string }[] = [];
+  for (const r of rows) {
+    const name = r.name.trim();
+    if (!name) return { error: "Give every model input its name." };
+    if (inputs.some((i) => i.name === name)) return { error: `The input "${name}" is listed twice.` };
+    const shape = parseShape(r.shape);
+    if (!shape) return { error: `Fill in the shape of "${name}" with whole numbers, such as 1, 3, 224, 224.` };
+    inputs.push({ name, shape, dtype: r.dtype });
+  }
+  return { inputs };
+}
+
+export const deviceKey = (d: Pick<CloudDevice, "name" | "os">) => `${d.name}\n${d.os}`;
+
+export function deviceLabel(d: CloudDevice): string {
+  return `${d.name} (${[d.windows ? "Windows" : "", d.os, `Hexagon ${d.hexagon}`].filter(Boolean).join(" ")})`;
+}
+
+/** This app is for Snapdragon PCs: prefer the X Elite, then any Windows device. */
+export function defaultDevice(devices: CloudDevice[]): CloudDevice | undefined {
+  return devices.find((d) => d.windows && d.chipset.endsWith("snapdragon-x-elite")) ?? devices.find((d) => d.windows) ?? devices[0];
+}
+
+export const stem = (fileName: string) => fileName.replace(/\.[^.]+$/, "");
 
 /** Only successful jobs have an output to download. */
 export function canDownload(job: Pick<CloudJob, "success">): boolean {
