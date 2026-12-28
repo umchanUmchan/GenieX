@@ -135,7 +135,12 @@ impl GeniexLocalAdapter {
             .send()
             .await
         {
-            Ok(r) => r.status().is_success() || r.status().as_u16() == 503,
+            Ok(r) => {
+                let up = r.status().is_success() || r.status().as_u16() == 503;
+                // Read to the end, or the connection cannot be reused by the next probe.
+                let _ = r.bytes().await;
+                up
+            }
             Err(_) => false,
         }
     }
