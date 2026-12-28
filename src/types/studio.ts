@@ -118,6 +118,20 @@ export interface UpdateInfo {
   notes: string;
 }
 
+/** A program the app uses but does not contain. */
+export interface PartVersion {
+  current: string;
+  latest: string | null;
+  newer: boolean;
+  error: string | null;
+}
+
+/** null when the part is not installed. */
+export interface EngineVersions {
+  geniex: PartVersion | null;
+  aihub: PartVersion | null;
+}
+
 export interface SessionRow {
   id: string;
   title: string;

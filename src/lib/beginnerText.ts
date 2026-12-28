@@ -130,11 +130,15 @@ const KO = {
   updateIdle: "새 버전이 있는지 확인할 수 있습니다.",
   updateCheck: "업데이트 확인",
   updateNotify: "새 버전 알림",
-  updateNotifyNote: "앱을 켤 때 GitHub에서 새 버전이 있는지만 확인합니다. 설치는 버튼을 눌러야 시작됩니다.",
+  updateNotifyNote: "앱을 켤 때 GitHub와 Qualcomm 서버에서 새 버전이 있는지만 확인합니다. 설치는 버튼을 눌러야 시작됩니다.",
   updateAfterAnswer: "답변이 끝난 뒤에 설치할 수 있습니다",
   updateBusy: "답변이나 다운로드가 끝난 뒤에 다시 눌러 주세요.",
   updateUnsigned: "내려받은 파일이 정상 배포판이 아니어서 설치하지 않았습니다.",
   updateNone: "아직 배포된 새 버전이 없습니다.",
+  engine: "AI 실행 프로그램 (GenieX)",
+  engineFound: (v: string) => `AI 실행 프로그램(GenieX)의 새 버전 ${v}이 나왔습니다.`,
+  engineNote: "Qualcomm에서 받아 설치합니다. 몇 분 걸리며, 그동안 대화할 수 없고 열려 있는 다른 GenieX 창도 닫힙니다.",
+  updateNow: "지금 업데이트",
   updateFailed: (e: string) => `업데이트하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 원인: ${e}`,
 };
 
@@ -262,11 +266,15 @@ const EN: BeginnerText = {
   updateIdle: "You can check for a new version.",
   updateCheck: "Check for updates",
   updateNotify: "Tell me about new versions",
-  updateNotifyNote: "When the app opens, it only asks GitHub whether there is a new version. Nothing is installed until you press the button.",
+  updateNotifyNote: "When the app opens, it only asks GitHub and Qualcomm whether there is a new version. Nothing is installed until you press the button.",
   updateAfterAnswer: "You can install it when the answer is finished",
   updateBusy: "Try again when the answer or download is finished.",
   updateUnsigned: "The downloaded file is not a genuine release, so it was not installed.",
   updateNone: "No new version has been published yet.",
+  engine: "Program that runs the AI (GenieX)",
+  engineFound: (v) => `Version ${v} of GenieX, the program that runs the AI, is available.`,
+  engineNote: "This downloads it from Qualcomm and takes a few minutes. You cannot chat meanwhile, and other open GenieX windows are closed.",
+  updateNow: "Update now",
   updateFailed: (e) => `The update failed. Check your internet connection and try again. Reason: ${e}`,
 };
 

@@ -2,6 +2,7 @@ import { ScrollText } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ttsAvailable } from "../../lib/tts";
 import { updateErrorText } from "../../lib/beginner";
+import { useEngineUpdateStore } from "../../stores/useEngineUpdateStore";
 import { useStudioStore } from "../../stores/useStudioStore";
 import { useUpdateStore } from "../../stores/useUpdateStore";
 import type { Language, PowerMode } from "../../types/studio";
@@ -61,6 +62,8 @@ function UpdateRow() {
   const setAuto = useStudioStore((s) => s.setAutoUpdateCheck);
   const streaming = useStudioStore((s) => s.isStreaming);
   const { current, phase, available, upToDate, stage, pct, error, check, install } = useUpdateStore();
+  const engine = useEngineUpdateStore();
+  const busy = phase !== "idle" || engine.phase !== "idle";
   const state =
     phase === "checking"
       ? t.updateChecking
@@ -77,15 +80,41 @@ function UpdateRow() {
             <Progress stage={stage} pct={pct} />
           </div>
         ) : available ? (
-          <button className={bigPrimary} disabled={streaming || phase !== "idle"} onClick={() => void install()}>
+          <button className={bigPrimary} disabled={streaming || busy} onClick={() => void install()}>
             {t.installNow}
           </button>
         ) : (
-          <button className={bigPlain} disabled={phase !== "idle"} onClick={() => void check()}>
+          <button className={bigPlain} disabled={busy} onClick={() => void Promise.all([check(), engine.check()])}>
             {t.updateCheck}
           </button>
         )}
       </Row>
+      {engine.geniex && (
+        <Row
+          title={`${t.engine}${engine.geniex.current ? t.updateVersion(engine.geniex.current) : ""}`}
+          note={
+            engine.error
+              ? updateErrorText(engine.error, t)
+              : engine.geniex.newer
+                ? `${t.updateFound(engine.geniex.latest!)} ${t.engineNote}`
+                : engine.geniex.latest
+                  ? t.updateLatest
+                  : t.updateIdle
+          }
+        >
+          {engine.phase === "installing" ? (
+            <div className="w-[200px]">
+              <Progress stage={engine.stage} pct={null} />
+            </div>
+          ) : (
+            engine.geniex.newer && (
+              <button className={bigPrimary} disabled={streaming || busy} onClick={() => void engine.updateGeniex()}>
+                {t.updateNow}
+              </button>
+            )
+          )}
+        </Row>
+      )}
       <Row title={t.updateNotify} note={t.updateNotifyNote}>
         <Choice label={t.updateNotify} value={auto} options={onOff} onPick={setAuto} />
       </Row>

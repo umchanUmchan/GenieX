@@ -1,6 +1,7 @@
 import { Cpu, RefreshCw, ScrollText, Sliders } from "lucide-react";
 import { useState } from "react";
 import { ttsAvailable } from "../lib/tts";
+import { useEngineUpdateStore } from "../stores/useEngineUpdateStore";
 import { useStudioStore } from "../stores/useStudioStore";
 import { useUpdateStore } from "../stores/useUpdateStore";
 import { AdvancedSection } from "./AdvancedSection";
@@ -31,6 +32,9 @@ export function InspectorPane() {
 
   const [licensesOpen, setLicensesOpen] = useState(false);
   const update = useUpdateStore();
+  const engine = useEngineUpdateStore();
+  const isStreaming = useStudioStore((s) => s.isStreaming);
+  const updating = update.phase !== "idle" || engine.phase !== "idle";
   const hasDiscreteGpu = (hardware?.adapters ?? []).some((a) =>
     /nvidia|geforce|rtx|radeon (rx|pro)|arc [ab]/i.test(a.name),
   );
@@ -212,8 +216,8 @@ export function InspectorPane() {
         <div className="flex items-center justify-between gap-2 pt-1">
           <span>Version {update.current || "-"}</span>
           <button
-            onClick={() => void update.check()}
-            disabled={update.phase !== "idle"}
+            onClick={() => void Promise.all([update.check(), engine.check()])}
+            disabled={updating}
             className="hover:text-[#E5E7EB] underline underline-offset-2 cursor-pointer disabled:opacity-45"
           >
             {update.phase === "checking" ? "Checking..." : "Check for updates"}
@@ -221,6 +225,28 @@ export function InspectorPane() {
         </div>
         {update.error && <div className="text-[#FBBF24] break-words">{update.error}</div>}
         {update.upToDate && <div>This is the latest version.</div>}
+        {engine.geniex && (
+          <div className="flex items-center justify-between gap-2">
+            <span title="Updated with the official `geniex update`. It closes every running geniex process.">
+              GenieX CLI {engine.geniex.current || "-"}
+              {engine.geniex.newer ? ` -> ${engine.geniex.latest}` : ""}
+            </span>
+            {engine.phase === "installing" ? (
+              <span>{engine.stage}...</span>
+            ) : (
+              engine.geniex.newer && (
+                <button
+                  onClick={() => void engine.updateGeniex()}
+                  disabled={updating || isStreaming}
+                  className="hover:text-[#E5E7EB] underline underline-offset-2 cursor-pointer disabled:opacity-45"
+                >
+                  Update
+                </button>
+              )
+            )}
+          </div>
+        )}
+        {engine.error && <div className="text-[#FBBF24] break-words">GenieX CLI: {engine.error}</div>}
         <label className="flex items-center gap-1.5 cursor-pointer">
           <input type="checkbox" checked={autoUpdateCheck} onChange={(e) => setAutoUpdateCheck(e.target.checked)} />
           Check at start

@@ -1,6 +1,7 @@
 mod bench;
 mod capture;
 mod commands_cloud;
+mod commands_engine;
 mod commands_media;
 mod commands_perf;
 mod commands_store;
@@ -444,6 +445,8 @@ pub fn run() {
             stream_chat,
             commands_update::update_check,
             commands_update::update_install,
+            commands_engine::engine_versions,
+            commands_engine::geniex_update,
             commands_media::model_capabilities,
             commands_media::stt_status,
             commands_media::stt_download_runtime,

@@ -16,6 +16,7 @@ import { StatusBar } from "./components/StatusBar";
 import { TitleBar } from "./components/TitleBar";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { useTelemetryPolling } from "./lib/useTelemetryPolling";
+import { useEngineUpdateStore } from "./stores/useEngineUpdateStore";
 import { useStudioStore } from "./stores/useStudioStore";
 import { useUpdateStore } from "./stores/useUpdateStore";
 import type { WorkbenchTab } from "./types/studio";
@@ -38,7 +39,10 @@ export function App() {
     const { loadVersion, check } = useUpdateStore.getState();
     void loadVersion();
     // A development build has nothing to update.
-    if (!import.meta.env.DEV && useStudioStore.getState().autoUpdateCheck) void check(true);
+    if (!import.meta.env.DEV && useStudioStore.getState().autoUpdateCheck) {
+      void check(true);
+      void useEngineUpdateStore.getState().check(true);
+    }
   }, []);
   // Tells screen readers and the font fallback which language the screen is in.
   useEffect(() => {

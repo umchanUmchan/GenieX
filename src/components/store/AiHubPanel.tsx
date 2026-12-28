@@ -1,6 +1,7 @@
 import { Download, FolderOpen, LoaderCircle, RefreshCw, Wrench } from "lucide-react";
 import { openBundlesDir } from "../../lib/tauri";
 import { chipsetLabel } from "../../lib/storeLogic";
+import { useEngineUpdateStore } from "../../stores/useEngineUpdateStore";
 import { useModelStore } from "../../stores/useModelStore";
 import type { CatalogEntry } from "../../types/studio";
 import { btn, btnPrimary, chip } from "./ui";
@@ -15,6 +16,8 @@ const FALLBACK_CHIPSETS = [
 export function AiHubPanel({ curated }: { curated: CatalogEntry[] }) {
   const { bridge, hubCatalog, hubLoading, chipset, transfer } = useModelStore();
   const { setupBridge, loadHubCatalog, setChipset, installBundle } = useModelStore.getState();
+  const part = useEngineUpdateStore((s) => s.aihub);
+  const checkVersions = useEngineUpdateStore((s) => s.check);
   const installing = transfer?.key === "bridge:setup";
   const ready = bridge?.cliReady === true;
 
@@ -82,6 +85,17 @@ export function AiHubPanel({ curated }: { curated: CatalogEntry[] }) {
               <button className={btn} onClick={() => void openBundlesDir()}>
                 <FolderOpen size={12} /> Bundles folder
               </button>
+              {(part?.newer || installing) && (
+                <button
+                  className={btn}
+                  disabled={transfer !== null}
+                  title={`qai_hub_models_cli ${part?.current} -> ${part?.latest} from PyPI`}
+                  onClick={() => void setupBridge().then(() => checkVersions(true))}
+                >
+                  {installing ? <LoaderCircle size={12} className="animate-spin" /> : <Download size={12} />}
+                  {installing ? "Updating" : `Update bridge to ${part?.latest}`}
+                </button>
+              )}
               {hubCatalog && (
                 <span className="font-mono-tabular text-[11px] text-[#8B92A5] ml-auto">
                   {hubCatalog.models.length} models · {hubCatalog.source}
