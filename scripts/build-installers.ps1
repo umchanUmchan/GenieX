@@ -15,12 +15,17 @@
     - no QAIRT/QNN/Genie/Hexagon file or GenieX CLI in the app (scripts/check-no-qairt.mjs)
   After each build the generated installer script is checked again for forbidden files.
 
+  -Sign also writes the update signature (.exe.sig) next to each installer. It needs the private
+  updater key: TAURI_SIGNING_PRIVATE_KEY, or %USERPROFILE%\.geniex-studio-keys\updater.key.
+  Everyday builds do not need the key. For a release run scripts\release.ps1 instead.
+
 .EXAMPLE
   powershell -File scripts\build-installers.ps1 -Arch x64
 #>
 param(
   [ValidateSet('x64', 'arm64', 'both')] [string] $Arch = 'both',
-  [switch] $SkipChecks
+  [switch] $SkipChecks,
+  [switch] $Sign
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
@@ -57,7 +62,18 @@ if (-not $SkipChecks) {
 
 # A config file, not an inline JSON string: Windows PowerShell 5.1 strips quotes from native arguments.
 $resourcesFile = Join-Path $env:TEMP 'geniex-studio-bundle-extra.json'
-[System.IO.File]::WriteAllText($resourcesFile, '{"bundle":{"resources":{"../THIRD_PARTY_NOTICES.md":"THIRD_PARTY_NOTICES.md"}}}')
+$updaterFiles = if ($Sign) { '"createUpdaterArtifacts":true,' } else { '' }
+[System.IO.File]::WriteAllText($resourcesFile, '{"bundle":{' + $updaterFiles + '"resources":{"../THIRD_PARTY_NOTICES.md":"THIRD_PARTY_NOTICES.md"}}}')
+
+# The key goes to the build through the environment of this process only, and is never printed.
+$ownKey = $false
+if ($Sign -and -not $env:TAURI_SIGNING_PRIVATE_KEY) {
+  $keyFile = Join-Path $env:USERPROFILE '.geniex-studio-keys\updater.key'
+  if (-not (Test-Path $keyFile)) { throw "The updater key was not found: $keyFile" }
+  $env:TAURI_SIGNING_PRIVATE_KEY = $keyFile
+  if ($null -eq $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD) { $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = '' }
+  $ownKey = $true
+}
 
 # The in-app license summary is tracked in git but regenerated for each target: put it back afterwards.
 $summaryFile = Join-Path (Get-Location) 'src\generated\license-summary.json'
@@ -79,5 +95,6 @@ try {
       ForEach-Object { Write-Host ("built {0}  ({1:N1} MB)" -f $_.FullName, ($_.Length / 1MB)) -ForegroundColor Green }
   }
 } finally {
+  if ($ownKey) { Remove-Item Env:TAURI_SIGNING_PRIVATE_KEY, Env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD -ErrorAction SilentlyContinue }
   [System.IO.File]::WriteAllBytes($summaryFile, $summaryBytes)
 }

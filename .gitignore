@@ -7,3 +7,8 @@ src-tauri/gen/
 *.log
 THIRD_PARTY_NOTICES.md
 sbom.cdx.json
+
+# Release files (scripts/release.ps1) and signing keys
+/release/
+*.key
+*.key.pub

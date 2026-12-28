@@ -12,6 +12,8 @@ export interface SavedSettings {
   enableThink: boolean;
   ttsEnabled: boolean;
   drawerCollapsed: boolean;
+  /** Look for a newer app version at start. */
+  autoUpdateCheck: boolean;
   /** The chat model in use; replaced at start when it is no longer on this PC. */
   activeModelId: string;
   activeModelLane: string;
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: SavedSettings = {
   enableThink: true,
   ttsEnabled: false,
   drawerCollapsed: true,
+  autoUpdateCheck: true,
   activeModelId: "ai-hub-models/Qwen2.5-VL-7B-Instruct",
   activeModelLane: "QAIRT NPU",
 };
@@ -53,6 +56,7 @@ const VALID: { [K in keyof SavedSettings]: (v: unknown) => boolean } = {
   enableThink: bool,
   ttsEnabled: bool,
   drawerCollapsed: bool,
+  autoUpdateCheck: bool,
   activeModelId: text,
   activeModelLane: text,
 };

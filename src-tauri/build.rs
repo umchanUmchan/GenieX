@@ -1,3 +1,5 @@
 fn main() {
-    tauri_build::build()
+    // Tauri's default manifest plus the execution level.
+    let windows = tauri_build::WindowsAttributes::new().app_manifest(include_str!("windows-app-manifest.xml"));
+    tauri_build::try_build(tauri_build::Attributes::new().windows_attributes(windows)).expect("tauri build script failed")
 }

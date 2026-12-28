@@ -2,6 +2,7 @@ import { Cpu, RefreshCw, ScrollText, Sliders } from "lucide-react";
 import { useState } from "react";
 import { ttsAvailable } from "../lib/tts";
 import { useStudioStore } from "../stores/useStudioStore";
+import { useUpdateStore } from "../stores/useUpdateStore";
 import { AdvancedSection } from "./AdvancedSection";
 import { LicensesModal } from "./LicensesModal";
 import { TelemetryPanel } from "./TelemetryPanel";
@@ -24,9 +25,12 @@ export function InspectorPane() {
     setTtsEnabled,
     backendMode,
     openPane,
+    autoUpdateCheck,
+    setAutoUpdateCheck,
   } = useStudioStore();
 
   const [licensesOpen, setLicensesOpen] = useState(false);
+  const update = useUpdateStore();
   const hasDiscreteGpu = (hardware?.adapters ?? []).some((a) =>
     /nvidia|geforce|rtx|radeon (rx|pro)|arc [ab]/i.test(a.name),
   );
@@ -205,6 +209,22 @@ export function InspectorPane() {
           <ScrollText className="w-3 h-3" strokeWidth={1.6} />
           Licenses &amp; notices
         </button>
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <span>Version {update.current || "-"}</span>
+          <button
+            onClick={() => void update.check()}
+            disabled={update.phase !== "idle"}
+            className="hover:text-[#E5E7EB] underline underline-offset-2 cursor-pointer disabled:opacity-45"
+          >
+            {update.phase === "checking" ? "Checking..." : "Check for updates"}
+          </button>
+        </div>
+        {update.error && <div className="text-[#FBBF24] break-words">{update.error}</div>}
+        {update.upToDate && <div>This is the latest version.</div>}
+        <label className="flex items-center gap-1.5 cursor-pointer">
+          <input type="checkbox" checked={autoUpdateCheck} onChange={(e) => setAutoUpdateCheck(e.target.checked)} />
+          Check at start
+        </label>
       </div>
       {licensesOpen && <LicensesModal onClose={() => setLicensesOpen(false)} />}
     </aside>

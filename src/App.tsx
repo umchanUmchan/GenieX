@@ -14,8 +14,10 @@ import { RuntimeSetupModal } from "./components/RuntimeSetupModal";
 import { ModelStoreView } from "./components/ModelStoreView";
 import { StatusBar } from "./components/StatusBar";
 import { TitleBar } from "./components/TitleBar";
+import { UpdateNotice } from "./components/UpdateNotice";
 import { useTelemetryPolling } from "./lib/useTelemetryPolling";
 import { useStudioStore } from "./stores/useStudioStore";
+import { useUpdateStore } from "./stores/useUpdateStore";
 import type { WorkbenchTab } from "./types/studio";
 
 const TABS: { id: WorkbenchTab; label: string }[] = [
@@ -32,6 +34,12 @@ export function App() {
   useEffect(() => {
     void init();
   }, [init]);
+  useEffect(() => {
+    const { loadVersion, check } = useUpdateStore.getState();
+    void loadVersion();
+    // A development build has nothing to update.
+    if (!import.meta.env.DEV && useStudioStore.getState().autoUpdateCheck) void check(true);
+  }, []);
   useTelemetryPolling();
 
   // With Tauri's drop handler off, a file or link dropped outside a drop zone would make the
@@ -70,6 +78,7 @@ export function App() {
   return (
     <div className="h-screen w-screen flex flex-col bg-[#0C0D10] text-[#E5E7EB] overflow-hidden">
       {beginner ? <BeginnerHeader /> : <TitleBar />}
+      <UpdateNotice />
 
       <div className="flex-1 min-h-0 flex">
         {!beginner && <ActivityRail />}

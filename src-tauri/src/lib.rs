@@ -4,6 +4,7 @@ mod commands_cloud;
 mod commands_media;
 mod commands_perf;
 mod commands_store;
+mod commands_update;
 mod hardware;
 mod modelstore;
 mod runtime;
@@ -43,7 +44,25 @@ struct AppState {
     telemetry: tokio::sync::Mutex<commands_perf::TelemetryState>,
     /// Held while a benchmark runs.
     bench: tokio::sync::Mutex<()>,
+    /// The newer version found by the last check.
+    update: tokio::sync::Mutex<Option<tauri_plugin_updater::Update>>,
     log: LogSink,
+}
+
+impl AppState {
+    /// Graceful stop of everything the app started; the kill-on-close Job Object is the safety net.
+    async fn shutdown_engines(&self) {
+        let shutdown = async {
+            tokio::join!(self.x64.shutdown(), self.local.shutdown(), async {
+                if let Some(mut h) = self.remote_host.lock().await.take() {
+                    h.stop();
+                }
+            });
+        };
+        // A model load holds an engine lock for minutes. Give up quickly instead of lingering
+        // without a window: the Job Object kills the children on exit.
+        let _ = tokio::time::timeout(Duration::from_secs(3), shutdown).await;
+    }
 }
 
 #[derive(Serialize)]
@@ -388,6 +407,7 @@ fn db_save_message(state: State<'_, AppState>, message: MessageRow) -> Result<()
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let handle = app.handle().clone();
             let log: LogSink = Arc::new(move |source, message| {
@@ -412,6 +432,7 @@ pub fn run() {
                 transfer: commands_store::TransferSlot::new(),
                 telemetry: tokio::sync::Mutex::new(commands_perf::TelemetryState::new()),
                 bench: tokio::sync::Mutex::new(()),
+                update: tokio::sync::Mutex::new(None),
                 log,
             });
             Ok(())
@@ -421,6 +442,8 @@ pub fn run() {
             list_models,
             stream_chat_mock,
             stream_chat,
+            commands_update::update_check,
+            commands_update::update_install,
             commands_media::model_capabilities,
             commands_media::stt_status,
             commands_media::stt_download_runtime,
@@ -493,20 +516,8 @@ pub fn run() {
 
     app.run(|handle, event| {
         if let tauri::RunEvent::Exit = event {
-            // Graceful stop; the kill-on-close Job Object is the safety net if we crash.
             if let Some(state) = handle.try_state::<AppState>() {
-                tauri::async_runtime::block_on(async {
-                    // A model load holds an engine lock for minutes. Give up quickly instead of
-                    // lingering without a window: the Job Object kills the children on exit.
-                    let shutdown = async {
-                        tokio::join!(state.x64.shutdown(), state.local.shutdown(), async {
-                            if let Some(mut h) = state.remote_host.lock().await.take() {
-                                h.stop();
-                            }
-                        });
-                    };
-                    let _ = tokio::time::timeout(Duration::from_secs(3), shutdown).await;
-                });
+                tauri::async_runtime::block_on(state.shutdown_engines());
             }
         }
     });

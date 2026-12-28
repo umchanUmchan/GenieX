@@ -110,6 +110,12 @@ export interface InstallProgress {
   message: string;
 }
 
+export interface UpdateInfo {
+  version: string;
+  currentVersion: string;
+  notes: string;
+}
+
 export interface SessionRow {
   id: string;
   title: string;

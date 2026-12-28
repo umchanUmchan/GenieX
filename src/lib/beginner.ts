@@ -80,9 +80,18 @@ const STAGES: Record<string, string> = {
   download: "내려받는 중",
   verify: "파일 확인 중",
   extract: "압축 푸는 중",
+  install: "설치 시작하는 중",
   done: "마무리 중",
 };
 
 export function stageKo(stage: string, pct: number | null): string {
   return `${STAGES[stage] ?? "진행 중"}${pct === null ? "" : ` ${pct}%`}`;
+}
+
+/** What to do about a failed update. The technical reason stays in the message. */
+export function updateErrorKo(error: string): string {
+  if (/still running|already running/.test(error)) return "답변이나 다운로드가 끝난 뒤에 다시 눌러 주세요.";
+  if (/not signed/.test(error)) return "내려받은 파일이 정상 배포판이 아니어서 설치하지 않았습니다.";
+  if (/No published version/.test(error)) return "아직 배포된 새 버전이 없습니다.";
+  return `업데이트하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 원인: ${error}`;
 }

@@ -8,7 +8,7 @@ export const bigPrimary = `${base} bg-[#E31837] hover:bg-[#c91530] text-white fo
 export const bigPlain = `${base} border border-[#343A4D] bg-[#181B23] hover:bg-[#232734] text-[#E5E7EB]`;
 export const card = "border border-[#232734] rounded-[8px] bg-[#12141A] p-4";
 
-export function Progress({ stage, pct }: { stage: string; pct: number | null }) {
+export function Progress({ stage, pct, en }: { stage: string; pct: number | null; en?: boolean }) {
   return (
     <div className="space-y-1.5" role="status">
       <div className="h-1.5 bg-[#232734] rounded-full overflow-hidden">
@@ -19,7 +19,7 @@ export function Progress({ stage, pct }: { stage: string; pct: number | null }) 
       </div>
       <div className="text-[13px] text-[#8B92A5] flex items-center gap-1.5">
         <LoaderCircle className="w-3.5 h-3.5 animate-spin" strokeWidth={1.6} />
-        {stageKo(stage, pct)}
+        {en ? `${stage}${pct === null ? "" : ` ${pct}%`}` : stageKo(stage, pct)}
       </div>
     </div>
   );
