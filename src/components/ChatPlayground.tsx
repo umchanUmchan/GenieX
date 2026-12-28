@@ -2,12 +2,12 @@ import { FileAudio, Image as ImageIcon, Mic, Monitor, Send, Square, X } from "lu
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
-import remarkGfm from "remark-gfm";
 import { blobToWav16k, MicRecorder } from "../lib/audio";
 import { attachmentLabel, formatSeconds, imageBlockReason, routeAudio } from "../lib/audioRouter";
 import { attachmentLabelText, chatErrorText } from "../lib/beginner";
 import { chatText } from "../lib/chatText";
 import { imageToDataUrl } from "../lib/image";
+import { REMARK_PLUGINS } from "../lib/markdown";
 import { captureScreen, sttTranscribe } from "../lib/tauri";
 import { useStudioStore } from "../stores/useStudioStore";
 import type { Screenshot } from "../types/studio";
@@ -435,7 +435,7 @@ export function ChatPlayground() {
               ) : answer ? (
                 <div className={`md break-words ${simple ? "text-[14.5px]" : "text-[13px]"} text-fg leading-relaxed`}>
                   <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
+                    remarkPlugins={REMARK_PLUGINS}
                     rehypePlugins={[[rehypeHighlight, { detect: true, ignoreMissing: true }]]}
                     components={MARKDOWN_COMPONENTS}
                   >
