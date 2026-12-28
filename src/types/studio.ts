@@ -12,6 +12,9 @@ export type WorkbenchTab = "chat" | "arena" | "models" | "cloud" | "settings";
 
 export type PowerMode = "burst" | "balanced" | "efficiency";
 
+/** Where models run. Everything but "auto" means only there, with no fallback. */
+export type ComputeDevice = "auto" | "cpu" | "dgpu" | "igpu" | "npu";
+
 /** "live" talks to the real runtimes (llama-server / geniex); "mock" is the M0 simulator. */
 export type BackendMode = "live" | "mock";
 
@@ -23,6 +26,8 @@ export interface DxCoreAdapterInfo {
   supportsGraphics: boolean;
   /** A separate graphics card; the engine offloads to it. Decided by the backend. */
   isDiscreteGpu: boolean;
+  /** A GPU built into the processor that the user may pick. Decided by the backend. */
+  isIntegratedGpu: boolean;
   dedicatedMb?: number | null;
   /** `0xHIGH_0xLOW`, as in Windows `GPU Engine` counter instance names. */
   luid?: string | null;
@@ -184,6 +189,7 @@ export interface ChatRequestPayload {
   nCtx: number;
   powerMode: PowerMode;
   enableThink: boolean;
+  device: ComputeDevice;
   /** Cap on generated tokens (the Arena sets it to keep runs comparable). */
   maxTokens?: number;
 }

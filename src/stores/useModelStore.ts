@@ -18,6 +18,7 @@ import {
   storeRemoveGguf,
   storeSnapshot,
 } from "../lib/tauri";
+import { requestDevice } from "../lib/device";
 import { licenseFor } from "../lib/license";
 import { entryView, progressPercent } from "../lib/storeLogic";
 import type {
@@ -290,6 +291,7 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
         nCtx: studio.contextLength,
         powerMode: studio.powerMode,
         enableThink: studio.enableThink,
+        device: requestDevice(studio, studio.target, modelId),
       };
       set({ loadingKey: key, notice: null });
       log("store", `Loading ${modelId} on ${studio.target}`);

@@ -168,7 +168,7 @@ pub fn parse_llama_bench(json: &str) -> Result<Vec<BenchCell>, String> {
 
 // ---- command lines ----------------------------------------------------------------
 
-pub fn llama_bench_args(model: &Path, n_prompt: u32, n_gen: u32, reps: u32, ngl: i32) -> Result<Vec<String>, String> {
+pub fn llama_bench_args(model: &Path, n_prompt: u32, n_gen: u32, reps: u32, ngl: i32, gpus: &[String]) -> Result<Vec<String>, String> {
     if !(1..=32768).contains(&n_prompt) || !(1..=8192).contains(&n_gen) || !(1..=20).contains(&reps) {
         return Err("prompt tokens must be 1-32768, generated tokens 1-8192 and repetitions 1-20".into());
     }
@@ -189,6 +189,9 @@ pub fn llama_bench_args(model: &Path, n_prompt: u32, n_gen: u32, reps: u32, ngl:
     if ngl == 0 {
         // Without this a Vulkan build still runs the prompt on the GPU, in a row labelled "cpu".
         args.extend(["-dev".into(), "none".into()]);
+    } else if !gpus.is_empty() {
+        // "/" uses the GPUs together; "," would measure them one by one.
+        args.extend(["-dev".into(), gpus.join("/")]);
     }
     Ok(args)
 }
@@ -411,12 +414,14 @@ mod tests {
 
     #[test]
     fn llama_bench_args_are_bounded() {
-        let a = llama_bench_args(Path::new("m.gguf"), 512, 128, 3, 99).unwrap();
+        let a = llama_bench_args(Path::new("m.gguf"), 512, 128, 3, 99, &[]).unwrap();
         assert_eq!(a.join(" "), "-m m.gguf -p 512 -n 128 -r 3 -ngl 99 -o json");
         assert!(!a.contains(&"-dev".to_string()));
-        assert!(llama_bench_args(Path::new("m.gguf"), 512, 128, 3, 0).unwrap().ends_with(&["-dev".into(), "none".into()]));
-        assert!(llama_bench_args(Path::new("m"), 0, 128, 3, 0).is_err());
-        assert!(llama_bench_args(Path::new("m"), 512, 128, 99, 0).is_err());
+        let picked = llama_bench_args(Path::new("m.gguf"), 512, 128, 3, 99, &["Vulkan0".into(), "Vulkan1".into()]).unwrap();
+        assert!(picked.ends_with(&["-dev".into(), "Vulkan0/Vulkan1".into()]));
+        assert!(llama_bench_args(Path::new("m.gguf"), 512, 128, 3, 0, &[]).unwrap().ends_with(&["-dev".into(), "none".into()]));
+        assert!(llama_bench_args(Path::new("m"), 0, 128, 3, 0, &[]).is_err());
+        assert!(llama_bench_args(Path::new("m"), 512, 128, 99, 0, &[]).is_err());
     }
 
     #[test]

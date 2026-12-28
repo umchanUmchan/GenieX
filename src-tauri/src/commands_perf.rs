@@ -5,9 +5,9 @@ use crate::bench::{self, BenchCell, MatrixRow};
 use crate::commands_store::progress_sink;
 use crate::modelstore;
 use crate::runtime::advanced::{self, AdvancedOptions};
+use crate::runtime::device::ComputeDevice;
 use crate::runtime::geniex_local::GeniexLocalAdapter;
 use crate::runtime::proc::local_client;
-use crate::runtime::x64_compat::X64CompatAdapter;
 use crate::runtime::InstallProgress;
 use crate::storage::RunRow;
 use crate::telemetry::{self, pdh, EngineCounters, EngineProcess, TelemetrySample};
@@ -261,17 +261,26 @@ pub async fn bench_run_llama(
     n_prompt: u32,
     n_gen: u32,
     reps: u32,
-    ngl: Option<i32>,
+    device: Option<ComputeDevice>,
 ) -> Result<Vec<BenchCell>, String> {
     let _running = state.bench.try_lock().map_err(|_| BENCH_BUSY)?;
     refuse_during_chat(&state)?;
     let path = modelstore::resolve_gguf(state.x64.models_dir(), &model)?;
-    let ngl = ngl.unwrap_or_else(|| X64CompatAdapter::default_ngl(&hardware::enumerate_dxcore_adapters()));
-    let args = bench::llama_bench_args(&path, n_prompt, n_gen, reps, ngl)?;
+    let device = device.unwrap_or_default();
+    let (ngl, gpus) = state.x64.resolve_device(device).await?;
+    let args = bench::llama_bench_args(&path, n_prompt, n_gen, reps, ngl, &gpus)?;
     // A running chat server would compete for memory and skew the numbers: sequential by design.
     crate::runtime::backend::InferenceBackend::shutdown(state.x64.as_ref()).await;
     (state.log)("bench", &format!("llama-bench {}", args.join(" ")));
-    let cells = bench::run_llama_bench(&state.x64.runtime_dir().join("llama-bench.exe"), &args).await;
+    let mut cells = bench::run_llama_bench(&state.x64.runtime_dir().join("llama-bench.exe"), &args).await;
+    if let (Ok(cells), ComputeDevice::Dgpu | ComputeDevice::Igpu) = (&mut cells, device) {
+        // llama-bench only says "gpu"; saved runs should tell the two apart.
+        let name = if device == ComputeDevice::Dgpu { "dgpu" } else { "igpu" };
+        for c in cells {
+            c.cell_id = c.cell_id.replace("-llama_cpp-gpu", &format!("-llama_cpp-{name}"));
+            c.device = name.into();
+        }
+    }
     match &cells {
         Ok(c) => (state.log)("bench", &format!("llama-bench finished: {} cell(s)", c.len())),
         Err(e) => (state.log)("bench", &format!("llama-bench failed: {e}")),

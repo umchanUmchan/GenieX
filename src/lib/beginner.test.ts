@@ -76,6 +76,10 @@ describe("beginner wording", () => {
       expect(t.imageBlocked).toContain(t.textAndPhotos);
       expect(t.voiceNeeded).toContain(t.voice);
       expect(t.engineMissing).toContain(t.newChat);
+      for (const text of [t.deviceMemory, t.deviceFailed]) {
+        expect(text).toContain(t.device);
+        expect(text).toContain(t.devices.auto);
+      }
     }
   });
   it("names the model in use", () => {
@@ -93,6 +97,9 @@ describe("beginner wording", () => {
     for (const t of [ko, en]) {
       expect(chatErrorText("OUT_OF_MEMORY: This model is too large.", t)).toBe(t.outOfMemory);
       expect(chatErrorText("RUNTIME_MISSING: llama-server.exe not found", t)).toBe(t.engineMissing);
+      expect(chatErrorText("DEVICE_OUT_OF_MEMORY: x", t)).toBe(t.deviceMemory);
+      expect(chatErrorText("DEVICE_UNAVAILABLE: x", t)).toBe(t.deviceFailed);
+      expect(chatErrorText("DEVICE_FAILED: x", t)).toBe(t.deviceFailed);
       expect(chatErrorText("CONTEXT_FULL: 8025 tokens, limit 4096", t)).toBe(t.contextFull);
       expect(chatErrorText("odd failure", t)).toBe(t.answerFailed + "odd failure");
     }

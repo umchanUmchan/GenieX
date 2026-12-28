@@ -1,5 +1,6 @@
 import { Download, FileDown, Play, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { requestDevice } from "../lib/device";
 import { benchToCsv, benchToJson, benchToMarkdown, reportFileName } from "../lib/report";
 import {
   benchDownloadGeniex,
@@ -116,7 +117,7 @@ export function BenchResults({ cells, onSaved }: { cells: BenchCell[]; onSaved?:
 const NEW_ROW: MatrixRow = { cellId: "", plugin: "llama_cpp", device: "npu", model: "" };
 
 export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; visible?: boolean }) {
-  const { models, appendLog } = useStudioStore();
+  const { models, device, hardware, appendLog } = useStudioStore();
   const ggufs = useMemo(() => models.filter((m) => m.category === "local"), [models]);
   const [status, setStatus] = useState<BenchStatus | null>(null);
   const [model, setModel] = useState("");
@@ -222,7 +223,7 @@ export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; 
             <button
               className={`${btn} !bg-brand !border-brand text-white font-semibold`}
               disabled={busy !== null || !model || !status?.llamaBench.found}
-              onClick={() => void run("llama", () => benchRunLlama(model, nPrompt, nGen, reps))}
+              onClick={() => void run("llama", () => benchRunLlama(model, nPrompt, nGen, reps, requestDevice({ device, hardware, models }, "x64", model)))}
             >
               <Play className="w-3.5 h-3.5" strokeWidth={1.6} />
               {busy === "llama" ? "Running..." : "Run llama-bench"}

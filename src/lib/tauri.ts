@@ -20,6 +20,7 @@ import type {
   BridgeStatus,
   CatalogEntry,
   ChatRequestPayload,
+  ComputeDevice,
   HardwareInfo,
   InstallProgress,
   LoadInfo,
@@ -56,6 +57,7 @@ const BROWSER_FALLBACK_HW: HardwareInfo = {
       supportsCompute: true,
       supportsGraphics: true,
       isDiscreteGpu: false,
+      isIntegratedGpu: false,
     },
   ],
   geniexDetected: false,
@@ -498,10 +500,10 @@ export async function benchRunLlama(
   nPrompt: number,
   nGen: number,
   reps: number,
-  ngl?: number,
+  device: ComputeDevice,
 ): Promise<BenchCell[]> {
   if (!isTauri()) throw new Error(NEEDS_TAURI);
-  return invoke<BenchCell[]>("bench_run_llama", { model, nPrompt, nGen, reps, ngl });
+  return invoke<BenchCell[]>("bench_run_llama", { model, nPrompt, nGen, reps, device });
 }
 
 export async function benchRunGeniex(rows: MatrixRow[], extraArgs?: string[]): Promise<BenchCell[]> {

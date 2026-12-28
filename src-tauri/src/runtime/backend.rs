@@ -1,3 +1,4 @@
+use super::device::ComputeDevice;
 use super::StreamChunk;
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -48,6 +49,9 @@ pub struct ChatRequest {
     /// UI power mode: "burst" | "balanced" | "efficiency".
     #[serde(default = "default_power")]
     pub power_mode: String,
+    /// Where the model must run. The remote host decides this itself and ignores it.
+    #[serde(default)]
+    pub device: ComputeDevice,
     #[serde(default = "default_true")]
     pub enable_think: bool,
     /// Cap on generated tokens (`max_tokens`); the Arena sets it so runs stay comparable.
@@ -273,5 +277,6 @@ mod tests {
         assert_eq!(body["stream_options"]["include_usage"], true);
         assert_eq!(req().n_ctx, 4096);
         assert_eq!(req().geniex_power_mode(), "balanced");
+        assert_eq!(req().device, ComputeDevice::Auto);
     }
 }

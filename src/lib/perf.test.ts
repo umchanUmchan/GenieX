@@ -201,6 +201,14 @@ describe("telemetry helpers", () => {
     expect(layerOffload("x64", false, true).percent).toBe(0);
   });
 
+  it("names the device the user picked instead of the automatic one", () => {
+    expect(layerOffload("x64", true, false, "cpu")).toEqual({ label: "x64 CPU only", percent: 0 });
+    expect(layerOffload("x64", false, false, "igpu").percent).toBe(100);
+    expect(layerOffload("x64", true, false, "dgpu").label).toContain("dGPU only");
+    expect(layerOffload("wos", false, false, "cpu").percent).toBe(0);
+    expect(layerOffload("wos", false, false, "npu").label).toContain("NPU only");
+  });
+
   it("shows memory only for a graphics card", () => {
     expect(adapterLabel({ kind: "iGPU", isDiscreteGpu: false, dedicatedMb: 128 })).toBe("iGPU");
     expect(adapterLabel({ kind: "dGPU", isDiscreteGpu: true, dedicatedMb: 4096 })).toBe("dGPU · 4.0 GB");
