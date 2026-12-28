@@ -24,7 +24,9 @@ export function loopCut(text: string): number | null {
     if (need > n) return null;
     let run = p;
     while (run < n && text[n - 1 - run] === text[n - 1 - run + p]) run++;
-    if (run >= need && isPhrase(text.slice(n - p))) return n - run + p;
+    const unit = text.slice(n - p);
+    // One garbled letter interrupts the run, so also look for the phrase further up.
+    if (run >= need && isPhrase(unit)) return Math.min(n - run, text.indexOf(unit)) + p;
   }
   return null;
 }

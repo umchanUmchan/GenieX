@@ -4,6 +4,15 @@ import type { ChatTurn, HistoryMessage } from "../types/studio";
 export const MAX_HISTORY_MESSAGES = 12;
 
 /**
+ * Sent ahead of a chat with a picture. Asked to describe one without it, Qwen3-VL-4B often went
+ * on repeating a phrase until the token limit; with it, the replies were short and to the point.
+ */
+export const PICTURE_INSTRUCTION: HistoryMessage = {
+  role: "system",
+  content: "Answer in the language of the question. Be clear and do not repeat yourself.",
+};
+
+/**
  * What the model gets to see of the chat so far.
  *
  * A picture starts a new context: with a longer text chat in front of it, Qwen3-VL-4B went on
@@ -14,7 +23,7 @@ export const MAX_HISTORY_MESSAGES = 12;
  * @param vision `false` when the model cannot take pictures: then the chat is replayed as text
  */
 export function chatHistory(turns: ChatTurn[], hasImage: boolean, vision: boolean | null | undefined): HistoryMessage[] {
-  if (hasImage) return [];
+  if (hasImage) return [PICTURE_INSTRUCTION];
   // Errors and empty replies are skipped.
   const usable = turns.filter((t) => !t.error && t.content.trim());
   const text = (t: ChatTurn): HistoryMessage => ({ role: t.role, content: t.content });
@@ -25,5 +34,6 @@ export function chatHistory(turns: ChatTurn[], hasImage: boolean, vision: boolea
   // The picture and its reply always stay; the oldest turns after them go first.
   const pinned = usable.slice(at, at + 2);
   const later = usable.slice(at + 2).slice(-(MAX_HISTORY_MESSAGES - 2));
-  return [...pinned, ...later].map((t) => (t.images?.length ? { ...text(t), images: t.images } : text(t)));
+  const replay = [...pinned, ...later].map((t) => (t.images?.length ? { ...text(t), images: t.images } : text(t)));
+  return [PICTURE_INSTRUCTION, ...replay];
 }

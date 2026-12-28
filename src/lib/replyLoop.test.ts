@@ -12,6 +12,12 @@ describe("reply loops", () => {
     expect(cut).toBeLessThanOrEqual(start.length + unit.length + 7);
   });
 
+  it("cuts at the first repeat even when a letter in between came out garbled", () => {
+    const unit = "푸른 고래가 바다를 헤엄친다\n";
+    const text = unit.repeat(9) + unit.replace("다\n", "да\n") + unit.repeat(20);
+    expect(text.slice(0, loopCut(text)!)).toBe(unit);
+  });
+
   it("finds a loop of whole paragraphs", () => {
     const unit = "저는 **대형 언어 모델**입니다.  \n**Qwen**라는 이름으로 알려져 있으며, **Alibaba**에서 개발했습니다.  \n\n";
     expect(loopCut("안녕하세요!\n" + unit.repeat(6))).not.toBeNull();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChatTurn } from "../types/studio";
-import { chatHistory, MAX_HISTORY_MESSAGES } from "./chatHistory";
+import { chatHistory, MAX_HISTORY_MESSAGES, PICTURE_INSTRUCTION } from "./chatHistory";
 
 let n = 0;
 const user = (content: string, images?: string[]): ChatTurn => ({ id: `t${n++}`, role: "user", content, images });
@@ -16,12 +16,13 @@ describe("chat history", () => {
   });
 
   it("gives a new picture a fresh context", () => {
-    expect(chatHistory([user("who are you"), ai("I am a language model")], true, true)).toEqual([]);
+    expect(chatHistory([user("who are you"), ai("I am a language model")], true, true)).toEqual([PICTURE_INSTRUCTION]);
   });
 
   it("sends the latest picture again with a follow-up, and nothing from before it", () => {
     const chat = [user("hi"), ai("hello"), user("old", [IMG]), ai("a cat"), user("new", [IMG2]), ai("a dog")];
     expect(chatHistory(chat, false, null)).toEqual([
+      PICTURE_INSTRUCTION,
       { role: "user", content: "new", images: [IMG2] },
       { role: "assistant", content: "a dog" },
     ]);
@@ -30,14 +31,14 @@ describe("chat history", () => {
   it("keeps the picture when the chat after it grows past the limit", () => {
     const later = Array.from({ length: 30 }, (_, i) => (i % 2 ? ai(`a${i}`) : user(`u${i}`)));
     const h = chatHistory([user("look", [IMG]), ai("a cat"), ...later], false, true);
-    expect(h).toHaveLength(MAX_HISTORY_MESSAGES);
-    expect(h[0].images).toEqual([IMG]);
+    expect(h).toHaveLength(MAX_HISTORY_MESSAGES + 1);
+    expect(h[1].images).toEqual([IMG]);
     expect(h[h.length - 1].content).toBe("a29");
   });
 
   it("sends no picture to a text-only model", () => {
     const h = chatHistory([user("hi"), ai("hello"), user("look", [IMG]), ai("a cat")], false, false);
     expect(h).toHaveLength(4);
-    expect(h.some((m) => m.images)).toBe(false);
+    expect(h.some((m) => m.images || m.role === "system")).toBe(false);
   });
 });
