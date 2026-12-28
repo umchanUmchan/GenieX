@@ -31,7 +31,7 @@ export function installedModels(snap: Pick<StoreSnapshot, "ggufs" | "geniexModel
     displayName: g.fileName.replace(/\.gguf$/i, ""),
     category: "local",
     lane: "llama_cpp / x64",
-    capabilities: ["GGUF", "Text"],
+    capabilities: g.vision ? ["GGUF", "Text", "Vision"] : ["GGUF", "Text"],
     estRamGb: g.sizeGb,
     installed: true,
   }));

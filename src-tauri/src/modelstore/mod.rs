@@ -25,6 +25,8 @@ pub struct GgufModel {
     pub file_name: String,
     pub path: String,
     pub size_gb: f64,
+    /// Takes pictures: a projector with a vision encoder sits next to it.
+    pub vision: bool,
 }
 
 fn is_gguf(name: &str) -> bool {
@@ -53,6 +55,7 @@ pub fn scan_ggufs(models_dir: &Path) -> Vec<GgufModel> {
                     file_name: name,
                     path: e.path().to_string_lossy().to_string(),
                     size_gb: gb(meta.len()),
+                    vision: crate::runtime::caps::caps_for_gguf(&e.path(), false).vision == Some(true),
                 });
             }
         }
