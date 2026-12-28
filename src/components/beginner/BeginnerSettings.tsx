@@ -2,10 +2,11 @@ import { ScrollText } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ttsAvailable } from "../../lib/tts";
 import { updateErrorText } from "../../lib/beginner";
+import { deviceChoices, deviceInUse } from "../../lib/device";
 import { useEngineUpdateStore } from "../../stores/useEngineUpdateStore";
 import { useStudioStore } from "../../stores/useStudioStore";
 import { useUpdateStore } from "../../stores/useUpdateStore";
-import type { Language, PowerMode, Theme } from "../../types/studio";
+import type { ComputeDevice, Language, PowerMode, Theme } from "../../types/studio";
 import { LicensesModal } from "../LicensesModal";
 import { bigPlain, bigPrimary, card, InstallButton, Progress } from "./ui";
 import { useBeginnerText } from "./useBeginnerText";
@@ -53,6 +54,25 @@ function useOnOff() {
     { v: false, label: t.off },
     { v: true, label: t.on },
   ];
+}
+
+function DeviceRow() {
+  const t = useBeginnerText();
+  const { hardware, target, models, activeModelId, device: saved, setDevice } = useStudioStore();
+  const context = { hardware, target, models, modelId: activeModelId };
+  const choices = deviceChoices(context);
+  if (choices.length < 2) return null;
+  const device = deviceInUse(saved, context);
+  return (
+    <Row title={t.device} note={t.deviceNotes[device]}>
+      <Choice<ComputeDevice>
+        label={t.device}
+        value={device}
+        options={choices.map((v) => ({ v, label: t.devices[v] }))}
+        onPick={setDevice}
+      />
+    </Row>
+  );
 }
 
 function UpdateRow() {
@@ -181,6 +201,7 @@ export function BeginnerSettings() {
             onPick={setPowerMode}
           />
         </Row>
+        <DeviceRow />
         <UpdateRow />
         <div className="pt-2">
           <button className={bigPlain} onClick={() => setLicenses(true)}>

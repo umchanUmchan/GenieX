@@ -21,12 +21,14 @@ import {
 import { isTauri } from "@tauri-apps/api/core";
 import { installedModels, modelsForTarget, replacementModel } from "../lib/storeLogic";
 import { loadSettings, saveSettings, settingsChanged } from "../lib/settings";
+import { requestDevice } from "../lib/device";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
 import type {
   BackendMode,
   ChatRequestPayload,
   ChatTurn,
+  ComputeDevice,
   HardwareInfo,
   Language,
   Theme,
@@ -55,6 +57,7 @@ interface StudioState {
   backendMode: BackendMode;
   activeTab: WorkbenchTab;
   powerMode: PowerMode;
+  device: ComputeDevice;
   temperature: number;
   contextLength: number;
   enableThink: boolean;
@@ -94,6 +97,7 @@ interface StudioState {
   setBackendMode: (mode: BackendMode) => void;
   setActiveTab: (tab: WorkbenchTab) => void;
   setPowerMode: (mode: PowerMode) => void;
+  setDevice: (device: ComputeDevice) => void;
   setTemperature: (temp: number) => void;
   setContextLength: (ctx: number) => void;
   setEnableThink: (on: boolean) => void;
@@ -323,6 +327,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   setActiveTab: (activeTab) => set({ activeTab, openPane: null }),
   setPowerMode: (powerMode) => set({ powerMode }),
+  setDevice: (device) => {
+    set({ device });
+    get().appendLog("orchestrator", `Compute device: ${device} (applies when the next message loads the model)`);
+  },
   setTemperature: (temperature) => set({ temperature }),
   setAutoUpdateCheck: (autoUpdateCheck) => set({ autoUpdateCheck }),
   setLanguage: (language) => set({ language }),
@@ -517,6 +525,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           nCtx: state.contextLength,
           powerMode: state.powerMode,
           enableThink: state.enableThink,
+          device: requestDevice(state, target, activeModelId),
         };
         await streamChat(target, request, (chunk) => {
           apply(chunk);

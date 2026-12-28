@@ -2,13 +2,15 @@
  * User preferences kept between launches (localStorage of the app's webview).
  * Only the fields listed here are ever written: never tokens, PINs, prompts or addresses.
  */
-import type { Language, PowerMode, Theme, UiMode } from "../types/studio";
+import type { ComputeDevice, Language, PowerMode, Theme, UiMode } from "../types/studio";
 
 export interface SavedSettings {
   uiMode: UiMode;
   language: Language;
   theme: Theme;
   powerMode: PowerMode;
+  /** Where models run; a choice this PC cannot use counts as "auto" (see lib/device). */
+  device: ComputeDevice;
   temperature: number;
   contextLength: number;
   enableThink: boolean;
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: SavedSettings = {
   language: systemLanguage(),
   theme: "dark",
   powerMode: "balanced",
+  device: "auto",
   temperature: 0.6,
   contextLength: 4096,
   enableThink: true,
@@ -62,6 +65,7 @@ const VALID: { [K in keyof SavedSettings]: (v: unknown) => boolean } = {
   language: (v) => v === "ko" || v === "en",
   theme: (v) => v === "dark" || v === "light" || v === "system",
   powerMode: (v) => v === "burst" || v === "balanced" || v === "efficiency",
+  device: (v) => v === "auto" || v === "cpu" || v === "dgpu" || v === "igpu" || v === "npu",
   temperature: between(0, 1),
   contextLength: (v) => between(1024, 8192)(v) && (v as number) % 1024 === 0,
   enableThink: bool,

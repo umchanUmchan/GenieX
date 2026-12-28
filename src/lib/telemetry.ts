@@ -1,6 +1,6 @@
 // Telemetry helpers: ring buffer, sparkline geometry and display formatting. Pure.
 
-import type { DxCoreAdapterInfo, EngineUtil, TargetMode, TelemetrySample } from "../types/studio";
+import type { ComputeDevice, DxCoreAdapterInfo, EngineUtil, TargetMode, TelemetrySample } from "../types/studio";
 
 export const MAX_SAMPLES = 90; // 3 minutes at the 2 s poll interval
 
@@ -56,9 +56,15 @@ export function layerOffload(
   target: TargetMode,
   hasDiscreteGpu: boolean,
   gpuSplit = false,
+  device: ComputeDevice = "auto",
 ): { label: string; percent: number | null } {
+  if (target === "wos" && device === "cpu") return { label: "GenieX (CPU only)", percent: 0 };
+  if (target === "wos" && device === "npu") return { label: "GenieX (NPU only)", percent: 100 };
   if (target === "wos") return { label: "GenieX (HTP / hybrid)", percent: 100 };
   if (target === "remote") return { label: "Remote GenieX (PIN)", percent: 100 };
+  if (device === "cpu") return { label: "x64 CPU only", percent: 0 };
+  if (device === "dgpu") return { label: "x64 Vulkan (dGPU only)", percent: 100 };
+  if (device === "igpu") return { label: "x64 Vulkan (iGPU only)", percent: 100 };
   if (!hasDiscreteGpu) return { label: "x64 CPU-safe (iGPU off)", percent: 0 };
   return gpuSplit ? { label: "x64 Vulkan (GPU + CPU)", percent: null } : { label: "x64 Vulkan (GPU offload)", percent: 100 };
 }

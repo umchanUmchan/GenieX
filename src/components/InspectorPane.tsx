@@ -1,5 +1,6 @@
 import { Cpu, RefreshCw, ScrollText, Sliders } from "lucide-react";
 import { useState } from "react";
+import { deviceChoices, deviceInUse } from "../lib/device";
 import { adapterLabel, layerOffload } from "../lib/telemetry";
 import { ttsAvailable } from "../lib/tts";
 import { useEngineUpdateStore } from "../stores/useEngineUpdateStore";
@@ -9,7 +10,20 @@ import { useUpdateStore } from "../stores/useUpdateStore";
 import { AdvancedSection } from "./AdvancedSection";
 import { LicensesModal } from "./LicensesModal";
 import { TelemetryPanel } from "./TelemetryPanel";
-import type { PowerMode, Theme } from "../types/studio";
+import type { ComputeDevice, PowerMode, Theme } from "../types/studio";
+
+const DEVICE_LABELS: Record<ComputeDevice, string> = {
+  auto: "Automatic",
+  cpu: "CPU only",
+  dgpu: "dGPU only",
+  igpu: "iGPU only (experimental)",
+  npu: "NPU only",
+};
+
+const DEVICE_NOTES: Partial<Record<ComputeDevice, string>> = {
+  dgpu: "A model larger than the graphics memory will not load. Automatic shares it with the CPU.",
+  igpu: "Often slower than the CPU. Garbled replies or a frozen screen mean the driver cannot do it: go back to Automatic.",
+};
 
 export function InspectorPane() {
   const {
@@ -17,6 +31,10 @@ export function InspectorPane() {
     target,
     powerMode,
     setPowerMode,
+    device: savedDevice,
+    setDevice,
+    models,
+    activeModelId,
     temperature,
     setTemperature,
     contextLength,
@@ -40,7 +58,10 @@ export function InspectorPane() {
   const isStreaming = useStudioStore((s) => s.isStreaming);
   const updating = update.phase !== "idle" || engine.phase !== "idle";
   const gpuSplit = useTelemetryStore((t) => t.latest?.gpuSplit ?? false);
-  const offload = layerOffload(target, (hardware?.adapters ?? []).some((a) => a.isDiscreteGpu), gpuSplit);
+  const deviceContext = { hardware, target, models, modelId: activeModelId };
+  const choices = deviceChoices(deviceContext);
+  const device = deviceInUse(savedDevice, deviceContext);
+  const offload = layerOffload(target, (hardware?.adapters ?? []).some((a) => a.isDiscreteGpu), gpuSplit, device);
 
   return (
     <aside
@@ -110,8 +131,29 @@ export function InspectorPane() {
 
       <TelemetryPanel />
 
-      {/* NPU Layer Offload */}
+      {/* Compute device & layer offload */}
       <div className="p-3 border-b border-line space-y-2 text-[12px]">
+        {choices.length > 1 && (
+          <label className="flex justify-between items-center gap-2">
+            <span className="text-muted" title="Applies when the next message loads the model">
+              Compute Device
+            </span>
+            <select
+              value={device}
+              onChange={(e) => setDevice(e.target.value as ComputeDevice)}
+              className="bg-canvas border border-line rounded-[4px] px-2 py-1 text-[11.5px] min-w-0"
+            >
+              {choices.map((d) => (
+                <option key={d} value={d}>
+                  {DEVICE_LABELS[d]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {choices.includes(device) && DEVICE_NOTES[device] && (
+          <div className="text-[11px] text-muted leading-snug">{DEVICE_NOTES[device]}</div>
+        )}
         <div className="flex justify-between items-center">
           <span className="text-muted">Layer Offload</span>
           <strong className="font-mono-tabular text-npu">{offload.label}</strong>

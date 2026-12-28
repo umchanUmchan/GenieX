@@ -9,6 +9,7 @@
 //! * `messages: []` pre-loads a model without generating (warm-up).
 
 use super::backend::{ChatRequest, ChunkSink, InferenceBackend, LogSink};
+use super::device::ComputeDevice;
 use super::proc::{local_client, spawn_managed, stop_child, wait_http_ready};
 use super::sse::stream_chat_completions;
 use crate::hardware;
@@ -50,6 +51,8 @@ pub struct GeniexLocalAdapter {
     running: Mutex<Option<Child>>,
     warmed_model: Mutex<Option<String>>,
     advanced: std::sync::Mutex<super::advanced::AdvancedOptions>,
+    /// Device of the last request; a `geniex serve` started for Remote Host keeps it.
+    device: std::sync::Mutex<ComputeDevice>,
 }
 
 /// Request body for any `geniex serve` endpoint (local or remote).
@@ -71,6 +74,7 @@ impl GeniexLocalAdapter {
             running: Mutex::new(None),
             warmed_model: Mutex::new(None),
             advanced: std::sync::Mutex::new(Default::default()),
+            device: std::sync::Mutex::new(ComputeDevice::Auto),
         }
     }
 
@@ -96,6 +100,26 @@ impl GeniexLocalAdapter {
         };
         *self.warmed_model.lock().await = None;
         Ok(restarted)
+    }
+
+    /// Everything `geniex serve` is started with besides the fixed flags.
+    fn serve_extras(&self) -> Result<super::advanced::ServeExtras, String> {
+        let device = *self.device.lock().unwrap();
+        Ok(super::advanced::with_device(super::advanced::build(&self.advanced())?, device))
+    }
+
+    /// Switches the device. It is process-wide, so a server started with other flags is stopped
+    /// and the next `ensure_server` starts it again.
+    async fn set_device(&self, device: ComputeDevice) -> Result<(), String> {
+        if matches!(device, ComputeDevice::Dgpu | ComputeDevice::Igpu) {
+            return Err(device.unavailable());
+        }
+        let before = self.serve_extras()?;
+        *self.device.lock().unwrap() = device;
+        if self.serve_extras()? != before {
+            drop(self.pause().await);
+        }
+        Ok(())
     }
 
     /// Stops `geniex serve` and keeps it from starting again while the returned guard is held.
@@ -214,7 +238,7 @@ impl GeniexLocalAdapter {
             return Ok(());
         }
 
-        let extras = super::advanced::build(&self.advanced())?;
+        let extras = self.serve_extras()?;
         let mut cmd = Command::new(&exe);
         cmd.args(&extras.global_args)
             .args(["serve", "--skip-update", "--metrics", "--host"])
@@ -283,7 +307,12 @@ impl InferenceBackend for GeniexLocalAdapter {
     }
 
     async fn ensure_ready(&self, req: &ChatRequest) -> Result<(), String> {
+        self.set_device(req.device).await?;
         self.ensure_server().await?;
+        // A server another program started runs on a device this app can neither see nor change.
+        if req.device != ComputeDevice::Auto && self.running.lock().await.is_none() {
+            return Err("DEVICE_UNAVAILABLE: geniex serve was started by another program, so its device cannot be changed here. Close it, or set Compute device to Automatic.".into());
+        }
         self.warm_up(req).await
     }
 
@@ -335,6 +364,18 @@ mod tests {
         assert!(!child_still_serving(&mut child, || std::future::ready(false)).await);
         stop_child(&mut child).await;
         assert!(!child_still_serving(&mut child, || std::future::ready(true)).await, "it has exited");
+    }
+
+    #[tokio::test]
+    async fn the_device_of_the_request_reaches_the_command_line() {
+        let a = GeniexLocalAdapter::new(Arc::new(|_, _| {}));
+        assert!(a.serve_extras().unwrap().serve_args.is_empty());
+        a.set_device(ComputeDevice::Cpu).await.unwrap();
+        assert_eq!(a.serve_extras().unwrap().serve_args, ["--compute", "cpu"]);
+        assert!(a.set_device(ComputeDevice::Igpu).await.unwrap_err().starts_with("DEVICE_UNAVAILABLE"));
+        assert_eq!(a.serve_extras().unwrap().serve_args, ["--compute", "cpu"], "a refused device changes nothing");
+        a.set_device(ComputeDevice::Auto).await.unwrap();
+        assert!(a.serve_extras().unwrap().serve_args.is_empty());
     }
 
     #[test]

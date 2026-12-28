@@ -2,13 +2,15 @@
 
 import { uncachedPrompt, type Lane, type RunMetrics } from "./arena";
 import { cancelChat, streamChat } from "./tauri";
-import type { ChatRequestPayload, PowerMode } from "../types/studio";
+import type { ChatRequestPayload, ComputeDevice, PowerMode } from "../types/studio";
 
 export interface RunSettings {
   prompt: string;
   maxTokens: number;
   contextLength: number;
   powerMode: PowerMode;
+  /** The device each lane may use: it depends on the lane's engine and model. */
+  deviceFor: (lane: Lane) => ComputeDevice;
 }
 
 /**
@@ -25,6 +27,7 @@ export function arenaRequest(lane: Lane, s: RunSettings, tag: string): ChatReque
     nCtx: s.contextLength,
     powerMode: s.powerMode,
     enableThink: false,
+    device: s.deviceFor(lane),
     maxTokens: s.maxTokens,
   };
 }

@@ -37,6 +37,18 @@ describe("theme", () => {
   });
 });
 
+describe("compute device", () => {
+  it("is automatic until one is picked, and ignores an unknown one", () => {
+    const { store } = memory();
+    expect(loadSettings(store).device).toBe("auto");
+    for (const device of ["cpu", "dgpu", "igpu", "npu", "auto"] as const) {
+      saveSettings({ ...DEFAULT_SETTINGS, device }, store);
+      expect(loadSettings(store).device).toBe(device);
+    }
+    expect(loadSettings(memory(JSON.stringify({ device: "tpu" })).store).device).toBe("auto");
+  });
+});
+
 describe("saved settings", () => {
   it("restores what was saved", () => {
     const { store } = memory();

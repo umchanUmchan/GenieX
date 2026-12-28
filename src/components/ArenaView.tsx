@@ -11,6 +11,7 @@ import {
   type Lane,
   type LaneStats,
 } from "../lib/arena";
+import { requestDevice } from "../lib/device";
 import { arenaSignal, makeRunOnce, stopArena } from "../lib/arenaRunner";
 import { arenaToMarkdown, reportFileName } from "../lib/report";
 import { modelsForTarget } from "../lib/storeLogic";
@@ -99,7 +100,7 @@ function LaneCard({
 }
 
 function ArenaPane({ onSaved }: { onSaved: () => void }) {
-  const { models, target, activeModelId, contextLength, powerMode, appendLog, isStreaming } = useStudioStore();
+  const { models, target, activeModelId, contextLength, powerMode, device, hardware, appendLog, isStreaming } = useStudioStore();
   const installed = useMemo(() => models.filter((m) => m.installed), [models]);
   const [a, setA] = useState<{ target: TargetMode; modelId: string }>({ target, modelId: activeModelId });
   // Same engine as lane A by default: the engine of the other side may not run these models at all.
@@ -141,7 +142,13 @@ function ArenaPane({ onSaved }: { onSaved: () => void }) {
     try {
       const out = await runArena(cfg, {
         signal: arenaSignal,
-        runOnce: makeRunOnce({ prompt, maxTokens, contextLength, powerMode }),
+        runOnce: makeRunOnce({
+          prompt,
+          maxTokens,
+          contextLength,
+          powerMode,
+          deviceFor: (lane) => requestDevice({ device, hardware, models }, lane.target, lane.modelId),
+        }),
         onProgress: (p) => setProgress((s) => ({ ...s, [p.lane]: p })),
       });
       setOutcome({ cfg, out });

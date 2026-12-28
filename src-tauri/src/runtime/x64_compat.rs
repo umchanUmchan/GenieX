@@ -6,9 +6,10 @@
 //! `%LOCALAPPDATA%\GenieXStudio\runtimes\`.
 
 use super::backend::{AudioStyle, ChatRequest, ChunkSink, InferenceBackend, LogSink};
+use super::device::{parse_device_list, pick_gpus, ComputeDevice};
 use super::{InstallProgress, ProgressSink};
 use crate::modelstore::{self, GgufModel};
-use super::proc::{free_port, local_client, spawn_managed, stop_child, wait_http_ready};
+use super::proc::{free_port, local_client, run_capture, spawn_managed, stop_child, wait_http_ready};
 use super::sse::stream_chat_completions;
 use crate::hardware::{self, DxCoreAdapterInfo};
 use async_trait::async_trait;
@@ -47,6 +48,7 @@ struct Running {
     port: u16,
     model_path: PathBuf,
     n_ctx: u32,
+    device: ComputeDevice,
     /// Started without `-ngl` because the whole model did not fit in graphics memory.
     split: bool,
 }
@@ -132,8 +134,11 @@ impl X64CompatAdapter {
     /// `-ngl 0` alone does not keep a Vulkan build off the GPU: llama.cpp still sends prompts of
     /// 32+ tokens and the picture projector there, and an integrated GPU can answer with garbage
     /// (seen on Adreno: every logit broken, so only the tokens 0-39 come out).
-    fn offload_args(ngl: i32, projector: bool) -> Vec<String> {
+    fn offload_args(ngl: i32, gpus: &[String], projector: bool) -> Vec<String> {
         let mut args = vec!["-ngl".to_string(), ngl.to_string()];
+        if !gpus.is_empty() {
+            args.extend(["--device".into(), gpus.join(",")]);
+        }
         if ngl == 0 {
             args.extend(["--device".into(), "none".into()]);
             if projector {
@@ -146,13 +151,35 @@ impl X64CompatAdapter {
     /// The offload arguments to start llama-server with, tried in order. `-ngl 99` switches
     /// llama.cpp's own fitting off, so a model larger than the graphics memory exits while
     /// loading. Without `-ngl` it keeps on the card the layers that fit and runs the rest on
-    /// the CPU.
-    fn offload_plans(ngl: i32, projector: bool) -> Vec<Vec<String>> {
-        let mut plans = vec![Self::offload_args(ngl, projector)];
-        if ngl > 0 {
+    /// the CPU. That is for automatic mode only: a GPU the user picked runs the whole model.
+    fn offload_plans(device: ComputeDevice, ngl: i32, gpus: &[String], projector: bool) -> Vec<Vec<String>> {
+        let mut plans = vec![Self::offload_args(ngl, gpus, projector)];
+        if ngl > 0 && device == ComputeDevice::Auto {
             plans.push(Vec::new());
         }
         plans
+    }
+
+    /// The `-ngl` value for `device`, and the GPUs to name with `--device` (none in automatic
+    /// and CPU mode).
+    pub async fn resolve_device(&self, device: ComputeDevice) -> Result<(i32, Vec<String>), String> {
+        match device {
+            ComputeDevice::Auto => Ok((Self::default_ngl(&hardware::enumerate_dxcore_adapters()), Vec::new())),
+            ComputeDevice::Cpu => Ok((0, Vec::new())),
+            ComputeDevice::Npu => Err(device.unavailable()),
+            ComputeDevice::Dgpu | ComputeDevice::Igpu => {
+                let mut cmd = Command::new(self.runtime_dir.join(SERVER_EXE));
+                cmd.current_dir(&self.runtime_dir).arg("--list-devices");
+                let (_, out, _) = run_capture(cmd, Duration::from_secs(30)).await?;
+                let listed = parse_device_list(&out);
+                let gpus = pick_gpus(device, &listed, &hardware::enumerate_dxcore_adapters());
+                if gpus.is_empty() {
+                    (self.log)("llama-server", &format!("no {} among {listed:?}", device.label()));
+                    return Err(device.unavailable());
+                }
+                Ok((99, gpus))
+            }
+        }
     }
 
     /// True when the running model is split between the graphics card and the CPU.
@@ -497,14 +524,15 @@ impl InferenceBackend for X64CompatAdapter {
         let mut slot = self.running.lock().await;
         if let Some(r) = slot.as_mut() {
             let alive = matches!(r.child.try_wait(), Ok(None));
-            if alive && r.model_path == model_path && r.n_ctx == req.n_ctx {
+            if alive && r.model_path == model_path && r.n_ctx == req.n_ctx && r.device == req.device {
                 return Ok(());
             }
-            // Model / context changed (or the process died): graceful restart.
+            // Model / context / device changed (or the process died): graceful restart.
             self.stop_locked(&mut slot).await;
         }
 
-        let ngl = Self::default_ngl(&hardware::enumerate_dxcore_adapters());
+        let device = req.device;
+        let (ngl, gpus) = self.resolve_device(device).await?;
         let mmproj = self.mmproj_for(&model_path);
         if let Some(mmproj) = &mmproj {
             (self.log)("llama-server", &format!("using projector {}", mmproj.display()));
@@ -521,7 +549,7 @@ impl InferenceBackend for X64CompatAdapter {
         };
 
         let mut failure = String::new();
-        for (attempt, offload) in Self::offload_plans(ngl, mmproj.is_some()).into_iter().enumerate() {
+        for (attempt, offload) in Self::offload_plans(device, ngl, &gpus, mmproj.is_some()).into_iter().enumerate() {
             let split = attempt > 0;
             out_of_memory.store(false, Ordering::Relaxed);
             let port = free_port()?;
@@ -535,6 +563,10 @@ impl InferenceBackend for X64CompatAdapter {
                 .arg("--metrics");
             if let Some(mmproj) = &mmproj {
                 cmd.arg("--mmproj").arg(mmproj);
+                // Older llama.cpp builds put the projector on the first GPU, not on `--device`.
+                if let Some(gpu) = gpus.first() {
+                    cmd.env("MTMD_BACKEND_DEVICE", gpu);
+                }
             }
 
             (self.log)(
@@ -543,10 +575,11 @@ impl InferenceBackend for X64CompatAdapter {
                     "starting {} on 127.0.0.1:{port} (ctx={}, {})",
                     model_path.file_name().unwrap_or_default().to_string_lossy(),
                     req.n_ctx,
-                    match (split, ngl) {
-                        (true, _) => "layers split between GPU and CPU to fit".to_string(),
-                        (false, 0) => "ngl=0, CPU-safe: no discrete GPU".to_string(),
-                        (false, _) => format!("ngl={ngl}"),
+                    match (split, ngl, device) {
+                        (true, ..) => "layers split between GPU and CPU to fit".to_string(),
+                        (false, 0, ComputeDevice::Auto) => "ngl=0, CPU-safe: no discrete GPU".to_string(),
+                        (false, _, ComputeDevice::Auto) => format!("ngl={ngl}"),
+                        (false, ..) => format!("only on the {}, {}", device.label(), offload.join(" ")),
                     }
                 ),
             );
@@ -560,6 +593,7 @@ impl InferenceBackend for X64CompatAdapter {
                         port,
                         model_path,
                         n_ctx: req.n_ctx,
+                        device,
                         split,
                     });
                     return Ok(());
@@ -577,6 +611,14 @@ impl InferenceBackend for X64CompatAdapter {
         }
         // The last lines of a process that has just exited may still be in the pipe.
         tokio::time::sleep(Duration::from_millis(300)).await;
+        if !gpus.is_empty() {
+            let label = device.label();
+            return Err(if out_of_memory.load(Ordering::Relaxed) {
+                format!("DEVICE_OUT_OF_MEMORY: This model does not fit in the memory of the {label}. Set Compute device to Automatic or choose a smaller model.")
+            } else {
+                format!("DEVICE_FAILED: The model did not start on the {label}. Set Compute device to Automatic. ({failure})")
+            });
+        }
         if out_of_memory.load(Ordering::Relaxed) {
             return Err("OUT_OF_MEMORY: This model is too large for the memory of this PC. Choose a smaller model.".into());
         }
@@ -678,6 +720,7 @@ mod tests {
             supports_compute: true,
             supports_graphics: true,
             is_discrete_gpu: discrete,
+            is_integrated_gpu: !discrete,
             dedicated_mb: None,
             luid: None,
         };
@@ -692,22 +735,42 @@ mod tests {
 
     #[test]
     fn cpu_mode_keeps_everything_off_the_gpu() {
-        assert_eq!(X64CompatAdapter::offload_args(0, false), ["-ngl", "0", "--device", "none"]);
+        assert_eq!(X64CompatAdapter::offload_args(0, &[], false), ["-ngl", "0", "--device", "none"]);
         assert_eq!(
-            X64CompatAdapter::offload_args(0, true),
+            X64CompatAdapter::offload_args(0, &[], true),
             ["-ngl", "0", "--device", "none", "--no-mmproj-offload"]
         );
-        assert_eq!(X64CompatAdapter::offload_args(99, true), ["-ngl", "99"]);
+        assert_eq!(X64CompatAdapter::offload_args(99, &[], true), ["-ngl", "99"]);
     }
 
     #[test]
     fn a_graphics_card_gets_a_second_try_that_lets_llama_cpp_fit_the_model() {
-        let plans = X64CompatAdapter::offload_plans(99, true);
+        let auto = ComputeDevice::Auto;
+        let plans = X64CompatAdapter::offload_plans(auto, 99, &[], true);
         assert_eq!(plans.len(), 2);
         assert_eq!(plans[0], ["-ngl", "99"]);
         assert!(plans[1].is_empty());
         // CPU mode has nothing to fall back to, and must never drop `--device none`.
-        assert_eq!(X64CompatAdapter::offload_plans(0, true), [X64CompatAdapter::offload_args(0, true)]);
+        for device in [auto, ComputeDevice::Cpu] {
+            assert_eq!(X64CompatAdapter::offload_plans(device, 0, &[], true), [X64CompatAdapter::offload_args(0, &[], true)]);
+        }
+    }
+
+    #[test]
+    fn a_picked_gpu_runs_the_whole_model_or_nothing() {
+        for device in [ComputeDevice::Dgpu, ComputeDevice::Igpu] {
+            let plans = X64CompatAdapter::offload_plans(device, 99, &["Vulkan1".into()], true);
+            assert_eq!(plans, [["-ngl", "99", "--device", "Vulkan1"]]);
+        }
+        let two = X64CompatAdapter::offload_args(99, &["Vulkan0".into(), "Vulkan2".into()], false);
+        assert_eq!(two, ["-ngl", "99", "--device", "Vulkan0,Vulkan2"]);
+    }
+
+    #[tokio::test]
+    async fn the_npu_is_refused_and_the_cpu_needs_no_probe() {
+        let a = adapter(&std::env::temp_dir().join("geniex-studio-no-runtime"));
+        assert_eq!(a.resolve_device(ComputeDevice::Cpu).await, Ok((0, vec![])));
+        assert!(a.resolve_device(ComputeDevice::Npu).await.unwrap_err().starts_with("DEVICE_UNAVAILABLE"));
     }
 
     #[test]

@@ -12,6 +12,8 @@ pub struct DxCoreAdapterInfo {
     pub supports_graphics: bool,
     /// A separate graphics card, not one built into the processor (see `is_discrete_gpu`).
     pub is_discrete_gpu: bool,
+    /// A GPU built into the processor that models may be tried on (see `is_integrated_gpu`).
+    pub is_integrated_gpu: bool,
     /// The adapter's own memory. Small and not meaningful for integrated GPUs.
     pub dedicated_mb: Option<u64>,
     /// Adapter LUID as `0xHIGH_0xLOW`, the form Windows uses in `GPU Engine` counter
@@ -197,13 +199,24 @@ fn classify_adapter_kind(
     }
 }
 
+/// The GPU of Snapdragon processors. It garbles the replies of the x64 engine, so models are
+/// never sent to it, whatever its driver reports.
+pub fn is_adreno(name: &str) -> bool {
+    let n = name.to_lowercase();
+    n.contains("adreno") || n.contains("qualcomm")
+}
+
+/// Whether the user may pick this adapter as "integrated GPU". Only when Windows says it is one.
+fn is_integrated_gpu(name: &str, is_hardware: bool, supports_graphics: bool, integrated: Option<bool>) -> bool {
+    is_hardware && supports_graphics && integrated == Some(true) && !is_adreno(name)
+}
+
 /// Whether models may be offloaded to this adapter. Windows says whether a GPU is built into
 /// the processor (DXCore `IsIntegrated`); the product name is only used when it does not.
 pub fn is_discrete_gpu(name: &str, is_hardware: bool, supports_graphics: bool, integrated: Option<bool>) -> bool {
     let n = name.to_lowercase().replace("(tm)", "").replace("(r)", "");
-    // The software renderer also reports "not integrated". Adreno is always part of the
-    // processor, and it garbles x64 replies, so it is ruled out whatever its driver reports.
-    if !is_hardware || !supports_graphics || n.contains("adreno") || n.contains("qualcomm") {
+    // The software renderer also reports "not integrated".
+    if !is_hardware || !supports_graphics || is_adreno(name) {
         return false;
     }
     match integrated {
@@ -291,6 +304,7 @@ unsafe fn collect_dxcore_adapters(
             .and_then(|b| b.first().copied())
             .map(|b| b != 0);
         let discrete = !is_npu && is_discrete_gpu(&name, is_hardware, supports_graphics, integrated);
+        let integrated_gpu = !is_npu && is_integrated_gpu(&name, is_hardware, supports_graphics, integrated);
         let dedicated_mb = adapter_property_bytes(&adapter, DedicatedAdapterMemory)
             .and_then(|b| b.get(..8).and_then(|b| b.try_into().ok()).map(u64::from_le_bytes))
             .map(|bytes| bytes / 1_048_576);
@@ -310,6 +324,7 @@ unsafe fn collect_dxcore_adapters(
             supports_compute,
             supports_graphics,
             is_discrete_gpu: discrete,
+            is_integrated_gpu: integrated_gpu,
             dedicated_mb,
             luid,
         });
@@ -420,6 +435,15 @@ mod tests {
         // The software renderer reports "not integrated" too.
         assert!(!is_discrete_gpu("Microsoft Basic Render Driver", false, true, Some(false)));
         assert!(!gpu("Qualcomm(R) Adreno(TM) X1-85 GPU", Some(false)));
+    }
+
+    #[test]
+    fn an_integrated_gpu_is_offered_unless_it_is_adreno() {
+        let gpu = |name: &str, integrated| is_integrated_gpu(name, true, true, integrated);
+        assert!(gpu("Intel(R) UHD Graphics", Some(true)) && gpu("AMD Radeon(TM) Graphics", Some(true)));
+        assert!(!gpu("NVIDIA GeForce RTX 3060", Some(false)) && !gpu("Intel(R) UHD Graphics", None));
+        assert!(!gpu("Qualcomm(R) Adreno(TM) X1-85 GPU", Some(true)));
+        assert!(!is_integrated_gpu("Microsoft Basic Render Driver", false, true, Some(true)));
     }
 
     #[test]

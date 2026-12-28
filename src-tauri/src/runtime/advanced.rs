@@ -2,6 +2,7 @@
 //! selectors of the llama.cpp backend and multi-DSP. They are process-wide, so a change
 //! only takes effect after `geniex serve` restarts (the adapter does that on apply).
 
+use super::device::ComputeDevice;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -75,6 +76,28 @@ pub fn build(opts: &AdvancedOptions) -> Result<ServeExtras, String> {
     Ok(x)
 }
 
+/// Adds the device the user picked. `--compute` is process-wide; without it GenieX uses the NPU
+/// on most chips. Models from Qualcomm AI Hub run on the NPU whatever it says.
+pub fn with_device(mut x: ServeExtras, device: ComputeDevice) -> ServeExtras {
+    let listed = x.serve_args.iter().position(|a| a == "--compute");
+    match device {
+        ComputeDevice::Cpu => {
+            if let Some(i) = listed {
+                x.serve_args.drain(i..i + 2);
+                x.env.retain(|(k, _)| k != "GGML_HEXAGON_DEVICES");
+            }
+            x.serve_args.extend(["--compute".into(), "cpu".into()]);
+            // The picture encoder has its own setting. As a variable, because a CLI too old to
+            // know it would refuse the flag.
+            x.env.push(("GENIEX_VIT_COMPUTE".into(), "CPU".into()));
+        }
+        // Several Hexagon devices are the NPU already.
+        ComputeDevice::Npu if listed.is_none() => x.serve_args.extend(["--compute".into(), "npu".into()]),
+        _ => {}
+    }
+    x
+}
+
 /// The command line `geniex serve` is started with, for display.
 pub fn command_preview(exe: &Path, port: u16, x: &ServeExtras) -> String {
     let env: String = x.env.iter().map(|(k, v)| format!("{k}={v} ")).collect();
@@ -126,6 +149,19 @@ mod tests {
         assert_eq!(x.serve_args, ["--compute", "HTP0,HTP1,HTP2,HTP3"]);
         assert!(command_preview(Path::new("geniex.exe"), 18181, &x).starts_with("GGML_HEXAGON_DEVICES=4 geniex.exe serve"));
         assert!(build(&AdvancedOptions { hexagon_devices: Some(1), ..Default::default() }).unwrap().env.is_empty());
+    }
+
+    #[test]
+    fn the_picked_device_becomes_the_compute_flag() {
+        let plain = || build(&AdvancedOptions::default()).unwrap();
+        let four = || build(&AdvancedOptions { hexagon_devices: Some(4), ..Default::default() }).unwrap();
+        assert_eq!(with_device(plain(), ComputeDevice::Auto), ServeExtras::default());
+        assert_eq!(with_device(plain(), ComputeDevice::Npu).serve_args, ["--compute", "npu"]);
+        assert_eq!(with_device(four(), ComputeDevice::Npu), four());
+        for x in [with_device(plain(), ComputeDevice::Cpu), with_device(four(), ComputeDevice::Cpu)] {
+            assert_eq!(x.serve_args, ["--compute", "cpu"]);
+            assert_eq!(x.env, [("GENIEX_VIT_COMPUTE".to_string(), "CPU".to_string())]);
+        }
     }
 
     #[test]
