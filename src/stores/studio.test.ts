@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { MessageRow, StreamChunk } from "../types/studio";
+import type { HardwareInfo, MessageRow, StreamChunk } from "../types/studio";
 
 type Chat = (params: unknown, onChunk: (c: StreamChunk) => void) => Promise<void>;
 
@@ -48,6 +48,32 @@ beforeEach(() => {
   }
   mockChat.mockResolvedValue(undefined);
   useStudioStore.setState({ backendMode: "mock", target: "x64", turns: [], activeSessionId: null, isStreaming: false });
+});
+
+describe("beginner and expert mode", () => {
+  it("keeps the turns and leaves pages the other mode does not have", () => {
+    const turns = [{ id: "u1", role: "user" as const, content: "hi" }];
+    useStudioStore.setState({ uiMode: "beginner", activeTab: "settings", openPane: "explorer", turns });
+    studio().setUiMode("expert");
+    expect(studio()).toMatchObject({ uiMode: "expert", activeTab: "chat", openPane: null, turns });
+    useStudioStore.setState({ activeTab: "cloud", setupOpen: true });
+    studio().setUiMode("beginner");
+    expect(studio()).toMatchObject({ uiMode: "beginner", activeTab: "chat", setupOpen: false, turns });
+  });
+
+  it("gives the beginner screen the target of this PC", () => {
+    const hardware = { isWosArm64: true } as HardwareInfo;
+    useStudioStore.setState({ uiMode: "expert", target: "remote", hardware });
+    studio().setUiMode("beginner");
+    expect(studio().target).toBe("wos");
+    useStudioStore.setState({ hardware: null });
+  });
+
+  it("does not switch while a reply is being generated", () => {
+    useStudioStore.setState({ uiMode: "expert", isStreaming: true });
+    studio().setUiMode("beginner");
+    expect(studio().uiMode).toBe("expert");
+  });
 });
 
 describe("failed replies", () => {

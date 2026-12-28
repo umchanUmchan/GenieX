@@ -1,6 +1,7 @@
 import { Check, Crop, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { cropDataUrl, selectionToSource, type Rect } from "../lib/image";
+import { useStudioStore } from "../stores/useStudioStore";
 import type { Screenshot } from "../types/studio";
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 
 /** Full-window overlay: drag a region of the captured screen, or take the whole screen. */
 export function ScreenCaptureOverlay({ shot, onCancel, onPick }: Props) {
+  const ko = useStudioStore((s) => s.uiMode === "beginner");
   const imgRef = useRef<HTMLImageElement>(null);
   const [sel, setSel] = useState<Rect | null>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
@@ -49,14 +51,16 @@ export function ScreenCaptureOverlay({ shot, onCancel, onPick }: Props) {
   const valid = source() !== null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 flex flex-col" role="dialog" aria-label="Screen capture">
-      <div className="h-10 px-4 flex items-center justify-between border-b border-[#232734] bg-[#0C0D10] text-[12px]">
+    <div className="fixed inset-0 z-50 bg-black/85 flex flex-col" role="dialog" aria-label={ko ? "화면 찍기" : "Screen capture"}>
+      <div className="min-h-10 px-4 py-1.5 gap-2 flex flex-wrap items-center justify-between border-b border-[#232734] bg-[#0C0D10] text-[12px]">
         <span className="flex items-center gap-2 font-semibold text-[#E5E7EB]">
           <Crop className="w-3.5 h-3.5" strokeWidth={1.6} />
-          Drag to select a region
-          <span className="font-normal text-[#8B92A5] font-mono-tabular">
-            {shot.width}x{shot.height}, resized to at most 1536 px on attach
-          </span>
+          {ko ? "첨부할 부분을 마우스로 끌어 고르세요" : "Drag to select a region"}
+          {!ko && (
+            <span className="font-normal text-[#8B92A5] font-mono-tabular">
+              {shot.width}x{shot.height}, resized to at most 1536 px on attach
+            </span>
+          )}
         </span>
         <div className="flex items-center gap-2">
           <button
@@ -64,7 +68,7 @@ export function ScreenCaptureOverlay({ shot, onCancel, onPick }: Props) {
             onClick={() => void confirm(true)}
             className="px-2.5 py-1 rounded-[4px] border border-[#232734] bg-[#181B23] hover:bg-[#232734] text-[#E5E7EB] cursor-pointer disabled:opacity-45"
           >
-            Use whole screen
+            {ko ? "전체 화면 첨부" : "Use whole screen"}
           </button>
           <button
             disabled={busy || !valid}
@@ -72,11 +76,11 @@ export function ScreenCaptureOverlay({ shot, onCancel, onPick }: Props) {
             className="px-2.5 py-1 rounded-[4px] bg-[#E31837] hover:bg-[#c91530] text-white font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
           >
             <Check className="w-3.5 h-3.5" strokeWidth={1.8} />
-            Attach region
+            {ko ? "고른 부분 첨부" : "Attach region"}
           </button>
           <button
             onClick={onCancel}
-            aria-label="Cancel capture"
+            aria-label={ko ? "취소" : "Cancel capture"}
             className="text-[#8B92A5] hover:text-[#E5E7EB] cursor-pointer"
           >
             <X className="w-4 h-4" strokeWidth={1.6} />

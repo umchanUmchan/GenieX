@@ -5,6 +5,7 @@ An on-device multimodal AI studio for Qualcomm GenieX and Qualcomm AI Hub: a Tau
 - **Windows on Snapdragon**: drives the `geniex` CLI/server (Hexagon NPU via QAIRT bundles, GGUF via llama.cpp).
 - **x64 Windows PCs**: manages a downloaded `llama-server` (Vulkan/CPU) as the "x64 Compat Engine", and can connect to a remote `geniex serve`.
 - **AI Hub & Model Store**: curated catalog, live Qualcomm AI Hub catalog and NPU metrics through `qai_hub_models_cli` (isolated Python venv), Hugging Face GGUF download with SHA256 verification, and offline bundle/GGUF import.
+- **Two screens in one app**: a short Korean beginner screen (chat, models, settings, first-run guide) is the default; the "전문가 모드" button opens the full English workbench, and "쉬운 모드" goes back. Preferences are kept between launches.
 
 Status: M0 (scaffold) through M5 (multimodal: images, screen capture, audio with a native/whisper.cpp hybrid router, local TTS; live telemetry HUD, A/B arena, `llama-bench`/`geniex-bench` runner with charts and CSV/Markdown/JSON export, advanced `geniex serve` flags; AI Hub cloud bridge with the API token in Windows Credential Manager, per-model license consent, SBOM and third-party notices, NSIS installer configuration) are implemented. They are covered by unit tests and test doubles (fake `llama-server`, fake `llama-bench`, fake `geniex`, fake `whisper-cli`, fake `qai-hub` client, mock Hugging Face server). Validation on a real Windows on Snapdragon device, with the real `geniex` CLI and real model downloads, is still pending.
 

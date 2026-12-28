@@ -19,11 +19,17 @@ export function ExplorerPane() {
     backendMode,
     setActiveTab,
     isStreaming,
+    openPane,
   } = useStudioStore();
   const offered = backendMode === "live" ? modelsForTarget(models, target) : models;
 
   return (
-    <aside className="hidden md:flex w-[220px] shrink-0 bg-[#12141A] border-r border-[#232734] flex-col min-h-0">
+    <aside
+      aria-label="Explorer"
+      className={`${
+        openPane === "explorer" ? "flex fixed left-[46px] top-10 bottom-6 z-40 shadow-2xl md:static md:shadow-none" : "hidden md:flex"
+      } w-[220px] shrink-0 bg-[#12141A] border-r border-[#232734] flex-col min-h-0`}
+    >
       <div className="h-[34px] px-3 border-b border-[#232734] flex items-center justify-between text-[11px] uppercase tracking-[0.06em] text-[#8B92A5] font-semibold">
         <span>Explorer</span>
         <span className="font-mono-tabular flex items-center gap-1">

@@ -5,10 +5,14 @@ import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import { blobToWav16k, MicRecorder } from "../lib/audio";
 import { attachmentLabel, formatSeconds, imageBlockReason, routeAudio } from "../lib/audioRouter";
+import { attachmentLabelKo } from "../lib/beginner";
+import { chatText } from "../lib/chatText";
 import { imageToDataUrl } from "../lib/image";
 import { captureScreen, sttTranscribe } from "../lib/tauri";
 import { useStudioStore } from "../stores/useStudioStore";
 import type { Screenshot } from "../types/studio";
+import { BeginnerGuide } from "./beginner/BeginnerGuide";
+import { useSetupStage } from "./beginner/useSetupStage";
 import { ScreenCaptureOverlay } from "./ScreenCaptureOverlay";
 
 /**
@@ -49,21 +53,21 @@ interface AudioAttachment {
 }
 
 const MAX_IMAGES = 4;
-const IMAGE_LIMIT_NOTICE = `Up to ${MAX_IMAGES} images can be attached; the rest were skipped.`;
 const AUDIO_EXT = /\.(wav|mp3|flac)$/i;
 
 /** A link in a reply never navigates the app window: it only copies its address. */
 function CopyLink({ href, children }: { href: string; children?: ReactNode }) {
   const [copied, setCopied] = useState(false);
+  const t = chatText(useStudioStore((s) => s.uiMode));
   return (
     <button
       type="button"
-      title={`Copy link: ${href}`}
+      title={`${t.copyLink}: ${href}`}
       onClick={() => void navigator.clipboard.writeText(href).then(() => setCopied(true), () => {})}
       className="underline text-[#34D399] cursor-pointer"
     >
       {children}
-      {copied && " (link copied)"}
+      {copied && t.linkCopied}
     </button>
   );
 }
@@ -92,14 +96,26 @@ export function ChatPlayground() {
     refreshStt,
     activeTab,
     activeSessionId,
+    uiMode,
+    setActiveTab,
   } = useStudioStore();
+  const simple = uiMode === "beginner";
+  const t = chatText(uiMode);
+  const stage = useSetupStage();
+  const openSetup = () => (simple ? setActiveTab("settings") : setSetupOpen(true));
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [audio, setAudio] = useState<AudioAttachment | null>(null);
   const [hasAudio, setHasAudio] = useState(false); // mock mode only
   const [busy, setBusy] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNoticeText] = useState<string | null>(null);
+  /** The notice can be solved in the setup screen, so offer the way there. */
+  const [setupHint, setSetupHint] = useState(false);
+  const setNotice = (text: string | null) => {
+    setNoticeText(text);
+    setSetupHint(false);
+  };
   const [shot, setShot] = useState<Screenshot | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -110,7 +126,10 @@ export function ChatPlayground() {
   /** Follow the stream only while the view is at (or near) the bottom. */
   const stickRef = useRef(true);
   const live = backendMode === "live";
-  const imageBlock = live ? imageBlockReason(caps) : null;
+  const imageReason = live ? imageBlockReason(caps) : null;
+  const imageBlock =
+    imageReason && simple ? "지금 모델은 사진을 볼 수 없습니다. 모델 화면에서 '글과 사진' 모델을 골라 주세요." : imageReason;
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useLayoutEffect(() => {
     stickRef.current = true;
@@ -149,13 +168,13 @@ export function ChatPlayground() {
       setNotice(imageBlock);
       return;
     }
-    setNotice(attachments.length + files.length > MAX_IMAGES ? IMAGE_LIMIT_NOTICE : null);
+    setNotice(attachments.length + files.length > MAX_IMAGES ? t.imageLimit(MAX_IMAGES) : null);
     for (const file of files.slice(0, MAX_IMAGES)) {
       try {
         addImage(file.name || "pasted-image", await imageToDataUrl(file));
       } catch (err) {
         appendLog("attachment", `Cannot read ${file.name}: ${String(err)}`);
-        setNotice(`Cannot read ${file.name}.`);
+        setNotice(t.cannotRead(file.name));
       }
     }
     if (fileRef.current) fileRef.current.value = "";
@@ -164,12 +183,13 @@ export function ChatPlayground() {
   /** Mic recordings and audio files take the same path: normalize, then route. */
   async function attachAudio(blob: Blob, name: string) {
     setNotice(null);
-    setBusy("Decoding audio...");
+    setBusy(t.decoding);
     try {
       const prepared = await blobToWav16k(blob);
       const route = routeAudio(caps, stt);
       if (route.kind === "blocked") {
-        setNotice(route.reason);
+        setNotice(simple ? "음성을 쓰려면 먼저 설정에서 '말로 입력하기'를 설치해 주세요." : route.reason);
+        setSetupHint(true);
         appendLog("audio_router", `blocked: ${route.reason}`);
         return;
       }
@@ -178,7 +198,7 @@ export function ChatPlayground() {
         appendLog("audio_router", `${name}: ${formatSeconds(prepared.seconds)} -> ${route.label}`);
         return;
       }
-      setBusy("Transcribing with whisper.cpp...");
+      setBusy(t.transcribing);
       const text = await sttTranscribe(prepared.dataUrl);
       setAudio({ name, seconds: prepared.seconds, route: "stt", dataUrl: "" });
       setInput((prev) => (prev.trim() ? `${prev.trimEnd()}\n${text}` : text));
@@ -197,7 +217,7 @@ export function ChatPlayground() {
       setRecording(false);
       try {
         const blob = await recorderRef.current!.stop();
-        await attachAudio(blob, "mic recording");
+        await attachAudio(blob, t.micName);
       } catch (err) {
         setNotice(String(err).replace(/^Error: /, ""));
       }
@@ -219,10 +239,10 @@ export function ChatPlayground() {
       const name = err instanceof DOMException ? err.name : "";
       setNotice(
         name === "NotAllowedError"
-          ? "Microphone access was denied. Allow it for this app in Windows Settings > Privacy > Microphone."
+          ? t.micDenied
           : name === "NotFoundError"
-            ? "No microphone was found."
-            : `Cannot start recording: ${String(err).replace(/^Error: /, "")}`,
+            ? t.micNone
+            : t.micFailed(String(err).replace(/^Error: /, "")),
       );
     } finally {
       micStartingRef.current = false;
@@ -235,11 +255,11 @@ export function ChatPlayground() {
       return;
     }
     setNotice(null);
-    setBusy("Capturing screen...");
+    setBusy(t.capturing);
     try {
       setShot(await captureScreen());
     } catch (err) {
-      setNotice(`Screen capture failed: ${String(err).replace(/^Error: /, "")}`);
+      setNotice(t.captureFailed(String(err).replace(/^Error: /, "")));
     } finally {
       setBusy(null);
     }
@@ -251,11 +271,14 @@ export function ChatPlayground() {
     if (images.length) void handleImageFiles(images);
     if (audios[0]) void attachAudio(audios[0], audios[0].name);
     if (!images.length && !audios.length && files.length) {
-      setNotice("Drop images (png/jpg/webp) or audio (.wav/.mp3/.flac).");
+      setNotice(t.dropWrong);
     }
   }
 
+  const tool = simple ? "text-[13px] min-h-8" : "text-[11.5px]";
   const canSend =
+    // Without a model the beginner screen shows what to do instead of a failed reply.
+    !(simple && stage !== "ready") &&
     !isStreaming &&
     !busy &&
     !recording &&
@@ -264,7 +287,7 @@ export function ChatPlayground() {
   async function handleSend() {
     if (!canSend) return;
     const defaultPrompt =
-      audio?.route === "native" ? "Respond to the audio." : "Describe the image.";
+      audio?.route === "native" ? t.askAudio : t.askImage;
     const text = input.trim() || defaultPrompt;
     const images = attachments.map((a) => a.dataUrl);
     const audios = audio?.route === "native" ? [audio.dataUrl] : [];
@@ -302,7 +325,7 @@ export function ChatPlayground() {
     >
       {dragOver && (
         <div className="absolute inset-0 z-10 border border-dashed border-[#38BDF8] bg-[#38BDF8]/5 flex items-center justify-center text-[12.5px] text-[#E5E7EB] pointer-events-none">
-          Drop images or audio to attach
+          {t.dropHint}
         </div>
       )}
       {shot && (
@@ -310,7 +333,7 @@ export function ChatPlayground() {
           shot={shot}
           onCancel={() => setShot(null)}
           onPick={(dataUrl, label) => {
-            if (attachments.length >= MAX_IMAGES) setNotice(IMAGE_LIMIT_NOTICE);
+            if (attachments.length >= MAX_IMAGES) setNotice(t.imageLimit(MAX_IMAGES));
             addImage(label, dataUrl);
             setShot(null);
           }}
@@ -324,12 +347,20 @@ export function ChatPlayground() {
         }}
         className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5"
       >
-        {turns.length === 0 && (
+        {turns.length === 0 && simple && (
+          <BeginnerGuide
+            onExample={(text) => {
+              setInput(text);
+              inputRef.current?.focus();
+            }}
+          />
+        )}
+        {turns.length === 0 && !simple && (
           <div className="h-full flex items-center justify-center text-center text-[#8B92A5] text-[12.5px]">
             <div className="max-w-[420px] space-y-2">
               <div className="text-[#E5E7EB] font-medium">New session</div>
               <div>
-                Select a model on the left and send a prompt. Replies stream through the Rust
+                Pick a model and send a prompt. Replies stream through the Rust
                 orchestrator ({live ? "live runtime" : "mock simulator"}).
               </div>
               {live && (
@@ -359,17 +390,21 @@ export function ChatPlayground() {
                   : "bg-[#12141A]"
               }`}
             >
-              <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular text-[#8B92A5] mb-1.5">
+              <div className={`flex items-center justify-between gap-2 text-[#8B92A5] mb-1.5 ${simple ? "text-[12.5px]" : "text-[11px] font-mono-tabular"}`}>
                 <span
                   className={
                     turn.role === "assistant" ? "text-[#34D399] font-medium" : "text-[#E5E7EB]"
                   }
                 >
-                  {turn.role === "user"
+                  {simple
+                    ? turn.role === "user"
+                      ? `나${turn.attachmentLabel ? ` · ${attachmentLabelKo(turn.attachmentLabel)}` : ""}`
+                      : "AI"
+                    : turn.role === "user"
                     ? `USER${turn.attachmentLabel ? ` · ${turn.attachmentLabel}` : ""}`
                     : `ASSISTANT · ${turn.engineBadge ?? "Mock"}`}
                 </span>
-                {turn.role === "assistant" && turn.ttftMs !== undefined && (
+                {!simple && turn.role === "assistant" && turn.ttftMs !== undefined && (
                   <span>
                     TTFT {turn.ttftMs}ms · {turn.decodeTps ?? 0} tok/s
                   </span>
@@ -382,7 +417,7 @@ export function ChatPlayground() {
                   className="mb-2 border border-[#232734] rounded-[4px] bg-[#0C0D10] px-2.5 py-1.5 text-[12px] text-[#8B92A5]"
                 >
                   <summary className="cursor-pointer select-none font-medium">
-                    Reasoning Trace (&lt;think&gt;)
+                    {t.reasoning}
                   </summary>
                   <pre className="mt-1.5 whitespace-pre-wrap font-mono-tabular text-[11.5px]">
                     {reasoning}
@@ -391,11 +426,11 @@ export function ChatPlayground() {
               )}
 
               {turn.role === "user" ? (
-                <div className="whitespace-pre-wrap text-[13px] text-[#E5E7EB] leading-relaxed">
+                <div className={`whitespace-pre-wrap break-words ${simple ? "text-[14.5px]" : "text-[13px]"} text-[#E5E7EB] leading-relaxed`}>
                   {turn.content}
                 </div>
               ) : answer ? (
-                <div className="md text-[13px] text-[#E5E7EB] leading-relaxed">
+                <div className={`md break-words ${simple ? "text-[14.5px]" : "text-[13px]"} text-[#E5E7EB] leading-relaxed`}>
                   <ReactMarkdown
                     remarkPlugins={[remarkGfm]}
                     rehypePlugins={[[rehypeHighlight, { detect: true, ignoreMissing: true }]]}
@@ -405,13 +440,17 @@ export function ChatPlayground() {
                   </ReactMarkdown>
                 </div>
               ) : turn.error ? null : (
-                <div className="text-[13px] text-[#8B92A5]">{isStreaming && last ? "..." : ""}</div>
+                <div className="text-[13px] text-[#8B92A5]">{isStreaming && last ? t.waiting : ""}</div>
               )}
 
               {turn.error && (
                 <div className="text-[12.5px] text-[#FBBF24] whitespace-pre-wrap break-words">
-                  {turn.error.replace(/^[A-Z_]+: /, "")}
-                  {turn.error.startsWith("RUNTIME_MISSING") && (
+                  {simple &&
+                    (turn.error.startsWith("RUNTIME_MISSING")
+                      ? "AI 실행 프로그램을 찾지 못했습니다. '새 대화'를 누르면 준비 방법이 나옵니다."
+                      : "답변을 끝까지 만들지 못했습니다. 다시 시도해 주세요.\n원인: ")}
+                  {!(simple && turn.error.startsWith("RUNTIME_MISSING")) && turn.error.replace(/^[A-Z_]+: /, "")}
+                  {!simple && turn.error.startsWith("RUNTIME_MISSING") && (
                     <button
                       onClick={() => setSetupOpen(true)}
                       className="ml-2 underline text-[#38BDF8] cursor-pointer"
@@ -439,7 +478,7 @@ export function ChatPlayground() {
                   {a.name}
                   <button
                     type="button"
-                    title="Remove"
+                    title={t.remove}
                     onClick={() => setAttachments((prev) => prev.filter((_, j) => j !== i))}
                     className="text-[#8B92A5] hover:text-[#E5E7EB] cursor-pointer"
                   >
@@ -451,10 +490,16 @@ export function ChatPlayground() {
                 <span className="pl-2 pr-1 py-0.5 rounded bg-[#181B23] border border-[#232734] text-[#34D399] flex items-center gap-1.5">
                   <FileAudio className="w-3 h-3" strokeWidth={1.6} />
                   {audio.name} · {formatSeconds(audio.seconds)} ·{" "}
-                  {audio.route === "native" ? "native input_audio" : "STT-assisted (whisper.cpp)"}
+                  {simple
+                    ? audio.route === "native"
+                      ? "음성 첨부"
+                      : "글로 바꿨습니다"
+                    : audio.route === "native"
+                      ? "native input_audio"
+                      : "STT-assisted (whisper.cpp)"}
                   <button
                     type="button"
-                    title="Remove audio"
+                    title={t.remove}
                     onClick={() => setAudio(null)}
                     className="text-[#8B92A5] hover:text-[#E5E7EB] cursor-pointer"
                   >
@@ -472,22 +517,23 @@ export function ChatPlayground() {
 
           {(notice || busy) && (
             <div
-              className={`text-[11.5px] leading-relaxed ${busy ? "text-[#38BDF8]" : "text-[#FBBF24]"}`}
+              className={`${simple ? "text-[13px]" : "text-[11.5px]"} leading-relaxed ${busy ? "text-[#38BDF8]" : "text-[#FBBF24]"}`}
               role="status"
             >
               {busy ?? notice}
-              {!busy && notice?.includes("Runtime Setup") && (
+              {!busy && setupHint && (
                 <button
-                  onClick={() => setSetupOpen(true)}
+                  onClick={openSetup}
                   className="ml-2 underline text-[#38BDF8] cursor-pointer"
                 >
-                  Open Runtime Setup
+                  {t.openSetup}
                 </button>
               )}
             </div>
           )}
 
           <textarea
+            ref={inputRef}
             rows={2}
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -504,8 +550,8 @@ export function ChatPlayground() {
                 void handleSend();
               }
             }}
-            placeholder="Enter prompt (Enter to send, Shift+Enter for a new line, paste or drop images)..."
-            className="w-full bg-transparent outline-none resize-none text-[13px] text-[#E5E7EB] placeholder:text-[#8B92A5]/60"
+            placeholder={simple && stage !== "ready" ? "준비가 끝나면 여기에 질문을 쓸 수 있습니다" : t.placeholder}
+            className={`w-full bg-transparent outline-none resize-none ${simple ? "text-[14.5px]" : "text-[13px]"} text-[#E5E7EB] placeholder:text-[#8B92A5]/60`}
           />
 
           <div className="flex items-center justify-between gap-2">
@@ -532,9 +578,9 @@ export function ChatPlayground() {
               <button
                 type="button"
                 disabled={!!imageBlock}
-                title={imageBlock ?? "Attach images (max side 1280 px, sent as Base64 Data URLs)"}
+                title={imageBlock ?? t.imageTitle}
                 onClick={() => fileRef.current?.click()}
-                className={`px-2.5 py-1 rounded-[4px] border text-[11.5px] flex items-center gap-1.5 ${
+                className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 ${
                   imageBlock ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
                 } ${
                   attachments.length
@@ -543,7 +589,7 @@ export function ChatPlayground() {
                 }`}
               >
                 <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
-                Image
+                {t.image}
               </button>
               <button
                 type="button"
@@ -551,38 +597,38 @@ export function ChatPlayground() {
                 title={
                   !live
                     ? "Screen capture needs the live runtime"
-                    : (imageBlock ?? "Capture a region of the screen (the window hides for a moment)")
+                    : (imageBlock ?? t.screenTitle)
                 }
                 onClick={() => void startScreenCapture()}
-                className={`px-2.5 py-1 rounded-[4px] border border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB] text-[11.5px] flex items-center gap-1.5 ${
+                className={`px-2.5 py-1 rounded-[4px] border border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB] ${tool} flex items-center gap-1.5 ${
                   imageBlock || !live ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
                 }`}
               >
                 <Monitor className="w-3.5 h-3.5" strokeWidth={1.6} />
-                Screen
+                {t.screen}
               </button>
               {live ? (
                 <>
                   <button
                     type="button"
                     disabled={busy !== null}
-                    title="Attach a .wav, .mp3 or .flac file"
+                    title={t.audioTitle}
                     onClick={() => audioFileRef.current?.click()}
-                    className={`px-2.5 py-1 rounded-[4px] border text-[11.5px] flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                    className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                       audio
                         ? "border-[#34D399] bg-[#34D399]/10 text-[#E5E7EB]"
                         : "border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
                     }`}
                   >
                     <FileAudio className="w-3.5 h-3.5" strokeWidth={1.6} />
-                    Audio file
+                    {t.audioFile}
                   </button>
                   <button
                     type="button"
                     disabled={busy !== null}
-                    title={recording ? "Stop recording" : "Record from the microphone"}
+                    title={recording ? t.micStopTitle : t.micTitle}
                     onClick={() => void toggleRecording()}
-                    className={`px-2.5 py-1 rounded-[4px] border text-[11.5px] flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                    className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                       recording
                         ? "border-[#E31837] bg-[#E31837]/15 text-[#E5E7EB]"
                         : "border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
@@ -593,7 +639,7 @@ export function ChatPlayground() {
                     ) : (
                       <Mic className="w-3.5 h-3.5" strokeWidth={1.6} />
                     )}
-                    {recording ? "Stop" : "Mic"}
+                    {recording ? t.micStop : t.mic}
                   </button>
                 </>
               ) : (
@@ -601,7 +647,7 @@ export function ChatPlayground() {
                   type="button"
                   title="Mock-only toggle"
                   onClick={() => setHasAudio((v) => !v)}
-                  className={`px-2.5 py-1 rounded-[4px] border text-[11.5px] flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer ${
                     hasAudio
                       ? "border-[#34D399] bg-[#34D399]/10 text-[#E5E7EB]"
                       : "border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
@@ -620,7 +666,7 @@ export function ChatPlayground() {
                 className="px-3 py-1 rounded-[4px] border border-[#E31837] text-[#E5E7EB] hover:bg-[#E31837]/15 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <Square className="w-3.5 h-3.5" strokeWidth={1.6} />
-                Stop
+                {t.stop}
               </button>
             ) : (
               <button
@@ -630,7 +676,7 @@ export function ChatPlayground() {
                 className="px-3 py-1 rounded-[4px] bg-[#E31837] hover:bg-[#c91530] disabled:opacity-45 text-white text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" strokeWidth={1.6} />
-                Execute
+                {t.send}
               </button>
             )}
           </div>

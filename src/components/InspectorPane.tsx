@@ -23,6 +23,7 @@ export function InspectorPane() {
     ttsEnabled,
     setTtsEnabled,
     backendMode,
+    openPane,
   } = useStudioStore();
 
   const [licensesOpen, setLicensesOpen] = useState(false);
@@ -40,7 +41,14 @@ export function InspectorPane() {
   const offloadPct = target === "x64" && !hasDiscreteGpu ? "12%" : "100%";
 
   return (
-    <aside className="hidden xl:flex w-[292px] shrink-0 bg-[#12141A] flex-col min-h-0 overflow-y-auto">
+    <aside
+      aria-label="Runtime Inspector"
+      className={`${
+        openPane === "inspector"
+          ? "flex fixed right-0 top-10 bottom-6 z-40 border-l border-[#232734] shadow-2xl xl:static xl:border-l-0 xl:shadow-none"
+          : "hidden xl:flex"
+      } w-[292px] shrink-0 bg-[#12141A] flex-col min-h-0 overflow-y-auto`}
+    >
       <div className="h-[34px] shrink-0 px-3 border-b border-[#232734] flex items-center justify-between text-[11px] uppercase tracking-[0.06em] text-[#8B92A5] font-semibold">
         <span>Runtime Inspector</span>
         <button

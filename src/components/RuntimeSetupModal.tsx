@@ -68,11 +68,11 @@ export function RuntimeSetupModal() {
     progress && progress.total ? Math.min(100, Math.round((progress.downloaded / progress.total) * 100)) : null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-6">
+    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-6">
       <div
         role="dialog"
         aria-label="Runtime Setup"
-        className="w-[640px] max-h-full overflow-y-auto bg-[#0C0D10] border border-[#343A4D] rounded-[8px] shadow-2xl"
+        className="w-[640px] max-w-full max-h-full overflow-y-auto bg-[#0C0D10] border border-[#343A4D] rounded-[8px] shadow-2xl"
       >
         <div className="h-10 px-4 border-b border-[#232734] flex items-center justify-between sticky top-0 bg-[#0C0D10]">
           <span className="font-semibold text-[13px]">Runtime Setup</span>
@@ -185,9 +185,9 @@ export function RuntimeSetupModal() {
               />
             }
           >
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
-                className={`${field} flex-1`}
+                className={`${field} flex-1 basis-[180px]`}
                 placeholder="10.0.0.5:18182  (or 127.0.0.1:18181 via SSH forward)"
                 value={remoteUrl}
                 onChange={(e) => setRemoteUrl(e.target.value)}

@@ -1,6 +1,10 @@
 import { useEffect, useRef } from "react";
 import { ActivityRail } from "./components/ActivityRail";
 import { ArenaView } from "./components/ArenaView";
+import { BeginnerHeader } from "./components/beginner/BeginnerHeader";
+import { BeginnerModels } from "./components/beginner/BeginnerModels";
+import { BeginnerSettings } from "./components/beginner/BeginnerSettings";
+import { BeginnerSidebar } from "./components/beginner/BeginnerSidebar";
 import { ChatPlayground } from "./components/ChatPlayground";
 import { CloudByomView } from "./components/CloudByomView";
 import { ConsoleDrawer } from "./components/ConsoleDrawer";
@@ -22,7 +26,8 @@ const TABS: { id: WorkbenchTab; label: string }[] = [
 ];
 
 export function App() {
-  const { activeTab, setActiveTab, init } = useStudioStore();
+  const { activeTab, setActiveTab, init, openPane, closePane, uiMode } = useStudioStore();
+  const beginner = uiMode === "beginner";
 
   useEffect(() => {
     void init();
@@ -45,6 +50,15 @@ export function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!openPane) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closePane();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openPane, closePane]);
+
   // These views are mounted on first visit and then only hidden, so a running arena or bench,
   // the chat draft and the cloud job list survive a tab switch. The store view keeps its state
   // in useModelStore and rescans on every visit, so it may unmount.
@@ -55,14 +69,15 @@ export function App() {
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[#0C0D10] text-[#E5E7EB] overflow-hidden">
-      <TitleBar />
+      {beginner ? <BeginnerHeader /> : <TitleBar />}
 
       <div className="flex-1 min-h-0 flex">
-        <ActivityRail />
-        <ExplorerPane />
+        {!beginner && <ActivityRail />}
+        {beginner ? <BeginnerSidebar /> : <ExplorerPane />}
 
-        {/* Center Editor + Docked Console Drawer */}
+        {/* Center Editor + Docked Console Drawer. Shared by both modes, so a switch keeps the chat draft. */}
         <section className="flex-1 min-w-0 min-h-0 flex flex-col border-r border-[#232734]">
+          {!beginner && (
           <div className="h-[34px] shrink-0 bg-[#090A0D] border-b border-[#232734] px-2 flex items-center gap-1 overflow-x-auto">
             {TABS.map((t) => {
               const active = activeTab === t.id;
@@ -81,22 +96,33 @@ export function App() {
               );
             })}
           </div>
+          )}
 
           <div className="flex-1 min-h-0 flex flex-col">
             {kept("chat", <ChatPlayground />)}
             {kept("arena", <ArenaView />)}
-            {activeTab === "models" && <ModelStoreView />}
+            {activeTab === "models" && (beginner ? <BeginnerModels /> : <ModelStoreView />)}
+            {activeTab === "settings" && <BeginnerSettings />}
             {kept("cloud", <CloudByomView />)}
           </div>
 
-          <ConsoleDrawer />
+          {!beginner && <ConsoleDrawer />}
         </section>
 
-        <InspectorPane />
+        {!beginner && <InspectorPane />}
+        {openPane && (
+          <div
+            aria-hidden
+            onClick={closePane}
+            className={`fixed right-0 z-30 bg-black/50 ${beginner ? "left-0 top-12 bottom-0" : "left-[46px] top-10 bottom-6"} ${
+              openPane === "explorer" ? "md:hidden" : "xl:hidden"
+            }`}
+          />
+        )}
       </div>
 
-      <StatusBar />
-      <RuntimeSetupModal />
+      {!beginner && <StatusBar />}
+      {!beginner && <RuntimeSetupModal />}
     </div>
   );
 }

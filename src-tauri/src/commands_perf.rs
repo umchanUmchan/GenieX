@@ -34,7 +34,10 @@ impl TelemetryState {
 }
 
 async fn get_text(url: &str) -> Option<String> {
-    let r = local_client().get(url).timeout(Duration::from_millis(900)).send().await.ok()?;
+    // One client for all samples: a new one per call would leave a closed connection (and its
+    // port) behind several times every two seconds.
+    static CLIENT: std::sync::LazyLock<reqwest::Client> = std::sync::LazyLock::new(local_client);
+    let r = CLIENT.get(url).timeout(Duration::from_millis(900)).send().await.ok()?;
     r.status().is_success().then_some(())?;
     r.text().await.ok()
 }
@@ -381,4 +384,33 @@ pub async fn advanced_set(
             .map_err(|e| format!("Options saved, but geniex serve could not be restarted for Remote Host: {e}"))?;
     }
     Ok(AdvancedView { preview: preview_for(&options), options, restarted })
+}
+
+#[cfg(test)]
+mod polling_tests {
+    use super::*;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    #[tokio::test]
+    async fn samples_reuse_one_connection() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/metrics", listener.local_addr().unwrap());
+        let accepted = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = accepted.clone();
+        tokio::spawn(async move {
+            while let Ok((mut s, _)) = listener.accept().await {
+                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                tokio::spawn(async move {
+                    let mut buf = [0u8; 2048];
+                    while s.read(&mut buf).await.is_ok_and(|n| n > 0) {
+                        let _ = s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok").await;
+                    }
+                });
+            }
+        });
+        for _ in 0..5 {
+            assert_eq!(get_text(&url).await.as_deref(), Some("ok"));
+        }
+        assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
 }

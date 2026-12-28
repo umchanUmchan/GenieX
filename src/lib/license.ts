@@ -44,6 +44,22 @@ export function consentLines(entry: Pick<CatalogEntry, "name" | "publisher">, in
   return lines;
 }
 
+/** The same facts as `consentLines`, for the beginner screen. */
+export function consentLinesKo(entry: Pick<CatalogEntry, "name" | "publisher">, info: LicenseInfo): string[] {
+  const lines = [
+    `"${entry.name}" 모델은 ${entry.publisher}에서 배포합니다. GenieX Studio에는 모델 파일이 들어 있지 않으며, 사용자가 요청할 때 배포처에서 내려받습니다.`,
+  ];
+  lines.push(
+    info.name
+      ? `라이선스: ${info.name}`
+      : "이 앱에는 이 모델의 라이선스 정보가 없습니다. 사용하기 전에 배포처의 모델 설명에서 라이선스를 확인해 주세요.",
+  );
+  if (info.restricted) {
+    lines.push("이 라이선스에는 지켜야 할 조건(사용 제한, 출처 표시 등)이 있습니다. 고객 시연을 포함해 조건을 지킬 책임은 사용자에게 있습니다.");
+  }
+  return lines;
+}
+
 export function needsConsent(consented: boolean): boolean {
   return !consented;
 }
