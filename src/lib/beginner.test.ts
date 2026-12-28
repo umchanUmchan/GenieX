@@ -95,6 +95,7 @@ describe("beginner wording", () => {
       expect(noticeText({ ok: true, code: "cancelled", text: "x: cancelled" }, t)).not.toContain("x:");
       expect(updateErrorText("odd failure", t)).toContain("odd failure");
       expect(updateErrorText("the file is not signed", t)).toBe(t.updateUnsigned);
+      expect(updateErrorText("The GenieX installer ended without installing the new version.", t)).toBe(t.updateStopped);
     }
     expect(stageText("download", 40, ko)).toBe("내려받는 중 40%");
     expect(stageText("download", 40, en)).toBe("Downloading 40%");
