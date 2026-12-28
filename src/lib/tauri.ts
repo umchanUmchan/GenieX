@@ -1,4 +1,5 @@
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import catalogJson from "../../src-tauri/models.catalog.json";
 import type {
@@ -34,6 +35,7 @@ import type {
   StoreSnapshot,
   StreamChunk,
   TargetMode,
+  UpdateInfo,
 } from "../types/studio";
 
 const BROWSER_FALLBACK_HW: HardwareInfo = {
@@ -190,6 +192,24 @@ export async function downloadX64Runtime(
   const channel = new Channel<InstallProgress>();
   channel.onmessage = onProgress;
   return invoke<string>("x64_download_runtime", { onProgress: channel });
+}
+
+/** The newer app version, or null when this one is the latest. */
+export async function updateCheck(): Promise<UpdateInfo | null> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<UpdateInfo | null>("update_check");
+}
+
+/** Downloads and installs the version found by `updateCheck`; the app closes when it works. */
+export async function updateInstall(onProgress: (p: InstallProgress) => void): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  const channel = new Channel<InstallProgress>();
+  channel.onmessage = onProgress;
+  await invoke("update_install", { onProgress: channel });
+}
+
+export async function appVersion(): Promise<string> {
+  return isTauri() ? getVersion() : "";
 }
 
 export async function openModelsDir(): Promise<void> {

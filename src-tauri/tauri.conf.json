@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "GenieX Studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "com.qualcomm.geniexstudio",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -56,6 +56,17 @@
       },
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENBRDk2MkQ2RERCNzNCNjkKUldScE83ZmQxbUxaeXNTbUJIR0dHRnNoVmJMRzQ0WlJranMvOEQ4MG94aitmTWRRTWl5c0l2eWMK",
+      "endpoints": [
+        "https://github.com/umchanUmchan/GenieX/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

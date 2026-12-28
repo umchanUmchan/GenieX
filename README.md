@@ -26,7 +26,9 @@ pnpm check:qairt        # fails if QAIRT/QNN/Genie/Hexagon files could ship
 cd src-tauri; cargo test
 ```
 
-Installers (not yet built or tested on a real machine): `powershell -File scripts\build-installers.ps1 -Arch x64` (or `arm64`, `both`). The installer never contains QAIRT/QNN runtime files, the GenieX CLI, `llama.cpp` binaries or model weights.
+Installers: `powershell -File scripts\build-installers.ps1 -Arch x64` (or `arm64`, `both`). The installer never contains QAIRT/QNN runtime files, the GenieX CLI, `llama.cpp` binaries or model weights.
+
+App updates: the app looks for a newer version in the GitHub releases of this repository at start (can be turned off) and installs it only when asked. It accepts only files signed with the private updater key, which is not in the repository. To prepare a release, raise the version in `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `Cargo.lock`, commit, and run `powershell -File scripts\release.ps1`. Upload the three files from `release\<version>\` to a release tagged `v<version>`.
 
 Set `GENIEX_STUDIO_HOME` to point the app at a scratch data folder instead of `%LOCALAPPDATA%\GenieXStudio`.
 

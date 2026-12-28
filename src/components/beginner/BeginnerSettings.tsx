@@ -1,10 +1,12 @@
 import { ScrollText } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ttsAvailable } from "../../lib/tts";
+import { updateErrorKo } from "../../lib/beginner";
 import { useStudioStore } from "../../stores/useStudioStore";
+import { useUpdateStore } from "../../stores/useUpdateStore";
 import type { PowerMode } from "../../types/studio";
 import { LicensesModal } from "../LicensesModal";
-import { bigPlain, card, InstallButton } from "./ui";
+import { bigPlain, bigPrimary, card, InstallButton, Progress } from "./ui";
 
 function Row({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
@@ -52,6 +54,43 @@ const POWER: { v: PowerMode; label: string }[] = [
   { v: "burst", label: "빠르게" },
 ];
 
+function UpdateRow() {
+  const auto = useStudioStore((s) => s.autoUpdateCheck);
+  const setAuto = useStudioStore((s) => s.setAutoUpdateCheck);
+  const streaming = useStudioStore((s) => s.isStreaming);
+  const { current, phase, available, upToDate, stage, pct, error, check, install } = useUpdateStore();
+  const state =
+    phase === "checking"
+      ? "새 버전이 있는지 확인하고 있습니다."
+      : available
+        ? `새 버전 ${available.version}이 나왔습니다. 설치하는 동안 앱이 닫혔다가 다시 열립니다.`
+        : upToDate
+          ? "최신 버전을 쓰고 있습니다."
+          : "새 버전이 있는지 확인할 수 있습니다.";
+  return (
+    <>
+      <Row title={`앱 업데이트${current ? ` (지금 버전 ${current})` : ""}`} note={error ? updateErrorKo(error) : state}>
+        {phase === "installing" ? (
+          <div className="w-[200px]">
+            <Progress stage={stage} pct={pct} />
+          </div>
+        ) : available ? (
+          <button className={bigPrimary} disabled={streaming || phase !== "idle"} onClick={() => void install()}>
+            지금 설치
+          </button>
+        ) : (
+          <button className={bigPlain} disabled={phase !== "idle"} onClick={() => void check()}>
+            업데이트 확인
+          </button>
+        )}
+      </Row>
+      <Row title="새 버전 알림" note="앱을 켤 때 GitHub에서 새 버전이 있는지만 확인합니다. 설치는 버튼을 눌러야 시작됩니다.">
+        <Choice label="새 버전 알림" value={auto} options={ON_OFF} onPick={setAuto} />
+      </Row>
+    </>
+  );
+}
+
 export function BeginnerSettings() {
   const { ttsEnabled, setTtsEnabled, enableThink, setEnableThink, temperature, setTemperature, powerMode, setPowerMode, stt } =
     useStudioStore();
@@ -83,6 +122,7 @@ export function BeginnerSettings() {
         <Row title="속도와 전력" note="빠르게 할수록 배터리를 더 씁니다.">
           <Choice label="속도와 전력" value={powerMode} options={POWER} onPick={setPowerMode} />
         </Row>
+        <UpdateRow />
         <div className="pt-2">
           <button className={bigPlain} onClick={() => setLicenses(true)}>
             <ScrollText className="w-4 h-4" strokeWidth={1.6} />
