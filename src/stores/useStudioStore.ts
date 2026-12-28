@@ -24,6 +24,7 @@ import { loadSettings, saveSettings, settingsChanged } from "../lib/settings";
 import { requestDevice } from "../lib/device";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
+import { replyRecorder } from "./useTelemetryStore";
 import type {
   BackendMode,
   ChatRequestPayload,
@@ -162,6 +163,25 @@ function splitAnswer(content: string): string {
   return content.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/, "").trim();
 }
 
+const LOG_LIMIT = 5000;
+
+/** An engine prints hundreds of lines while it loads a model: they reach the screen in batches. */
+let pendingLogs: LogLine[] = [];
+let flushTimer: ReturnType<typeof setTimeout> | undefined;
+let logCount = 0;
+
+function queueLog(source: string, message: string) {
+  pendingLogs.push({ id: String(++logCount), ts: nowTime(), source, message });
+}
+
+function flushLogs() {
+  clearTimeout(flushTimer);
+  flushTimer = undefined;
+  const lines = pendingLogs;
+  pendingLogs = [];
+  useStudioStore.setState((s) => ({ logs: [...s.logs, ...lines].slice(-LOG_LIMIT) }));
+}
+
 export const useStudioStore = create<StudioState>((set, get) => ({
   target: "x64",
   backendMode: "live",
@@ -194,7 +214,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   init: async () => {
     if (!logListenerStarted) {
       logListenerStarted = true;
-      await listenRuntimeLog((source, message) => get().appendLog(source, message));
+      await listenRuntimeLog((source, message) => {
+        queueLog(source, message);
+        flushTimer ??= setTimeout(flushLogs, 100);
+      });
     }
     await get().refreshHardware();
     await get().refreshRuntime();
@@ -528,8 +551,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           enableThink: state.enableThink,
           device: requestDevice(state, target, activeModelId),
         };
+        const record = replyRecorder({ source: "chat", target, model: activeModelId, device: request.device, contextLength: request.nCtx });
         await streamChat(target, request, (chunk) => {
           apply(chunk);
+          record(chunk);
           if (chunk.done && chunk.error) {
             get().appendLog("orchestrator", `Stream failed: ${chunk.error}`);
             if (chunk.error.startsWith("RUNTIME_MISSING") && get().uiMode === "expert") set({ setupOpen: true });
@@ -551,6 +576,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         promptTps: null,
         engineBadge: "Error",
         totalTokens: 0,
+        promptTokens: null,
+        cachedTokens: null,
+        engineBuild: null,
         truncated: false,
         error: String(err),
       });
@@ -583,12 +611,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   },
 
   appendLog: (source, message) => {
-    set((s) => ({
-      logs: [
-        ...s.logs.slice(-300),
-        { id: `${Date.now()}-${Math.random()}`, ts: nowTime(), source, message },
-      ],
-    }));
+    queueLog(source, message);
+    flushLogs();
   },
 }));
 

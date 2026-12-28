@@ -131,6 +131,7 @@ pub async fn stream_mock_response(
                 truncated: false,
                 error: None,
                 total_tokens: idx + 1,
+                ..Default::default()
             })
             .map_err(|e| e.to_string())?;
     }
@@ -150,6 +151,7 @@ pub async fn stream_mock_response(
             truncated: false,
             error: None,
             total_tokens: parts.len(),
+            ..Default::default()
         })
         .map_err(|e| e.to_string())?;
 

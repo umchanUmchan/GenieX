@@ -10,9 +10,11 @@
 
 use super::backend::{ChatRequest, ChunkSink, InferenceBackend, LogSink};
 use super::device::ComputeDevice;
-use super::proc::{local_client, spawn_managed, stop_child, wait_http_ready};
+use super::proc::{local_client, spawn_managed, stop_child, strip_ansi, wait_http_ready};
 use super::sse::stream_chat_completions;
 use crate::hardware;
+use crate::telemetry::memory::{EngineMemory, MemoryTracker};
+use crate::telemetry::ServeStatus;
 use async_trait::async_trait;
 use serde_json::{json, Value};
 use std::path::PathBuf;
@@ -45,6 +47,26 @@ async fn child_still_serving<F: std::future::Future<Output = bool>>(
     false
 }
 
+/// Keeps conversations out of the log. At `info` and `debug` GenieX writes whole requests and
+/// prompts to its log, so of those levels only the lines llama.cpp itself printed are shown.
+/// Warnings, errors and lines without a level pass.
+#[derive(Default)]
+struct LogFilter {
+    /// The last line with a level was dropped; what follows without one is the rest of it.
+    dropping: bool,
+}
+
+impl LogFilter {
+    fn passes(&mut self, line: &str) -> bool {
+        // `Dec 28 21:59:01.123 INF chat.go:121 ...`
+        let level = line.split_whitespace().take(4).find(|w| matches!(*w, "DBG" | "INF" | "WRN" | "ERR"));
+        if let Some(level) = level {
+            self.dropping = matches!(level, "DBG" | "INF") && !line.contains(":ggml_to_geniex_log]");
+        }
+        !self.dropping
+    }
+}
+
 pub struct GeniexLocalAdapter {
     log: LogSink,
     client: reqwest::Client,
@@ -53,6 +75,7 @@ pub struct GeniexLocalAdapter {
     advanced: std::sync::Mutex<super::advanced::AdvancedOptions>,
     /// Device of the last request; a `geniex serve` started for Remote Host keeps it.
     device: std::sync::Mutex<ComputeDevice>,
+    memory: MemoryTracker,
 }
 
 /// Request body for any `geniex serve` endpoint (local or remote).
@@ -75,6 +98,7 @@ impl GeniexLocalAdapter {
             warmed_model: Mutex::new(None),
             advanced: std::sync::Mutex::new(Default::default()),
             device: std::sync::Mutex::new(ComputeDevice::Auto),
+            memory: MemoryTracker::default(),
         }
     }
 
@@ -146,6 +170,24 @@ impl GeniexLocalAdapter {
     /// PID of the `geniex serve` this app started, if it is running.
     pub async fn serve_pid(&self) -> Option<u32> {
         self.running.lock().await.as_ref().and_then(|c| c.id())
+    }
+
+    /// Memory the loaded model set aside, or why it is not known. `None` without a model.
+    pub async fn engine_memory(&self, status: Option<&ServeStatus>) -> Option<Result<EngineMemory, String>> {
+        let model = status?.models.iter().find(|m| m.state != "loading")?;
+        if !model.runtime.eq_ignore_ascii_case("llama_cpp") {
+            return Some(Err("models from Qualcomm AI Hub do not report their memory".into()));
+        }
+        if self.serve_pid().await.is_none() {
+            return Some(Err("geniex serve was started by another program, so its log cannot be read".into()));
+        }
+        Some(self.memory.snapshot().ok_or_else(|| {
+            if self.advanced().detailed_log {
+                "this GenieX version does not print its buffer sizes".to_string()
+            } else {
+                "turn on \"Detailed engine log\" under Advanced to read it".to_string()
+            }
+        }))
     }
 
     pub fn serve_port() -> u16 {
@@ -251,7 +293,19 @@ impl GeniexLocalAdapter {
         (self.log)("geniex", &format!("starting {} serve on 127.0.0.1:{GENIEX_PORT}", exe.display()));
         // A new process has no model loaded.
         *self.warmed_model.lock().await = None;
-        let mut child = spawn_managed(cmd, "geniex", self.log.clone())?;
+        self.memory.reset();
+        let log: LogSink = {
+            let (log, memory) = (self.log.clone(), self.memory.clone());
+            let filter = std::sync::Mutex::new(LogFilter::default());
+            Arc::new(move |source, line| {
+                let line = strip_ansi(line);
+                memory.feed(&line);
+                if filter.lock().unwrap().passes(&line) {
+                    log(source, &line);
+                }
+            })
+        };
+        let mut child = spawn_managed(cmd, "geniex", log)?;
         let health = format!("{}/health", Self::base());
         if let Err(e) =
             wait_http_ready(&self.client, &health, &mut child, Duration::from_secs(60), true).await
@@ -376,6 +430,29 @@ mod tests {
         assert_eq!(a.serve_extras().unwrap().serve_args, ["--compute", "cpu"], "a refused device changes nothing");
         a.set_device(ComputeDevice::Auto).await.unwrap();
         assert!(a.serve_extras().unwrap().serve_args.is_empty());
+    }
+
+    #[test]
+    fn the_log_never_shows_the_conversation() {
+        let mut f = LogFilter::default();
+        assert!(f.passes("starting geniex serve"));
+        assert!(!f.passes(r#"Dec 28 21:59:01.123 INF chat.go:121 ChatCompletions param="{Messages:[secret]}""#));
+        assert!(!f.passes("Dec 28 21:59:01.200 DBG ml.go:271 [ML] [vlm.cpp:463:apply_chat_template] result text: <|im_start|>user"));
+        assert!(!f.passes("secret, second line of the prompt"));
+        assert!(f.passes("Dec 28 21:59:01.300 DBG ml.go:271 [ML] [sdk/plugins/llama_cpp/src/plugin.cpp:83:ggml_to_geniex_log] load_tensors:         HTP0 model buffer size =  2100.00 MiB"));
+        assert!(f.passes("Dec 28 21:59:02.000 ERR chat.go:125 Failed to resolve model paths model=x"));
+        assert!(f.passes("a line without a level after it"));
+    }
+
+    #[tokio::test]
+    async fn says_why_the_memory_is_unknown() {
+        let a = GeniexLocalAdapter::new(Arc::new(|_, _| {}));
+        let status = |runtime: &str| {
+            crate::telemetry::parse_status(&json!({"alive":true,"models":[{"id":"m","runtime":runtime,"device":"HTP0","state":"idle"}]}))
+        };
+        assert!(a.engine_memory(None).await.is_none());
+        assert!(a.engine_memory(Some(&status("qairt"))).await.unwrap().unwrap_err().contains("AI Hub"));
+        assert!(a.engine_memory(Some(&status("llama_cpp"))).await.unwrap().unwrap_err().contains("another program"));
     }
 
     #[test]

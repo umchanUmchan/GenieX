@@ -27,11 +27,13 @@ pub struct TelemetryState {
     prev: Option<(String, EngineCounters)>,
     /// False until the first CPU reading has been taken.
     cpu_primed: bool,
+    /// The engine whose CPU use has been read before.
+    cpu_primed_engine: Option<u32>,
 }
 
 impl TelemetryState {
     pub fn new() -> Self {
-        Self { sys: System::new(), util: pdh::UtilQueries::open(), prev: None, cpu_primed: false }
+        Self { sys: System::new(), util: pdh::UtilQueries::open(), prev: None, cpu_primed: false, cpu_primed_engine: None }
     }
 }
 
@@ -98,24 +100,42 @@ pub async fn telemetry_sample(
     }
     tele.sys.refresh_processes(ProcessesToUpdate::Some(&watch), true);
     let rss = |p: Pid| tele.sys.process(p).map(|x| x.memory() as f64 / 1_048_576.0);
+    // sysinfo counts one full core as 100%.
+    let cores = tele.sys.cpus().len().max(1) as f64;
+    let engine_primed = pid.is_some() && tele.cpu_primed_engine == pid;
     let engine = pid.and_then(|p| {
         let pid = Pid::from_u32(p);
         tele.sys.process(pid).map(|x| EngineProcess {
             pid: p,
             name: x.name().to_string_lossy().to_string(),
             rss_mb: x.memory() as f64 / 1_048_576.0,
+            cpu_percent: engine_primed.then(|| (x.cpu_usage() as f64 / cores).min(100.0)),
         })
     });
     let app_rss_mb = rss(me).unwrap_or(0.0);
+    tele.cpu_primed_engine = engine.as_ref().map(|e| e.pid);
     let gb = |b: u64| (b as f64 / 1_073_741_824.0 * 10.0).round() / 10.0;
     let (ram_used_gb, ram_total_gb) = (gb(tele.sys.used_memory()), gb(tele.sys.total_memory()));
     // CPU use is a difference between two readings, so the first one means nothing (it read 100%).
     let cpu_percent = std::mem::replace(&mut tele.cpu_primed, true).then(|| tele.sys.global_cpu_usage() as f64);
-    let (gpu, npu) = tele.util.read();
+    let pdh::Reading { gpu, npu, mut adapters } = tele.util.read(pid);
     drop(tele);
     let gpu_split = target == "x64" && state.x64.gpu_split().await;
     let status = status_text.and_then(|t| serde_json::from_str(&t).ok()).map(|v| telemetry::parse_status(&v));
     let npu = telemetry::npu_visibility(npu, status.as_ref());
+    for a in adapters.iter_mut().filter(|a| a.kind.contains("NPU")) {
+        a.util = telemetry::npu_visibility(a.util.clone(), status.as_ref());
+    }
+    let engine_memory = match target.as_str() {
+        "x64" => state.x64.engine_memory().await,
+        "wos" => state.local.engine_memory(status.as_ref()).await,
+        _ => None,
+    };
+    let (engine_memory, engine_memory_note) = match engine_memory {
+        Some(Ok(m)) => (Some(m), None),
+        Some(Err(why)) => (None, Some(why)),
+        None => (None, None),
+    };
     if !npu.available {
         if let Some(r) = &npu.reason {
             notes.push(format!("NPU utilisation: {r}"));
@@ -131,6 +151,9 @@ pub async fn telemetry_sample(
         engine,
         gpu,
         npu,
+        adapters,
+        engine_memory,
+        engine_memory_note,
         gpu_split,
         throughput,
         requests_processing: now_counters.as_ref().map(|c| c.requests_processing),

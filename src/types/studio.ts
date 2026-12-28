@@ -31,6 +31,7 @@ export interface DxCoreAdapterInfo {
   dedicatedMb?: number | null;
   /** `0xHIGH_0xLOW`, as in Windows `GPU Engine` counter instance names. */
   luid?: string | null;
+  driverVersion?: string | null;
 }
 
 export interface HardwareInfo {
@@ -38,8 +39,17 @@ export interface HardwareInfo {
   osVersion: string;
   arch: string;
   isWosArm64: boolean;
+  /** "25H2"; `osVersion` has the build number. */
+  osRelease: string | null;
+  /** Maker and model of the PC. */
+  pcModel: string | null;
+  biosVersion: string | null;
   cpuBrand: string;
+  physicalCores: number | null;
   logicalCores: number;
+  cpuMhz: number | null;
+  /** Instruction sets that matter for speed on the CPU, such as "AVX2". */
+  cpuFeatures: string[];
   totalRamGb: number;
   usedRamGb: number;
   adapters: DxCoreAdapterInfo[];
@@ -68,6 +78,11 @@ export interface StreamChunk {
   promptTps: number | null;
   engineBadge: string;
   totalTokens: number;
+  /** Last chunk only: the whole prompt, and the part of it the engine did not read again. */
+  promptTokens: number | null;
+  cachedTokens: number | null;
+  /** Last chunk only: the engine's build, such as "b2566-252282aa". */
+  engineBuild: string | null;
   /** Set on the last chunk when the reply ran out of room before it was finished. */
   truncated: boolean;
   error: string | null;
@@ -356,6 +371,32 @@ export interface ServeStatus {
   models: ServeModelState[];
 }
 
+/** One GPU or NPU as Windows measured it. `null` means that Windows does not report the value. */
+export interface AdapterUsage {
+  name: string;
+  kind: string;
+  util: EngineUtil;
+  dedicatedMb: number | null;
+  dedicatedTotalMb: number | null;
+  sharedMb: number | null;
+  engineMb: number | null;
+}
+
+/** Memory llama.cpp set aside on one device, in MiB. */
+export interface DeviceMemory {
+  name: string;
+  kind: "cpu" | "gpu" | "npu";
+  modelMb: number;
+  contextMb: number;
+  computeMb: number;
+}
+
+export interface EngineMemory {
+  devices: DeviceMemory[];
+  /** Layers on a GPU or NPU, and all layers of the model. */
+  layersOffloaded: [number, number] | null;
+}
+
 export interface TelemetrySample {
   tsMs: number;
   appRssMb: number;
@@ -363,9 +404,14 @@ export interface TelemetrySample {
   ramTotalGb: number;
   /** Whole-PC CPU use; null for the first sample. */
   cpuPercent: number | null;
-  engine: { pid: number; name: string; rssMb: number } | null;
+  /** `cpuPercent` is the engine's share of the whole PC's CPU; null for its first sample. */
+  engine: { pid: number; name: string; rssMb: number; cpuPercent: number | null } | null;
   gpu: EngineUtil;
   npu: EngineUtil;
+  adapters: AdapterUsage[];
+  /** From the engine's log; when it is null the note says why, if a model is loaded. */
+  engineMemory: EngineMemory | null;
+  engineMemoryNote: string | null;
   /** The x64 engine runs part of the model on the CPU because it did not fit on the card. */
   gpuSplit: boolean;
   throughput: Throughput | null;
@@ -432,6 +478,7 @@ export interface AdvancedOptions {
   hexMmFwht: number | null;
   hexFaSelect: number | null;
   hexagonDevices: number | null;
+  detailedLog: boolean;
 }
 
 export interface AdvancedView {

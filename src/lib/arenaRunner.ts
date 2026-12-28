@@ -2,6 +2,7 @@
 
 import { uncachedPrompt, type Lane, type RunMetrics } from "./arena";
 import { cancelChat, streamChat } from "./tauri";
+import { replyRecorder } from "../stores/useTelemetryStore";
 import type { ChatRequestPayload, ComputeDevice, PowerMode } from "../types/studio";
 
 export interface RunSettings {
@@ -33,14 +34,17 @@ export function arenaRequest(lane: Lane, s: RunSettings, tag: string): ChatReque
 }
 
 export function makeRunOnce(settings: RunSettings) {
-  return async (lane: Lane, signal: { cancelled: boolean }): Promise<RunMetrics> => {
+  return async (lane: Lane, signal: { cancelled: boolean }, warm: boolean): Promise<RunMetrics> => {
     let ttft: number | null = null;
     let decode: number | null = null;
     let prefill: number | null = null;
     let tokens = 0;
     let error: string | null = null;
     const tag = crypto.randomUUID().slice(0, 8);
-    await streamChat(lane.target, arenaRequest(lane, settings, tag), (c) => {
+    const request = arenaRequest(lane, settings, tag);
+    const record = replyRecorder({ source: "arena", target: lane.target, model: lane.modelId, device: request.device, contextLength: request.nCtx });
+    await streamChat(lane.target, request, (c) => {
+      if (!warm) record(c);
       if (c.error) error = c.error;
       if (c.ttftMs !== null && c.ttftMs !== undefined) ttft = c.ttftMs;
       if (c.decodeTps !== null && c.decodeTps !== undefined) decode = c.decodeTps;

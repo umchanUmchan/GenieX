@@ -1,5 +1,16 @@
-import { Activity } from "lucide-react";
-import { engineState, formatMb, formatPercent, formatTps, formatUtil } from "../lib/telemetry";
+import { Activity, Maximize2 } from "lucide-react";
+import {
+  adapterMemory,
+  adapterNames,
+  deviceMemoryLabel,
+  deviceTotalMb,
+  engineState,
+  formatMb,
+  formatMemory,
+  formatPercent,
+  formatTps,
+  formatUtil,
+} from "../lib/telemetry";
 import { useTelemetryStore } from "../stores/useTelemetryStore";
 import { Sparkline } from "./Sparkline";
 
@@ -40,9 +51,12 @@ function Row({
 
 /** Live engine telemetry for the Inspector. */
 export function TelemetryPanel() {
-  const { samples, latest, error } = useTelemetryStore();
+  const { samples, latest, error, setMonitor } = useTelemetryStore();
   const state = engineState(latest);
   const t = latest?.throughput ?? null;
+  const adapters = latest?.adapters ?? [];
+  const names = adapterNames(adapters);
+  const memory = latest?.engineMemory ?? null;
 
   return (
     <div className="p-3 border-b border-line space-y-1.5 text-[11.5px]">
@@ -96,6 +110,42 @@ export function TelemetryPanel() {
         title={latest?.npu.reason ?? "Highest NPU engine utilisation (Windows performance counters)"}
         spark={<Sparkline values={samples.map((s) => (s.npu.available ? s.npu.percent : null))} ceiling={100} color="var(--status-ok)" label="npu utilisation" />}
       />
+      {adapters.map((a, i) => (
+        <Row
+          key={`${a.name}-${i}`}
+          label={`${names[i]} memory`}
+          value={formatMemory(adapterMemory(a))}
+          title={`${a.name}: memory in use by all programs, measured by Windows${a.engineMb === null ? "" : `. The engine has ${formatMb(a.engineMb)} of it`}`}
+          spark={
+            <Sparkline
+              values={samples.map((s) => (s.adapters[i] ? adapterMemory(s.adapters[i]).usedMb : null))}
+              ceiling={adapterMemory(a).totalMb ?? undefined}
+              color="var(--accent-npu)"
+              label={`${names[i]} memory`}
+            />
+          }
+        />
+      ))}
+
+      {memory && (
+        <div className="pt-1 space-y-1">
+          <div className="text-muted">Model memory by device</div>
+          {memory.devices.map((d) => (
+            <Row
+              key={d.name}
+              label={deviceMemoryLabel(d)}
+              value={formatMb(deviceTotalMb(d))}
+              title={`From the engine's log: model ${formatMb(d.modelMb)}, context ${formatMb(d.contextMb)}, working memory ${formatMb(d.computeMb)}`}
+            />
+          ))}
+          {memory.layersOffloaded && (
+            <Row label="Layers on GPU/NPU" value={`${memory.layersOffloaded[0]} / ${memory.layersOffloaded[1]}`} />
+          )}
+        </div>
+      )}
+      {latest?.engineMemoryNote && (
+        <div className="text-[10.5px] text-muted">Model memory by device: {latest.engineMemoryNote}</div>
+      )}
       {latest?.kvCacheRatio != null && (
         <Row label="KV cache" value={`${Math.round(latest.kvCacheRatio * 100)}%`} />
       )}
@@ -123,6 +173,14 @@ export function TelemetryPanel() {
           ))}
         </div>
       )}
+
+      <button
+        onClick={() => setMonitor("hardware")}
+        className="w-full mt-1 px-2 py-1 rounded-[4px] border border-line bg-raised hover:bg-line text-fg flex items-center justify-center gap-1.5 cursor-pointer"
+      >
+        <Maximize2 className="w-3 h-3" strokeWidth={1.6} />
+        Details, history and log
+      </button>
 
       {latest && latest.notes.length > 0 && (
         <ul className="pt-1 space-y-0.5 text-[10.5px] text-muted list-none m-0 p-0">

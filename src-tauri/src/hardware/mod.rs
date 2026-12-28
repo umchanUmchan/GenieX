@@ -19,6 +19,8 @@ pub struct DxCoreAdapterInfo {
     /// Adapter LUID as `0xHIGH_0xLOW`, the form Windows uses in `GPU Engine` counter
     /// instance names (`..._luid_0x00000000_0x00011CAA_phys_0_eng_0_...`).
     pub luid: Option<String>,
+    /// `31.0.101.4502`, as Device Manager shows it.
+    pub driver_version: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -28,8 +30,18 @@ pub struct HardwareInfo {
     pub os_version: String,
     pub arch: String,
     pub is_wos_arm64: bool,
+    /// "25H2"; `os_version` has the build number.
+    pub os_release: Option<String>,
+    /// Maker and model of the PC. Nothing here identifies one PC: no serial number, no names.
+    pub pc_model: Option<String>,
+    pub bios_version: Option<String>,
     pub cpu_brand: String,
+    pub physical_cores: Option<usize>,
     pub logical_cores: usize,
+    /// Clock as Windows reports it, usually the base clock.
+    pub cpu_mhz: Option<u64>,
+    /// Instruction sets that decide how fast a model runs on the CPU.
+    pub cpu_features: Vec<String>,
     pub total_ram_gb: f64,
     pub used_ram_gb: f64,
     pub adapters: Vec<DxCoreAdapterInfo>,
@@ -59,6 +71,8 @@ pub fn probe_hardware() -> HardwareInfo {
         .unwrap_or_else(|| "Unknown Processor".to_string());
 
     let logical_cores = sys.cpus().len();
+    let cpu_mhz = sys.cpus().first().map(|c| c.frequency()).filter(|f| *f > 0);
+    let bios = |value| registry_text("HARDWARE\\DESCRIPTION\\System\\BIOS", value);
     let gb_div = 1024.0 * 1024.0 * 1024.0;
     let total_ram_gb = (sys.total_memory() as f64 / gb_div * 10.0).round() / 10.0;
     let used_ram_gb = (sys.used_memory() as f64 / gb_div * 10.0).round() / 10.0;
@@ -75,8 +89,14 @@ pub fn probe_hardware() -> HardwareInfo {
         os_version,
         arch,
         is_wos_arm64,
+        os_release: registry_text("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", "DisplayVersion"),
+        pc_model: pc_model(bios("SystemManufacturer"), bios("SystemProductName")),
+        bios_version: bios("BIOSVersion"),
         cpu_brand,
+        physical_cores: sys.physical_core_count(),
         logical_cores,
+        cpu_mhz,
+        cpu_features: cpu_features(),
         total_ram_gb,
         used_ram_gb,
         adapters,
@@ -85,6 +105,54 @@ pub fn probe_hardware() -> HardwareInfo {
         x64_runtime_dir: runtime_dir.to_string_lossy().to_string(),
         x64_runtime_ready,
     }
+}
+
+/// "Dell Inc." + "Precision 7560" -> "Dell Inc. Precision 7560". Self-built PCs often carry a
+/// placeholder instead.
+fn pc_model(maker: Option<String>, model: Option<String>) -> Option<String> {
+    let real = |s: Option<String>| {
+        s.filter(|s| {
+            let l = s.to_lowercase();
+            !["to be filled", "system manufacturer", "system product name", "default string"].iter().any(|p| l.contains(p))
+        })
+    };
+    match (real(maker), real(model)) {
+        (Some(a), Some(b)) if b.to_lowercase().starts_with(&a.to_lowercase()) => Some(b),
+        (Some(a), Some(b)) => Some(format!("{a} {b}")),
+        (a, b) => a.or(b),
+    }
+}
+
+fn cpu_features() -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    #[cfg(target_arch = "x86_64")]
+    {
+        use std::arch::is_x86_feature_detected as has;
+        for (name, on) in [
+            ("AVX", has!("avx")),
+            ("AVX2", has!("avx2")),
+            ("FMA", has!("fma")),
+            ("F16C", has!("f16c")),
+            ("AVX-VNNI", has!("avxvnni")),
+            ("AVX-512", has!("avx512f")),
+            ("AVX-512 VNNI", has!("avx512vnni")),
+            ("AVX-512 BF16", has!("avx512bf16")),
+        ] {
+            if on {
+                out.push(name.into());
+            }
+        }
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        use std::arch::is_aarch64_feature_detected as has;
+        for (name, on) in [("NEON", has!("neon")), ("DotProd", has!("dotprod")), ("I8MM", has!("i8mm")), ("SVE", has!("sve"))] {
+            if on {
+                out.push(name.into());
+            }
+        }
+    }
+    out
 }
 
 fn studio_root() -> PathBuf {
@@ -167,13 +235,19 @@ pub fn format_luid(bytes: &[u8]) -> Option<String> {
     Some(format!("0x{high:08X}_0x{low:08X}"))
 }
 
+/// DXCore `DriverVersion` bytes: four 16-bit numbers in one little-endian u64.
+fn format_driver_version(bytes: &[u8]) -> Option<String> {
+    let v = u64::from_le_bytes(bytes.get(..8)?.try_into().ok()?);
+    (v != 0).then(|| format!("{}.{}.{}.{}", v >> 48, (v >> 32) & 0xFFFF, (v >> 16) & 0xFFFF, v & 0xFFFF))
+}
+
 /// LUIDs of the hardware NPU adapters. Windows on Snapdragon has no `NPU Engine` counter
 /// set; it reports the Hexagon NPU's engines under `GPU Engine` with this LUID.
-pub fn npu_adapter_luids() -> Vec<String> {
-    enumerate_dxcore_adapters()
-        .into_iter()
+pub fn npu_luids(adapters: &[DxCoreAdapterInfo]) -> Vec<String> {
+    adapters
+        .iter()
         .filter(|a| a.is_hardware && a.kind.contains("NPU"))
-        .filter_map(|a| a.luid)
+        .filter_map(|a| a.luid.clone())
         .collect()
 }
 
@@ -255,7 +329,7 @@ unsafe fn collect_dxcore_adapters(
     seen_luids: &mut Vec<Vec<u8>>,
 ) {
     use windows::Win32::Graphics::DXCore::{
-        DedicatedAdapterMemory, DriverDescription, IDXCoreAdapter, IDXCoreAdapterList, InstanceLuid,
+        DedicatedAdapterMemory, DriverDescription, DriverVersion, IDXCoreAdapter, IDXCoreAdapterList, InstanceLuid,
         IsHardware, IsIntegrated,
         DXCORE_ADAPTER_ATTRIBUTE_D3D12_CORE_COMPUTE, DXCORE_ADAPTER_ATTRIBUTE_D3D12_GRAPHICS,
     };
@@ -327,6 +401,7 @@ unsafe fn collect_dxcore_adapters(
             is_integrated_gpu: integrated_gpu,
             dedicated_mb,
             luid,
+            driver_version: adapter_property_bytes(&adapter, DriverVersion).as_deref().and_then(format_driver_version),
         });
     }
 }
@@ -362,10 +437,10 @@ pub fn enumerate_dxcore_adapters() -> Vec<DxCoreAdapterInfo> {
     out
 }
 
-/// CPU model name from the registry (works on Arm64, unlike sysinfo's CPUID read).
+/// A text value under `HKEY_LOCAL_MACHINE`.
 #[cfg(target_os = "windows")]
-fn cpu_brand_fallback() -> Option<String> {
-    use windows::core::w;
+fn registry_text(key: &str, value: &str) -> Option<String> {
+    use windows::core::HSTRING;
     use windows::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
 
     let mut buf = [0u16; 256];
@@ -373,8 +448,8 @@ fn cpu_brand_fallback() -> Option<String> {
     let rc = unsafe {
         RegGetValueW(
             HKEY_LOCAL_MACHINE,
-            w!("HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0"),
-            w!("ProcessorNameString"),
+            &HSTRING::from(key),
+            &HSTRING::from(value),
             RRF_RT_REG_SZ,
             None,
             Some(buf.as_mut_ptr().cast()),
@@ -391,8 +466,13 @@ fn cpu_brand_fallback() -> Option<String> {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn cpu_brand_fallback() -> Option<String> {
+fn registry_text(_key: &str, _value: &str) -> Option<String> {
     None
+}
+
+/// CPU model name from the registry (works on Arm64, unlike sysinfo's CPUID read).
+fn cpu_brand_fallback() -> Option<String> {
+    registry_text("HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", "ProcessorNameString")
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -407,6 +487,19 @@ mod tests {
     #[test]
     fn npu_hardware_type_is_labelled_npu_even_without_compute_attribute() {
         assert_eq!(classify_adapter_kind(true, true, false, false, None, false), "NPU / Compute");
+    }
+
+    #[test]
+    fn driver_version_and_pc_model_read_as_people_know_them() {
+        let v = (31u64 << 48) | (101 << 16) | 4502;
+        assert_eq!(format_driver_version(&v.to_le_bytes()).as_deref(), Some("31.0.101.4502"));
+        assert_eq!(format_driver_version(&[0; 8]), None);
+        assert_eq!(format_driver_version(&[1, 2]), None);
+
+        let s = |x: &str| Some(x.to_string());
+        assert_eq!(pc_model(s("Dell Inc."), s("Precision 7560")), s("Dell Inc. Precision 7560"));
+        assert_eq!(pc_model(s("HP"), s("HP Z2 Tower")), s("HP Z2 Tower"));
+        assert_eq!(pc_model(s("To Be Filled By O.E.M."), s("System Product Name")), None);
     }
 
     #[test]

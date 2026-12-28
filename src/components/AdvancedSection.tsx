@@ -10,6 +10,7 @@ const EMPTY: AdvancedOptions = {
   hexMmFwht: null,
   hexFaSelect: null,
   hexagonDevices: null,
+  detailedLog: false,
 };
 
 const SELECTORS = [
@@ -140,6 +141,17 @@ export function AdvancedSection() {
           <option value="3">3</option>
           <option value="4">4</option>
         </select>
+      </label>
+      <label
+        className="flex justify-between items-center gap-2 cursor-pointer"
+        title="GENIEX_LOG=debug: shows how much memory a GGUF model takes on the NPU and CPU. It also makes the QAIRT runtime log more, which may slow Qualcomm AI Hub models."
+      >
+        <span className="text-muted">Detailed engine log</span>
+        <input
+          type="checkbox"
+          checked={opts.detailedLog}
+          onChange={(e) => setOpts({ ...opts, detailedLog: e.target.checked })}
+        />
       </label>
       <div className="space-y-1">
         <div className="flex justify-between text-muted">

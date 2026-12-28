@@ -7,13 +7,21 @@
 //! `GPU Engine` instances are split by LUID (from DXCore) into the GPU and NPU readings;
 //! without that split the NPU's load showed up as GPU load.
 
-use super::EngineUtil;
+use super::{AdapterUsage, EngineUtil};
+use crate::hardware::DxCoreAdapterInfo;
 use std::collections::BTreeMap;
 
 /// Counter paths. `NPU Engine` is used when a machine has it; otherwise the NPU is read
 /// from `GPU Engine` by LUID.
 pub const NPU_PATHS: &[&str] = &["\\NPU Engine(*)\\Utilization Percentage"];
 pub const GPU_PATHS: &[&str] = &["\\GPU Engine(*)\\Utilization Percentage"];
+
+/// Memory in bytes: one instance per adapter, and one per process and adapter.
+const ADAPTER_DEDICATED: &str = "\\GPU Adapter Memory(*)\\Dedicated Usage";
+const ADAPTER_SHARED: &str = "\\GPU Adapter Memory(*)\\Shared Usage";
+const PROCESS_DEDICATED: &str = "\\GPU Process Memory(*)\\Dedicated Usage";
+const PROCESS_SHARED: &str = "\\GPU Process Memory(*)\\Shared Usage";
+pub const MEMORY_PATHS: &[&str] = &[ADAPTER_DEDICATED, ADAPTER_SHARED, PROCESS_DEDICATED, PROCESS_SHARED];
 
 /// One process's share of one engine cannot pass 100%. Readings a little above it are
 /// timing jitter (106% was seen), but a process that is exiting can leave one absurd
@@ -73,13 +81,73 @@ pub fn split_engines(items: &[(String, f64)], npu_luids: &[String]) -> (Vec<f64>
     (gpu_engines.into_values().collect(), npu_engines.into_values().collect())
 }
 
-/// NPU reading from its `GPU Engine` instances. No instance means no process has the NPU
-/// open, which is an idle NPU, not a missing one.
-pub fn npu_from_gpu_engines(engines: Vec<f64>) -> EngineUtil {
+/// `pid_8216_luid_0x00000000_0x00011CAA_phys_0` -> (`Some(8216)`, `0x00000000_0x00011caa`). The
+/// instances of a whole adapter have no `pid_`.
+fn memory_instance(instance: &str) -> Option<(Option<u32>, String)> {
+    let s = instance.to_ascii_lowercase();
+    let pid = s.strip_prefix("pid_").and_then(|r| r.split('_').next()).and_then(|p| p.parse().ok());
+    let rest = &s[s.find("luid_")? + "luid_".len()..];
+    Some((pid, rest.split("_phys_").next()?.to_string()))
+}
+
+/// Memory of adapter `luid` in MiB from counter `path`: of the whole adapter, or of process `pid`.
+/// `None` when Windows has no such instance, which is not the same as 0.
+fn memory_mb(items: &[(&str, String, f64)], path: &str, luid: &str, pid: Option<u32>) -> Option<f64> {
+    items
+        .iter()
+        .filter(|(p, name, v)| {
+            *p == path
+                && v.is_finite()
+                && *v >= 0.0
+                && memory_instance(name).is_some_and(|(owner, l)| owner == pid && l.eq_ignore_ascii_case(luid))
+        })
+        .map(|(_, _, v)| v / 1_048_576.0)
+        .reduce(|a, b| a + b)
+}
+
+/// One row per hardware adapter. `engines` (else the reason) and `memory` are missing while they
+/// cannot be read.
+fn adapter_usage(
+    adapters: &[DxCoreAdapterInfo],
+    engines: Result<&[(String, f64)], &str>,
+    memory: Option<&[(&str, String, f64)]>,
+    engine_pid: Option<u32>,
+) -> Vec<AdapterUsage> {
+    adapters
+        .iter()
+        .filter(|a| a.is_hardware)
+        .filter_map(|a| a.luid.as_ref().map(|luid| (a, luid)))
+        .map(|(a, luid)| {
+            let util = match engines {
+                // As for the totals: no instance means that no program has the adapter open.
+                Ok(items) => idle_when_unused(split_engines(items, std::slice::from_ref(luid)).1),
+                Err(reason) => to_util(None, reason),
+            };
+            let read = |path, pid| memory.and_then(|m| memory_mb(m, path, luid, pid));
+            let engine = engine_pid.map(|p| (read(PROCESS_DEDICATED, Some(p)), read(PROCESS_SHARED, Some(p))));
+            AdapterUsage {
+                name: a.name.clone(),
+                kind: a.kind.clone(),
+                util,
+                dedicated_mb: read(ADAPTER_DEDICATED, None),
+                dedicated_total_mb: a.dedicated_mb,
+                shared_mb: read(ADAPTER_SHARED, None),
+                engine_mb: match engine {
+                    Some((None, None)) | None => None,
+                    Some((d, s)) => Some(d.unwrap_or(0.0) + s.unwrap_or(0.0)),
+                },
+            }
+        })
+        .collect()
+}
+
+/// Reading of one adapter from its `GPU Engine` instances. No instance means no process has it
+/// open, which is an idle NPU or GPU, not a missing one.
+pub fn idle_when_unused(engines: Vec<f64>) -> EngineUtil {
     if engines.is_empty() {
         return EngineUtil { available: true, percent: 0.0, instances: 0, reason: None };
     }
-    to_util(Some(engines), "no NPU engine readings")
+    to_util(Some(engines), "no engine readings")
 }
 
 #[cfg(windows)]
@@ -92,7 +160,7 @@ mod imp {
 
     pub struct Query {
         handle: isize,
-        counters: Vec<(String, isize)>,
+        counters: Vec<(&'static str, isize)>,
         primed: bool,
     }
 
@@ -101,7 +169,7 @@ mod imp {
 
     impl Query {
         /// Opens a query with every path that exists on this machine.
-        pub fn open(paths: &[&str]) -> Option<Self> {
+        pub fn open(paths: &[&'static str]) -> Option<Self> {
             unsafe {
                 let mut q = 0isize;
                 if PdhOpenQueryW(PCWSTR::null(), 0, &mut q) != 0 {
@@ -112,7 +180,7 @@ mod imp {
                     let wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
                     let mut c = 0isize;
                     if PdhAddEnglishCounterW(q, PCWSTR(wide.as_ptr()), 0, &mut c) == 0 {
-                        counters.push((path.to_string(), c));
+                        counters.push((*path, c));
                     }
                 }
                 if counters.is_empty() {
@@ -123,9 +191,9 @@ mod imp {
             }
         }
 
-        /// Instance name and value of every instance; rate counters need two
+        /// Counter path, instance name and value of every instance; rate counters need two
         /// collections, so the first call is empty.
-        pub fn read_named(&mut self) -> Option<Vec<(String, f64)>> {
+        pub fn read_paths(&mut self) -> Option<Vec<(&'static str, String, f64)>> {
             unsafe {
                 if PdhCollectQueryData(self.handle) != 0 {
                     return None;
@@ -135,7 +203,7 @@ mod imp {
                     return None;
                 }
                 let mut out = Vec::new();
-                for (_, c) in &self.counters {
+                for (path, c) in &self.counters {
                     let (mut size, mut count) = (0u32, 0u32);
                     let st = PdhGetFormattedCounterArrayW(*c, PDH_FMT_DOUBLE, &mut size, &mut count, None);
                     if st != PDH_MORE_DATA || size == 0 {
@@ -151,7 +219,7 @@ mod imp {
                         let item = &*items.add(i);
                         if item.FmtValue.CStatus == 0 {
                             let name = item.szName.to_string().unwrap_or_default();
-                            out.push((name, item.FmtValue.Anonymous.doubleValue));
+                            out.push((*path, name, item.FmtValue.Anonymous.doubleValue));
                         }
                     }
                 }
@@ -159,9 +227,9 @@ mod imp {
             }
         }
 
-        /// Values of every instance (see `read_named`).
-        pub fn read(&mut self) -> Option<Vec<f64>> {
-            self.read_named().map(|v| v.into_iter().map(|(_, x)| x).collect())
+        /// `read_paths` for a query with one path.
+        pub fn read_named(&mut self) -> Option<Vec<(String, f64)>> {
+            self.read_paths().map(|v| v.into_iter().map(|(_, name, x)| (name, x)).collect())
         }
     }
 
@@ -184,50 +252,65 @@ mod imp {
         pub fn read_named(&mut self) -> Option<Vec<(String, f64)>> {
             None
         }
-        pub fn read(&mut self) -> Option<Vec<f64>> {
+        pub fn read_paths(&mut self) -> Option<Vec<(&'static str, String, f64)>> {
             None
         }
     }
 }
 
-/// One query per engine kind, kept open between polls (rate counters need history).
+/// What the counters say at one moment.
+pub struct Reading {
+    pub gpu: EngineUtil,
+    pub npu: EngineUtil,
+    pub adapters: Vec<AdapterUsage>,
+}
+
+/// One query per counter set, kept open between polls (rate counters need history).
 pub struct UtilQueries {
     gpu: Option<imp::Query>,
     npu: Option<imp::Query>,
+    memory: Option<imp::Query>,
+    adapters: Vec<DxCoreAdapterInfo>,
     /// LUIDs of the NPU adapters, used to find their engines among `GPU Engine` instances.
     npu_luids: Vec<String>,
 }
 
 impl UtilQueries {
     pub fn open() -> Self {
-        Self::open_with(crate::hardware::npu_adapter_luids())
+        let adapters = crate::hardware::enumerate_dxcore_adapters();
+        Self {
+            gpu: imp::Query::open(GPU_PATHS),
+            npu: imp::Query::open(NPU_PATHS),
+            memory: imp::Query::open(MEMORY_PATHS),
+            npu_luids: crate::hardware::npu_luids(&adapters),
+            adapters,
+        }
     }
 
-    pub fn open_with(npu_luids: Vec<String>) -> Self {
-        Self { gpu: imp::Query::open(GPU_PATHS), npu: imp::Query::open(NPU_PATHS), npu_luids }
-    }
-
-    pub fn read(&mut self) -> (EngineUtil, EngineUtil) {
+    /// `engine_pid`: the engine whose share of each adapter's memory is wanted.
+    pub fn read(&mut self, engine_pid: Option<u32>) -> Reading {
+        const NO_COUNTERS: &str = "no GPU Engine performance counters on this system";
+        // A rate needs two readings, so the first poll has none.
+        const FIRST: &str = "collecting (first sample)";
         let have_gpu_counters = self.gpu.is_some();
-        let split = self
-            .gpu
-            .as_mut()
-            .and_then(|q| q.read_named())
-            .map(|items| split_engines(&items, &self.npu_luids));
+        let gpu_items = self.gpu.as_mut().and_then(|q| q.read_named());
+        let split = gpu_items.as_deref().map(|items| split_engines(items, &self.npu_luids));
 
         let gpu = if !have_gpu_counters {
-            to_util(None, "no GPU Engine performance counters on this system")
+            to_util(None, NO_COUNTERS)
         } else {
             match &split {
                 Some((gpu_engines, _)) => to_util(Some(gpu_engines.clone()), "no GPU engine readings"),
-                None => to_util(None, "collecting (first sample)"),
+                None => to_util(None, FIRST),
             }
         };
 
+        let mut npu_items = None;
         let npu = if let Some(q) = self.npu.as_mut() {
-            match q.read() {
-                Some(v) => to_util(Some(v.into_iter().filter(|x| plausible(*x)).collect()), "no valid NPU Engine readings"),
-                None => to_util(None, "collecting (first sample)"),
+            npu_items = q.read_named();
+            match &npu_items {
+                Some(v) => to_util(Some(v.iter().map(|(_, x)| *x).filter(|x| plausible(*x)).collect()), "no valid NPU Engine readings"),
+                None => to_util(None, FIRST),
             }
         } else if self.npu_luids.is_empty() {
             to_util(None, "no NPU Engine performance counters (no NPU, or Windows without NPU counters)")
@@ -235,11 +318,19 @@ impl UtilQueries {
             to_util(None, "no GPU Engine performance counters, where Windows reports this NPU's engines")
         } else {
             match split {
-                Some((_, npu_engines)) => npu_from_gpu_engines(npu_engines),
-                None => to_util(None, "collecting (first sample)"),
+                Some((_, npu_engines)) => idle_when_unused(npu_engines),
+                None => to_util(None, FIRST),
             }
         };
-        (gpu, npu)
+
+        let engines = gpu_items.map(|mut items| {
+            items.extend(npu_items.unwrap_or_default());
+            items
+        });
+        let memory = self.memory.as_mut().and_then(|q| q.read_paths());
+        let engines = engines.as_deref().ok_or(if have_gpu_counters { FIRST } else { NO_COUNTERS });
+        let adapters = adapter_usage(&self.adapters, engines, memory.as_deref(), engine_pid);
+        Reading { gpu, npu, adapters }
     }
 }
 
@@ -289,7 +380,7 @@ mod tests {
         let (gpu, npu) = split_engines(&items, &["0x00000000_0x00011CAA".to_string()]);
         assert_eq!(npu, vec![85.0]);
         assert_eq!(peak(&gpu), Some(4.5), "the NPU's load must not show up as GPU load");
-        let npu = npu_from_gpu_engines(npu);
+        let npu = idle_when_unused(npu);
         assert!(npu.available && npu.percent == 85.0 && npu.instances == 1);
     }
 
@@ -310,7 +401,7 @@ mod tests {
         ];
         let (gpu, npu) = split_engines(&items, &["0x00000000_0x00011CAA".to_string()]);
         assert!(npu.is_empty(), "not a false 100%: {npu:?}");
-        assert_eq!(npu_from_gpu_engines(npu).percent, 0.0);
+        assert_eq!(idle_when_unused(npu).percent, 0.0);
         // jitter just above 100% is kept and clamped
         assert_eq!(to_util(Some(gpu), "x").percent, 100.0);
         assert!(plausible(0.0) && plausible(150.0) && !plausible(150.1) && !plausible(f64::NAN));
@@ -318,9 +409,54 @@ mod tests {
 
     #[test]
     fn an_npu_no_process_has_open_reads_as_idle() {
-        let u = npu_from_gpu_engines(vec![]);
+        let u = idle_when_unused(vec![]);
         assert!(u.available && u.percent == 0.0 && u.reason.is_none());
-        assert_eq!(npu_from_gpu_engines(vec![130.0]).percent, 100.0);
+        assert_eq!(idle_when_unused(vec![130.0]).percent, 100.0);
+    }
+
+    fn adapter(name: &str, kind: &str, luid: &str, dedicated_mb: u64) -> DxCoreAdapterInfo {
+        DxCoreAdapterInfo {
+            name: name.into(),
+            kind: kind.into(),
+            is_hardware: kind != "Software",
+            supports_compute: true,
+            supports_graphics: true,
+            is_discrete_gpu: kind == "dGPU",
+            is_integrated_gpu: kind == "iGPU",
+            dedicated_mb: Some(dedicated_mb),
+            luid: Some(luid.into()),
+            driver_version: None,
+        }
+    }
+
+    #[test]
+    fn each_adapter_gets_its_own_load_and_memory() {
+        const MB: f64 = 1_048_576.0;
+        let adapters = [
+            adapter("Intel UHD", "iGPU", "0x00000000_0x00018984", 128),
+            adapter("RTX", "dGPU", "0x00000000_0x0000ABCD", 8192),
+            adapter("Basic Render", "Software", "0x00000000_0x00018D2D", 0),
+        ];
+        let engines = [("pid_7_luid_0x00000000_0x0000ABCD_phys_0_eng_0_engtype_Compute".to_string(), 80.0)];
+        let memory = [
+            (ADAPTER_DEDICATED, "luid_0x00000000_0x0000ABCD_phys_0".to_string(), 3000.0 * MB),
+            (ADAPTER_SHARED, "luid_0x00000000_0x0000ABCD_phys_0".to_string(), 100.0 * MB),
+            (ADAPTER_SHARED, "luid_0x00000000_0x00018984_phys_0".to_string(), 700.0 * MB),
+            (PROCESS_DEDICATED, "pid_7_luid_0x00000000_0x0000ABCD_phys_0".to_string(), 2500.0 * MB),
+            (PROCESS_SHARED, "pid_7_luid_0x00000000_0x0000ABCD_phys_0".to_string(), 50.0 * MB),
+            (PROCESS_DEDICATED, "pid_70_luid_0x00000000_0x0000ABCD_phys_0".to_string(), 400.0 * MB),
+        ];
+        let rows = adapter_usage(&adapters, Ok(&engines), Some(&memory), Some(7));
+        assert_eq!(rows.len(), 2, "the software renderer is not hardware");
+        let (igpu, dgpu) = (&rows[0], &rows[1]);
+        assert_eq!((dgpu.util.percent, dgpu.dedicated_mb, dgpu.shared_mb), (80.0, Some(3000.0), Some(100.0)));
+        assert_eq!(dgpu.engine_mb, Some(2550.0), "only this process, not pid 70");
+        // The engine never opened the integrated GPU: that is unknown, not 0 MB.
+        assert_eq!((igpu.util.percent, igpu.shared_mb, igpu.dedicated_mb, igpu.engine_mb), (0.0, Some(700.0), None, None));
+
+        let blind = &adapter_usage(&adapters, Err("collecting"), None, Some(7))[1];
+        assert!(!blind.util.available && blind.util.reason.as_deref() == Some("collecting"));
+        assert_eq!((blind.dedicated_mb, blind.shared_mb, blind.engine_mb), (None, None, None));
     }
 
     /// The GPU counter set exists on any Windows 10/11 machine with a WDDM adapter.
@@ -328,10 +464,11 @@ mod tests {
     #[test]
     fn reads_real_gpu_counters_if_present() {
         let mut c = UtilQueries::open();
-        let _ = c.read(); // primes
+        let me = std::process::id();
+        let _ = c.read(Some(me)); // primes
         std::thread::sleep(std::time::Duration::from_millis(400));
-        let (gpu, npu) = c.read();
-        eprintln!("npu luids={:?} gpu={gpu:?} npu={npu:?}", c.npu_luids);
+        let Reading { gpu, npu, adapters } = c.read(Some(me));
+        eprintln!("npu luids={:?} gpu={gpu:?} npu={npu:?} adapters={adapters:#?}", c.npu_luids);
         if gpu.available {
             assert!((0.0..=100.0).contains(&gpu.percent));
         }

@@ -43,6 +43,12 @@ pub struct StreamChunk {
     pub prompt_tps: Option<f64>,
     pub engine_badge: String,
     pub total_tokens: usize,
+    /// Last chunk only: tokens of the whole prompt, and how many of them the engine still had
+    /// from the message before and did not read again.
+    pub prompt_tokens: Option<usize>,
+    pub cached_tokens: Option<usize>,
+    /// Last chunk only: the engine's build, such as `b2566-252282aa`.
+    pub engine_build: Option<String>,
     /// Set on the terminal chunk when the reply ran out of room before it was finished.
     pub truncated: bool,
     /// Set on the terminal chunk when the stream was cut short by an error.

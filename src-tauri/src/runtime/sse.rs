@@ -48,6 +48,10 @@ pub struct ParsedEvent {
     pub reasoning: String,
     pub timings: Option<Timings>,
     pub completion_tokens: Option<usize>,
+    pub prompt_tokens: Option<usize>,
+    /// The part of `prompt_tokens` that came from the engine's prompt cache.
+    pub cached_tokens: Option<usize>,
+    pub build: Option<String>,
     /// The engine stopped at a token limit (`finish_reason: "length"`), not at the end of the answer.
     pub truncated: bool,
 }
@@ -91,10 +95,12 @@ pub fn parse_event(data: &str) -> Result<Option<ParsedEvent>, String> {
                 .map(|n| n as usize),
         });
     }
-    ev.completion_tokens = v
-        .pointer("/usage/completion_tokens")
-        .and_then(Value::as_u64)
-        .map(|n| n as usize);
+    let usage = |name: &str| v.pointer(&format!("/usage/{name}")).and_then(Value::as_u64).map(|n| n as usize);
+    ev.completion_tokens = usage("completion_tokens");
+    // GenieX sends 0 for both when its runtime does not count the whole prompt.
+    ev.prompt_tokens = usage("prompt_tokens").filter(|n| *n > 0);
+    ev.cached_tokens = ev.prompt_tokens.and_then(|_| usage("prompt_tokens_details/cached_tokens"));
+    ev.build = v.get("system_fingerprint").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string);
     Ok(Some(ev))
 }
 
@@ -146,7 +152,7 @@ pub async fn stream_chat_completions(
     let response = tokio::select! {
         r = request.send() => r.map_err(|e| format!("request to {url} failed: {e}"))?,
         _ = cancel.notified() => {
-            return finish(sink, badge, None, 0, None, None, false);
+            return finish(sink, StreamChunk { engine_badge: badge.to_string(), ..Default::default() });
         }
     };
 
@@ -163,6 +169,9 @@ pub async fn stream_chat_completions(
     let mut counted = 0usize;
     let mut final_timings: Option<Timings> = None;
     let mut usage_tokens: Option<usize> = None;
+    let mut prompt_tokens: Option<usize> = None;
+    let mut cached_tokens: Option<usize> = None;
+    let mut engine_build: Option<String> = None;
     let mut truncated = false;
 
     'outer: loop {
@@ -185,6 +194,9 @@ pub async fn stream_chat_completions(
             if ev.completion_tokens.is_some() {
                 usage_tokens = ev.completion_tokens;
             }
+            prompt_tokens = ev.prompt_tokens.or(prompt_tokens);
+            cached_tokens = ev.cached_tokens.or(cached_tokens);
+            engine_build = ev.build.clone().or(engine_build);
             if ev.content.is_empty() && ev.reasoning.is_empty() {
                 continue;
             }
@@ -211,8 +223,7 @@ pub async fn stream_chat_completions(
                 prompt_tps: None,
                 engine_badge: badge.to_string(),
                 total_tokens: counted,
-                truncated: false,
-                error: None,
+                ..Default::default()
             })?;
         }
     }
@@ -238,30 +249,26 @@ pub async fn stream_chat_completions(
         .and_then(|t| t.prompt_per_second)
         .map(round1);
 
-    finish(sink, badge, ttft_ms, total, decode_tps, prompt_tps, truncated)
+    let read_tokens = final_timings.as_ref().and_then(|t| t.prompt_n);
+    finish(
+        sink,
+        StreamChunk {
+            ttft_ms,
+            decode_tps,
+            prompt_tps,
+            engine_badge: badge.to_string(),
+            total_tokens: total,
+            prompt_tokens: prompt_tokens.or(read_tokens),
+            cached_tokens,
+            engine_build,
+            truncated,
+            ..Default::default()
+        },
+    )
 }
 
-fn finish(
-    sink: ChunkSink<'_>,
-    badge: &str,
-    ttft_ms: Option<u64>,
-    total: usize,
-    decode_tps: Option<f64>,
-    prompt_tps: Option<f64>,
-    truncated: bool,
-) -> Result<(), String> {
-    sink(StreamChunk {
-        token: String::new(),
-        reasoning: String::new(),
-        done: true,
-        ttft_ms,
-        decode_tps,
-        prompt_tps,
-        engine_badge: badge.to_string(),
-        total_tokens: total,
-        truncated,
-        error: None,
-    })
+fn finish(sink: ChunkSink<'_>, last: StreamChunk) -> Result<(), String> {
+    sink(StreamChunk { done: true, ..last })
 }
 
 #[cfg(test)]
@@ -303,6 +310,7 @@ mod tests {
         assert_eq!(ev.content, "hi");
         assert_eq!(ev.reasoning, "why");
         assert_eq!(ev.timings.unwrap().predicted_n, Some(42));
+        assert_eq!((ev.prompt_tokens, ev.build), (None, None));
         assert_eq!(ev.completion_tokens, Some(42));
         assert_eq!(parse_event("[DONE]").unwrap(), None);
         assert!(parse_event(r#"{"error":{"message":"boom"}}"#).is_err());
@@ -376,6 +384,17 @@ mod tests {
         assert!(last.ttft_ms.is_some());
         assert_eq!(chunks.iter().filter(|c| c.done).count(), 1);
         assert!(!last.truncated);
+    }
+
+    #[test]
+    fn the_last_event_has_the_prompt_size_and_the_build() {
+        // Real llama-server b2566 output for a message whose start was still in its cache.
+        let ev = parse_event(r#"{"choices":[],"model":"tiny.gguf","system_fingerprint":"b2566-252282aa","usage":{"completion_tokens":8,"prompt_tokens":10,"total_tokens":18,"prompt_tokens_details":{"cached_tokens":9}},"timings":{"cache_n":9,"prompt_n":1,"predicted_n":8}}"#).unwrap().unwrap();
+        assert_eq!((ev.prompt_tokens, ev.cached_tokens), (Some(10), Some(9)));
+        assert_eq!(ev.build.as_deref(), Some("b2566-252282aa"));
+        // GenieX with a runtime that counts only what it read.
+        let ev = parse_event(r#"{"choices":[],"system_fingerprint":"","usage":{"prompt_tokens":0,"prompt_tokens_details":{"cached_tokens":0}},"timings":{"prompt_n":25}}"#).unwrap().unwrap();
+        assert_eq!((ev.prompt_tokens, ev.cached_tokens, ev.build), (None, None, None));
     }
 
     #[tokio::test]
