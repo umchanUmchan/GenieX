@@ -516,6 +516,7 @@ pub fn run() {
             commands_store::aihub_install,
             commands_store::open_bundles_dir,
             commands_cloud::open_license_url,
+            commands_cloud::open_aihub_account,
             commands_store::pick_path,
             commands_store::load_model,
         ])

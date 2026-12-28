@@ -555,6 +555,12 @@ export async function aihubTokenClear(): Promise<TokenStatus> {
   return invoke<TokenStatus>("aihub_token_clear");
 }
 
+/** Opens the AI Hub account page, where the API token is, in the user's browser. */
+export async function openAihubAccount(): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  await invoke("open_aihub_account");
+}
+
 export async function aihubCloudStatus(): Promise<CloudStatus> {
   if (!isTauri()) throw new Error(NEEDS_TAURI);
   return invoke<CloudStatus>("aihub_cloud_status");

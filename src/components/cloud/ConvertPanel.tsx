@@ -177,9 +177,8 @@ export function ConvertPanel({ ready, busy, demo, run, onProgress, onSubmitted }
               </span>
             ) : (
               <span className="text-[11px] text-muted">
-                {ready
-                  ? "ONNX, PyTorch (.pt2 or TorchScript .pt) or DLC. Chat models (GGUF, safetensors) are not supported here."
-                  : "Finish the two setup steps above first."}
+                {!ready && "Finish the two setup steps above first. "}
+                Accepts ONNX, PyTorch (.pt2 or TorchScript .pt) and DLC files. Chat models (GGUF, safetensors) are not supported here.
               </span>
             )}
           </div>

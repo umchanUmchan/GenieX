@@ -48,7 +48,7 @@ def explain(exc):
     text = " ".join(re.sub("[\u2500-\u257f|]+", " ", str(exc)).split())
     low = text.lower()
     if "401" in low or "unauthor" in low or "api token" in low or "api_token" in low or "credentials" in low:
-        return "AI Hub rejected the API token. Check it in AI Hub: Settings, API Token."
+        return "AI Hub rejected the API token. Check it in AI Hub: Account, Settings, API Token."
     if "connection" in low or "timed out" in low or "resolve" in low or "ssl" in low:
         return "Could not reach AI Hub (%s). Check the network or proxy." % text[:160]
     return text[:400]

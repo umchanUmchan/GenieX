@@ -223,10 +223,22 @@ pub fn open_license_url(url: String) -> Result<(), String> {
     if !license_url_allowed(&url) {
         return Err("That address is not one of the known license pages.".into());
     }
+    open_in_browser(&url)
+}
+
+/// The AI Hub page with the user's API token (Account > Settings > API Token).
+const AIHUB_ACCOUNT_URL: &str = "https://workbench.aihub.qualcomm.com/account/";
+
+#[tauri::command]
+pub fn open_aihub_account() -> Result<(), String> {
+    open_in_browser(AIHUB_ACCOUNT_URL)
+}
+
+fn open_in_browser(url: &str) -> Result<(), String> {
     // rundll32 takes the URL as a plain argument: no shell parses it.
     std::process::Command::new("rundll32")
         .arg("url.dll,FileProtocolHandler")
-        .arg(&url)
+        .arg(url)
         .spawn()
         .map(|_| ())
         .map_err(|e| format!("Could not open the browser: {e}"))

@@ -1,4 +1,4 @@
-import { Download, EyeOff, KeyRound, Link2, PackageOpen, RefreshCw, Shield, Trash2, X } from "lucide-react";
+import { Download, ExternalLink, EyeOff, KeyRound, Link2, PackageOpen, RefreshCw, Shield, Trash2, X } from "lucide-react";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
   canDownload,
@@ -24,6 +24,7 @@ import {
   aihubTokenClear,
   aihubTokenSave,
   geniexImportBundle,
+  openAihubAccount,
   openBundlesDir,
   storeCancelTransfer,
 } from "../lib/tauri";
@@ -181,11 +182,10 @@ export function CloudByomView() {
     <div className="flex-1 overflow-y-auto p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-[14px] font-semibold text-fg m-0">Qualcomm AI Hub Cloud Bridge (BYOM)</h2>
+          <h2 className="text-[14px] font-semibold text-fg m-0">Convert models on Qualcomm AI Hub</h2>
           <p className="text-[12px] text-muted m-0 mt-0.5 flex items-center gap-1.5">
             <Shield className="w-3.5 h-3.5 text-ok shrink-0" strokeWidth={1.6} />
-            Your own Compile and Link jobs. The API token lives in the Windows Credential Manager and is handed to the
-            isolated qai-hub client only for each call.
+            Turn your own model into a file for the Snapdragon NPU. Your API token stays in the Windows Credential Manager.
           </p>
         </div>
         <label className="flex items-center gap-2 text-[12px] text-muted cursor-pointer" title="Hide job ids and names, for customer demos">
@@ -209,7 +209,7 @@ export function CloudByomView() {
         <div className="p-3 space-y-3 text-[12px]">
           <div className="flex flex-wrap items-center gap-3">
             <span className="w-[20px] font-mono-tabular text-muted">1</span>
-            <span className="text-fg w-[190px]">qai-hub client (isolated venv)</span>
+            <span className="text-fg w-[190px]">AI Hub client</span>
             <span className={`font-mono-tabular text-[11px] w-[88px] ${status?.clientReady ? "text-ok" : "text-muted"}`}>
               {status?.clientReady ? "installed" : "not installed"}
             </span>
@@ -217,8 +217,8 @@ export function CloudByomView() {
               <button
                 className={btn}
                 disabled={busy !== null}
-                title="Creates the app's Python environment if needed and installs the official qai-hub package from PyPI"
-                onClick={() => void run("setup", () => aihubCloudSetup(setProgress), () => "qai-hub client installed.")}
+                title="Installs Qualcomm's official qai-hub package for this app only. Your own Python packages are not changed."
+                onClick={() => void run("setup", () => aihubCloudSetup(setProgress), () => "AI Hub client installed.")}
               >
                 <PackageOpen className="w-3.5 h-3.5" strokeWidth={1.6} />
                 {busy === "setup" ? "Installing..." : "Set up client"}
@@ -241,7 +241,7 @@ export function CloudByomView() {
               spellCheck={false}
               value={token}
               onChange={(e) => setToken(e.target.value)}
-              placeholder="paste from AI Hub: Settings, API Token"
+              placeholder="paste your token here"
               aria-label="AI Hub API token"
               className={`${field} w-[280px]`}
             />
@@ -260,6 +260,19 @@ export function CloudByomView() {
               </button>
             )}
           </div>
+          {status && !status.tokenSaved && (
+            <div className="flex flex-wrap items-center gap-2 pl-[32px]">
+              <button
+                className={btn}
+                title="Opens workbench.aihub.qualcomm.com/account in your browser"
+                onClick={() => void openAihubAccount().catch((e) => setMsg({ ok: false, text: clean(e) }))}
+              >
+                <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.6} />
+                Get a token
+              </button>
+              <span className="text-[11px] text-muted">Sign in with your Qualcomm ID, then copy it from Account, Settings, API Token.</span>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-2 pl-[32px]">
             <button
