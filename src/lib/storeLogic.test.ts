@@ -142,6 +142,14 @@ describe("Explorer models in live mode", () => {
     ],
   });
 
+  it("marks a local GGUF that takes pictures", () => {
+    const list = installedModels({
+      ggufs: [{ id: "a", fileName: "a.gguf", vision: true }, { id: "b", fileName: "b.gguf", vision: false }] as never,
+      geniexModels: null,
+    });
+    expect(list.map((m) => m.capabilities.includes("Vision"))).toEqual([true, false]);
+  });
+
   it("lists only what is on the PC, NPU bundles first and then the smallest", () => {
     expect(models.map((m) => m.displayName)).toEqual([
       "a-Q4_0",

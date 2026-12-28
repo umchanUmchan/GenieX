@@ -343,8 +343,10 @@ mod tests {
         std::fs::write(&model, b"GGUF").unwrap();
         let c = caps_for_gguf(&model, false);
         assert_eq!((c.vision, c.audio), (Some(false), Some(false)));
+        assert!(!crate::modelstore::scan_ggufs(&d)[0].vision);
 
         write_projector(&d.join("mmproj.gguf"), Some(true), Some(false), "qwen3vl");
+        assert!(crate::modelstore::scan_ggufs(&d)[0].vision, "the model list says so too");
         let c = caps_for_gguf(&model, false);
         assert_eq!((c.vision, c.audio), (Some(true), Some(false)));
 

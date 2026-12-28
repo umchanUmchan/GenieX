@@ -131,6 +131,20 @@ impl X64CompatAdapter {
         }
     }
 
+    /// `-ngl 0` alone does not keep a Vulkan build off the GPU: llama.cpp still sends prompts of
+    /// 32+ tokens and the picture projector there, and an integrated GPU can answer with garbage
+    /// (seen on Adreno: every logit broken, so only the tokens 0-39 come out).
+    fn offload_args(ngl: i32, projector: bool) -> Vec<String> {
+        let mut args = vec!["-ngl".to_string(), ngl.to_string()];
+        if ngl == 0 {
+            args.extend(["--device".into(), "none".into()]);
+            if projector {
+                args.push("--no-mmproj-offload".into());
+            }
+        }
+        args
+    }
+
     async fn stop_locked(&self, slot: &mut Option<Running>) {
         if let Some(mut r) = slot.take() {
             (self.log)("llama-server", "stopping server");
@@ -477,15 +491,16 @@ impl InferenceBackend for X64CompatAdapter {
 
         let port = free_port()?;
         let ngl = Self::default_ngl(&hardware::enumerate_dxcore_adapters());
+        let mmproj = self.mmproj_for(&model_path);
         let mut cmd = Command::new(&exe);
         cmd.current_dir(&self.runtime_dir)
             .arg("-m")
             .arg(&model_path)
             .args(["--host", "127.0.0.1", "--port", &port.to_string()])
             .args(["-c", &req.n_ctx.to_string()])
-            .args(["-ngl", &ngl.to_string()])
+            .args(Self::offload_args(ngl, mmproj.is_some()))
             .arg("--metrics");
-        if let Some(mmproj) = self.mmproj_for(&model_path) {
+        if let Some(mmproj) = mmproj {
             (self.log)("llama-server", &format!("using projector {}", mmproj.display()));
             cmd.arg("--mmproj").arg(mmproj);
         }
@@ -619,6 +634,16 @@ mod tests {
             X64CompatAdapter::default_ngl(&[adapter("Intel(R) UHD Graphics"), adapter("NVIDIA GeForce RTX 3060")]),
             99
         );
+    }
+
+    #[test]
+    fn cpu_mode_keeps_everything_off_the_gpu() {
+        assert_eq!(X64CompatAdapter::offload_args(0, false), ["-ngl", "0", "--device", "none"]);
+        assert_eq!(
+            X64CompatAdapter::offload_args(0, true),
+            ["-ngl", "0", "--device", "none", "--no-mmproj-offload"]
+        );
+        assert_eq!(X64CompatAdapter::offload_args(99, true), ["-ngl", "99"]);
     }
 
     #[test]

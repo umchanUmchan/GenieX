@@ -92,6 +92,7 @@ export interface GgufModel {
   fileName: string;
   path: string;
   sizeGb: number;
+  vision: boolean;
 }
 
 export interface RemoteInfo {

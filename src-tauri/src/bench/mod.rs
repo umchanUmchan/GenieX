@@ -172,7 +172,7 @@ pub fn llama_bench_args(model: &Path, n_prompt: u32, n_gen: u32, reps: u32, ngl:
     if !(1..=32768).contains(&n_prompt) || !(1..=8192).contains(&n_gen) || !(1..=20).contains(&reps) {
         return Err("prompt tokens must be 1-32768, generated tokens 1-8192 and repetitions 1-20".into());
     }
-    Ok(vec![
+    let mut args: Vec<String> = vec![
         "-m".into(),
         model.to_string_lossy().to_string(),
         "-p".into(),
@@ -185,7 +185,12 @@ pub fn llama_bench_args(model: &Path, n_prompt: u32, n_gen: u32, reps: u32, ngl:
         ngl.to_string(),
         "-o".into(),
         "json".into(),
-    ])
+    ];
+    if ngl == 0 {
+        // Without this a Vulkan build still runs the prompt on the GPU, in a row labelled "cpu".
+        args.extend(["-dev".into(), "none".into()]);
+    }
+    Ok(args)
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
@@ -408,6 +413,8 @@ mod tests {
     fn llama_bench_args_are_bounded() {
         let a = llama_bench_args(Path::new("m.gguf"), 512, 128, 3, 99).unwrap();
         assert_eq!(a.join(" "), "-m m.gguf -p 512 -n 128 -r 3 -ngl 99 -o json");
+        assert!(!a.contains(&"-dev".to_string()));
+        assert!(llama_bench_args(Path::new("m.gguf"), 512, 128, 3, 0).unwrap().ends_with(&["-dev".into(), "none".into()]));
         assert!(llama_bench_args(Path::new("m"), 0, 128, 3, 0).is_err());
         assert!(llama_bench_args(Path::new("m"), 512, 128, 99, 0).is_err());
     }
