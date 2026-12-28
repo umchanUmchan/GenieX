@@ -113,6 +113,7 @@ pub async fn telemetry_sample(
     let cpu_percent = std::mem::replace(&mut tele.cpu_primed, true).then(|| tele.sys.global_cpu_usage() as f64);
     let (gpu, npu) = tele.util.read();
     drop(tele);
+    let gpu_split = target == "x64" && state.x64.gpu_split().await;
     let status = status_text.and_then(|t| serde_json::from_str(&t).ok()).map(|v| telemetry::parse_status(&v));
     let npu = telemetry::npu_visibility(npu, status.as_ref());
     if !npu.available {
@@ -130,6 +131,7 @@ pub async fn telemetry_sample(
         engine,
         gpu,
         npu,
+        gpu_split,
         throughput,
         requests_processing: now_counters.as_ref().map(|c| c.requests_processing),
         kv_cache_ratio: now_counters.as_ref().and_then(|c| c.kv_cache_ratio),

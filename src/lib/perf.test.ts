@@ -196,6 +196,11 @@ describe("telemetry helpers", () => {
     expect(layerOffload("wos", false).percent).toBe(100);
   });
 
+  it("claims no share for a model split between the card and the CPU", () => {
+    expect(layerOffload("x64", true, true)).toEqual({ label: "x64 Vulkan (GPU + CPU)", percent: null });
+    expect(layerOffload("x64", false, true).percent).toBe(0);
+  });
+
   it("shows memory only for a graphics card", () => {
     expect(adapterLabel({ kind: "iGPU", isDiscreteGpu: false, dedicatedMb: 128 })).toBe("iGPU");
     expect(adapterLabel({ kind: "dGPU", isDiscreteGpu: true, dedicatedMb: 4096 })).toBe("dGPU · 4.0 GB");

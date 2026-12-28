@@ -72,6 +72,13 @@ export function stageText(stage: string, pct: number | null, t: BeginnerText): s
   return `${name}${pct === null ? "" : ` ${pct}%`}`;
 }
 
+/** A failed answer on the beginner screen. Known causes are said plainly, the rest keep the reason. */
+export function chatErrorText(error: string, t: BeginnerText): string {
+  if (error.startsWith("RUNTIME_MISSING")) return t.engineMissing;
+  if (error.startsWith("OUT_OF_MEMORY")) return t.outOfMemory;
+  return t.answerFailed + error.replace(/^[A-Z_]+: /, "");
+}
+
 /** What to do about a failed update. The technical reason stays in the message. */
 export function updateErrorText(error: string, t: BeginnerText): string {
   if (/still running|already running/.test(error)) return t.updateBusy;

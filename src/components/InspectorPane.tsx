@@ -4,6 +4,7 @@ import { adapterLabel, layerOffload } from "../lib/telemetry";
 import { ttsAvailable } from "../lib/tts";
 import { useEngineUpdateStore } from "../stores/useEngineUpdateStore";
 import { useStudioStore } from "../stores/useStudioStore";
+import { useTelemetryStore } from "../stores/useTelemetryStore";
 import { useUpdateStore } from "../stores/useUpdateStore";
 import { AdvancedSection } from "./AdvancedSection";
 import { LicensesModal } from "./LicensesModal";
@@ -38,7 +39,8 @@ export function InspectorPane() {
   const engine = useEngineUpdateStore();
   const isStreaming = useStudioStore((s) => s.isStreaming);
   const updating = update.phase !== "idle" || engine.phase !== "idle";
-  const offload = layerOffload(target, (hardware?.adapters ?? []).some((a) => a.isDiscreteGpu));
+  const gpuSplit = useTelemetryStore((t) => t.latest?.gpuSplit ?? false);
+  const offload = layerOffload(target, (hardware?.adapters ?? []).some((a) => a.isDiscreteGpu), gpuSplit);
 
   return (
     <aside
@@ -114,9 +116,11 @@ export function InspectorPane() {
           <span className="text-muted">Layer Offload</span>
           <strong className="font-mono-tabular text-npu">{offload.label}</strong>
         </div>
-        <div className="h-1.5 bg-canvas rounded-[3px] border border-line overflow-hidden">
-          <div className="h-full bg-npu" style={{ width: `${offload.percent}%` }} />
-        </div>
+        {offload.percent !== null && (
+          <div className="h-1.5 bg-canvas rounded-[3px] border border-line overflow-hidden">
+            <div className="h-full bg-npu" style={{ width: `${offload.percent}%` }} />
+          </div>
+        )}
       </div>
 
       {/* Sampling & Power */}

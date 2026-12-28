@@ -5,7 +5,7 @@ import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import { blobToWav16k, MicRecorder } from "../lib/audio";
 import { attachmentLabel, formatSeconds, imageBlockReason, routeAudio } from "../lib/audioRouter";
-import { attachmentLabelText } from "../lib/beginner";
+import { attachmentLabelText, chatErrorText } from "../lib/beginner";
 import { chatText } from "../lib/chatText";
 import { imageToDataUrl } from "../lib/image";
 import { captureScreen, sttTranscribe } from "../lib/tauri";
@@ -450,11 +450,7 @@ export function ChatPlayground() {
 
               {turn.error && (
                 <div className="text-[12.5px] text-warn whitespace-pre-wrap break-words">
-                  {simple &&
-                    (turn.error.startsWith("RUNTIME_MISSING")
-                      ? bt.engineMissing
-                      : bt.answerFailed)}
-                  {!(simple && turn.error.startsWith("RUNTIME_MISSING")) && turn.error.replace(/^[A-Z_]+: /, "")}
+                  {simple ? chatErrorText(turn.error, bt) : turn.error.replace(/^[A-Z_]+: /, "")}
                   {!simple && turn.error.startsWith("RUNTIME_MISSING") && (
                     <button
                       onClick={() => setSetupOpen(true)}
