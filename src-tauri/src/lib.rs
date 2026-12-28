@@ -183,9 +183,9 @@ async fn stream_chat(
     let result = async {
         let load = async {
             // Refuse attachments the model would silently drop (or fail on) before any server starts.
-            if !request.images.is_empty() || !request.audios.is_empty() {
+            if request.image_count() > 0 || !request.audios.is_empty() {
                 let caps = commands_media::resolve_caps(&state, &target, &request.model).await;
-                runtime::caps::check_inputs(&caps, request.images.len(), request.audios.len())?;
+                runtime::caps::check_inputs(&caps, request.image_count(), request.audios.len())?;
             }
             backend.ensure_ready(&request).await
         };

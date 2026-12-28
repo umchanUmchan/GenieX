@@ -16,6 +16,16 @@ pub type ChunkSink<'a> = &'a mut (dyn FnMut(StreamChunk) -> Result<(), String> +
 pub struct HistoryMessage {
     pub role: String,
     pub content: String,
+    /// Data URLs of the pictures the message was sent with.
+    #[serde(default)]
+    pub images: Vec<String>,
+}
+
+/// An OpenAI `content` array: the text, then the pictures.
+fn image_parts(text: &str, images: &[String]) -> Vec<Value> {
+    let mut parts = vec![json!({ "type": "text", "text": text })];
+    parts.extend(images.iter().map(|url| json!({ "type": "image_url", "image_url": { "url": url } })));
+    parts
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -80,6 +90,11 @@ pub fn split_audio_data_url(url: &str) -> Option<(&str, &'static str)> {
 }
 
 impl ChatRequest {
+    /// Pictures in the whole request, replayed messages included.
+    pub fn image_count(&self) -> usize {
+        self.images.len() + self.history.iter().map(|m| m.images.len()).sum::<usize>()
+    }
+
     /// OpenAI-compatible `messages`. Images become `image_url` parts with Data URLs.
     #[cfg(test)]
     pub fn openai_messages(&self) -> Value {
@@ -90,16 +105,16 @@ impl ChatRequest {
         let mut messages: Vec<Value> = self
             .history
             .iter()
-            .map(|m| json!({ "role": m.role, "content": m.content }))
+            .map(|m| match m.images.is_empty() {
+                true => json!({ "role": m.role, "content": m.content }),
+                false => json!({ "role": m.role, "content": image_parts(&m.content, &m.images) }),
+            })
             .collect();
 
         if self.images.is_empty() && self.audios.is_empty() {
             messages.push(json!({ "role": "user", "content": self.prompt }));
         } else {
-            let mut parts = vec![json!({ "type": "text", "text": self.prompt })];
-            for url in &self.images {
-                parts.push(json!({ "type": "image_url", "image_url": { "url": url } }));
-            }
+            let mut parts = image_parts(&self.prompt, &self.images);
             for url in &self.audios {
                 let input = match (audio, split_audio_data_url(url)) {
                     (AudioStyle::LlamaServer, Some((b64, format))) => json!({ "data": b64, "format": format }),
@@ -223,6 +238,23 @@ mod tests {
         for bad in ["data:audio/ogg;base64,AAA", "data:image/png;base64,AAA", "data:audio/wav;base64,", "audio.wav"] {
             assert_eq!(split_audio_data_url(bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn replayed_messages_keep_their_pictures() {
+        let mut r = req();
+        r.images.clear();
+        r.history = serde_json::from_value(json!([
+            { "role": "user", "content": "look", "images": ["data:image/png;base64,BBBB"] },
+            { "role": "assistant", "content": "a cat" }
+        ]))
+        .unwrap();
+        assert_eq!(r.image_count(), 1);
+        let m = r.openai_messages();
+        assert_eq!(m[0]["content"][0]["text"], "look");
+        assert_eq!(m[0]["content"][1]["image_url"]["url"], "data:image/png;base64,BBBB");
+        assert_eq!(m[1]["content"], "a cat");
+        assert_eq!(m[2]["content"], r.prompt.as_str());
     }
 
     #[test]

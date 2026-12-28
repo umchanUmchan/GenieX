@@ -65,6 +65,8 @@ export interface ChatTurn {
   content: string;
   reasoning?: string;
   attachmentLabel?: string;
+  /** Pictures of a user turn (Data URLs). Kept in memory only: a reopened chat has none. */
+  images?: string[];
   engineBadge?: string;
   ttftMs?: number;
   decodeTps?: number;
@@ -130,10 +132,17 @@ export interface MessageRow {
   totalTokens?: number | null;
 }
 
+export interface HistoryMessage {
+  role: string;
+  content: string;
+  /** Data URLs of the pictures this message was sent with. */
+  images?: string[];
+}
+
 export interface ChatRequestPayload {
   model: string;
   prompt: string;
-  history: { role: string; content: string }[];
+  history: HistoryMessage[];
   images: string[];
   /** Base64 audio Data URLs (16 kHz mono WAV) for models with a native audio encoder. */
   audios?: string[];

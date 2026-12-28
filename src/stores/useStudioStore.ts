@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { stopArena } from "../lib/arenaRunner";
+import { chatHistory } from "../lib/chatHistory";
 import {
   dbCreateSession,
   dbDeleteSession,
@@ -37,9 +38,6 @@ import type {
   UiMode,
   WorkbenchTab,
 } from "../types/studio";
-
-/** Messages replayed to the model on each turn (older ones are dropped to protect nctx). */
-const MAX_HISTORY_MESSAGES = 12;
 
 export type SidePane = "explorer" | "inspector";
 
@@ -405,11 +403,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             ? "WHISPER_STT · mic_16k.wav"
             : undefined);
 
-    // Replay history before adding the new turn (errors and empty replies are skipped).
-    const history = state.turns
-      .filter((t) => !t.error && t.content.trim())
-      .slice(-MAX_HISTORY_MESSAGES)
-      .map((t) => ({ role: t.role, content: t.content }));
+    // Taken before the new turn is added.
+    const history = chatHistory(state.turns, hasImage, state.caps?.vision);
 
     // Mark as streaming before the first await, so a double Enter cannot send twice.
     const userId = newId("u");
@@ -418,7 +413,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       isStreaming: true,
       turns: [
         ...s.turns,
-        { id: userId, role: "user", content: clean, attachmentLabel },
+        { id: userId, role: "user", content: clean, attachmentLabel, images: hasImage ? images : undefined },
         { id: assistantId, role: "assistant", content: "", engineBadge: "Starting..." },
       ],
     }));
