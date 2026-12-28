@@ -332,13 +332,24 @@ pub fn parse_download(out: &str) -> Result<Downloaded, String> {
     }
     let path = v.get("path").and_then(Value::as_str).ok_or("The AI Hub bridge result has no file path.")?;
     Ok(Downloaded {
-        is_zip: path.to_lowercase().ends_with(".zip") || looks_like_zip(Path::new(path)),
+        is_zip: is_zip_download(Path::new(path)),
         path: path.to_string(),
         bytes: v.get("bytes").and_then(Value::as_u64).unwrap_or(0),
     })
 }
 
-/// ZIP files start with `PK\x03\x04`; the client names downloads `.bin`, so look inside.
+/// The client gives a download its real extension, so a telling name decides: a `.dlc` is a
+/// ZIP container inside, but it must stay a `.dlc`. Only a name that says nothing (`.bin`, or
+/// no extension) is judged by its content.
+fn is_zip_download(p: &Path) -> bool {
+    match p.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref() {
+        Some("zip") => true,
+        None | Some("bin") => looks_like_zip(p),
+        Some(_) => false,
+    }
+}
+
+/// ZIP files start with `PK\x03\x04`.
 fn looks_like_zip(p: &Path) -> bool {
     use std::io::Read;
     let mut magic = [0u8; 4];
@@ -699,6 +710,15 @@ mod tests {
         std::fs::write(&other, b"data").unwrap();
         let info = parse_download(&format!("{{\"path\":{}}}", serde_json::to_string(&other.to_string_lossy()).unwrap())).unwrap();
         assert_eq!(normalize_zip_name(info).unwrap().path, other.to_string_lossy());
+        // A DLC starts like a ZIP, yet renaming it would make it unusable for linking.
+        for (name, saved_as, zip) in [("job.dlc", "job.dlc", false), ("job.v2.DLC", "job.v2.DLC", false), ("job", "job.zip", true), ("job.onnx.zip", "job.onnx.zip", true)] {
+            let file = d.join(name);
+            std::fs::write(&file, b"PK\x03\x04x").unwrap();
+            let info = parse_download(&format!("{{\"path\":{}}}", serde_json::to_string(&file.to_string_lossy()).unwrap())).unwrap();
+            let r = normalize_zip_name(info).unwrap();
+            assert_eq!((Path::new(&r.path), r.is_zip), (d.join(saved_as).as_path(), zip), "{name}");
+            assert!(d.join(saved_as).is_file());
+        }
         let _ = std::fs::remove_dir_all(&d);
     }
 
