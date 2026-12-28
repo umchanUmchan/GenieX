@@ -1,4 +1,4 @@
-import { formatMb, formatTps, formatUtil } from "../lib/telemetry";
+import { formatMb, formatPercent, formatTps, formatUtil } from "../lib/telemetry";
 import { useStudioStore } from "../stores/useStudioStore";
 import { useTelemetryStore } from "../stores/useTelemetryStore";
 import { Sparkline } from "./Sparkline";
@@ -42,6 +42,7 @@ export function StatusBar() {
         <span className="hidden md:inline" title={latest?.engine ? `${latest.engine.name} pid ${latest.engine.pid}` : "No engine process running"}>
           Eng {latest?.engine ? formatMb(latest.engine.rssMb) : "-"}
         </span>
+        <span className="hidden md:inline" title="Whole-PC CPU use">CPU {formatPercent(latest?.cpuPercent)}</span>
         <span className="hidden md:inline" title={latest?.gpu.reason ?? "GPU utilisation"}>GPU {formatUtil(latest?.gpu)}</span>
         <span className="hidden md:inline" title={latest?.npu.reason ?? "NPU utilisation"}>NPU {formatUtil(latest?.npu)}</span>
         <span>RAM {ram}</span>

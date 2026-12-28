@@ -14,7 +14,7 @@ import {
   type RunMetrics,
 } from "./arena";
 import { arenaToMarkdown, barLayout, benchToCsv, benchToJson, benchToMarkdown, reportFileName } from "./report";
-import { engineState, formatMb, formatTps, formatUtil, pushSample, sparkPoints } from "./telemetry";
+import { engineState, formatMb, formatPercent, formatTps, formatUtil, layerOffload, pushSample, sparkPoints } from "./telemetry";
 import type { BenchCell, TelemetrySample } from "../types/studio";
 
 const lane = (id: "A" | "B", target: Lane["target"], modelId = "m"): Lane => ({ id, target, modelId, label: modelId });
@@ -181,6 +181,20 @@ describe("telemetry helpers", () => {
     expect(formatUtil({ available: true, percent: 41.6, instances: 1, reason: null })).toBe("42%");
     expect(formatUtil({ available: false, percent: 0, instances: 0, reason: "x" })).toBe("n/a");
     expect(formatUtil(undefined)).toBe("n/a");
+    expect(formatPercent(47.6)).toBe("48%");
+    expect(formatPercent(100.4)).toBe("100%");
+    expect(formatPercent(null)).toBe("-");
+    expect(formatPercent(undefined)).toBe("-");
+  });
+
+  it("shows no layer offload in x64 CPU mode", () => {
+    expect(layerOffload("x64", ["Intel(R) UHD Graphics", "Microsoft Basic Render Driver"])).toEqual({
+      label: "x64 CPU-safe (iGPU off)",
+      percent: 0,
+    });
+    expect(layerOffload("x64", []).percent).toBe(0);
+    expect(layerOffload("x64", ["Intel(R) UHD Graphics", "NVIDIA RTX A2000 Laptop GPU"]).percent).toBe(100);
+    expect(layerOffload("wos", ["Intel(R) UHD Graphics"]).percent).toBe(100);
   });
 
   it("derives the engine chip state", () => {

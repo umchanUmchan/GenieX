@@ -1,5 +1,5 @@
 import { Activity } from "lucide-react";
-import { engineState, formatMb, formatTps, formatUtil } from "../lib/telemetry";
+import { engineState, formatMb, formatPercent, formatTps, formatUtil } from "../lib/telemetry";
 import { useTelemetryStore } from "../stores/useTelemetryStore";
 import { Sparkline } from "./Sparkline";
 
@@ -77,6 +77,12 @@ export function TelemetryPanel() {
         label="System RAM"
         value={latest ? `${latest.ramUsedGb}/${latest.ramTotalGb} GB` : "-"}
         spark={<Sparkline values={samples.map((s) => s.ramUsedGb)} ceiling={latest?.ramTotalGb} color="var(--fg-muted)" label="system memory" />}
+      />
+      <Row
+        label="CPU"
+        value={formatPercent(latest?.cpuPercent)}
+        title="Whole-PC CPU use, all cores and all programs"
+        spark={<Sparkline values={samples.map((s) => s.cpuPercent)} ceiling={100} color="var(--status-warn)" label="cpu utilisation" />}
       />
       <Row
         label="GPU"

@@ -1,5 +1,6 @@
 import { Cpu, RefreshCw, ScrollText, Sliders } from "lucide-react";
 import { useState } from "react";
+import { layerOffload } from "../lib/telemetry";
 import { ttsAvailable } from "../lib/tts";
 import { useEngineUpdateStore } from "../stores/useEngineUpdateStore";
 import { useStudioStore } from "../stores/useStudioStore";
@@ -37,18 +38,7 @@ export function InspectorPane() {
   const engine = useEngineUpdateStore();
   const isStreaming = useStudioStore((s) => s.isStreaming);
   const updating = update.phase !== "idle" || engine.phase !== "idle";
-  const hasDiscreteGpu = (hardware?.adapters ?? []).some((a) =>
-    /nvidia|geforce|rtx|radeon (rx|pro)|arc [ab]/i.test(a.name),
-  );
-  const offloadLabel =
-    target === "wos"
-      ? "GenieX (HTP / hybrid)"
-      : target === "remote"
-        ? "Remote GenieX (PIN)"
-        : hasDiscreteGpu
-          ? "x64 Vulkan (GPU offload)"
-          : "x64 CPU-safe (iGPU off)";
-  const offloadPct = target === "x64" && !hasDiscreteGpu ? "12%" : "100%";
+  const offload = layerOffload(target, (hardware?.adapters ?? []).map((a) => a.name));
 
   return (
     <aside
@@ -122,10 +112,10 @@ export function InspectorPane() {
       <div className="p-3 border-b border-line space-y-2 text-[12px]">
         <div className="flex justify-between items-center">
           <span className="text-muted">Layer Offload</span>
-          <strong className="font-mono-tabular text-npu">{offloadLabel}</strong>
+          <strong className="font-mono-tabular text-npu">{offload.label}</strong>
         </div>
         <div className="h-1.5 bg-canvas rounded-[3px] border border-line overflow-hidden">
-          <div className="h-full bg-npu" style={{ width: offloadPct }} />
+          <div className="h-full bg-npu" style={{ width: `${offload.percent}%` }} />
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 // Telemetry helpers: ring buffer, sparkline geometry and display formatting. Pure.
 
-import type { EngineUtil, TelemetrySample } from "../types/studio";
+import type { EngineUtil, TargetMode, TelemetrySample } from "../types/studio";
 
 export const MAX_SAMPLES = 90; // 3 minutes at the 2 s poll interval
 
@@ -37,6 +37,20 @@ export function formatMb(mb: number): string {
 export function formatUtil(u: EngineUtil | undefined): string {
   if (!u || !u.available) return "n/a";
   return `${Math.round(u.percent)}%`;
+}
+
+export function formatPercent(v: number | null | undefined): string {
+  return v === null || v === undefined || !Number.isFinite(v) ? "-" : `${Math.round(Math.min(100, Math.max(0, v)))}%`;
+}
+
+/** What the Inspector says about layer offload. In x64 CPU mode no layer leaves the CPU. */
+export function layerOffload(target: TargetMode, adapterNames: string[]): { label: string; percent: number } {
+  if (target === "wos") return { label: "GenieX (HTP / hybrid)", percent: 100 };
+  if (target === "remote") return { label: "Remote GenieX (PIN)", percent: 100 };
+  const discrete = adapterNames.some((n) => /nvidia|geforce|rtx|radeon (rx|pro)|arc [ab]/i.test(n));
+  return discrete
+    ? { label: "x64 Vulkan (GPU offload)", percent: 100 }
+    : { label: "x64 CPU-safe (iGPU off)", percent: 0 };
 }
 
 export function formatTps(v: number | null | undefined): string {

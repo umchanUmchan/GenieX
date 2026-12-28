@@ -348,7 +348,8 @@ export interface TelemetrySample {
   appRssMb: number;
   ramUsedGb: number;
   ramTotalGb: number;
-  cpuPercent: number;
+  /** Whole-PC CPU use; null for the first sample. */
+  cpuPercent: number | null;
   engine: { pid: number; name: string; rssMb: number } | null;
   gpu: EngineUtil;
   npu: EngineUtil;

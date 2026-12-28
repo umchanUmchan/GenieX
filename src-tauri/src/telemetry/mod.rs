@@ -187,7 +187,8 @@ pub struct TelemetrySample {
     pub app_rss_mb: f64,
     pub ram_used_gb: f64,
     pub ram_total_gb: f64,
-    pub cpu_percent: f64,
+    /// Whole-PC CPU use; `None` for the first sample, which has nothing to compare with.
+    pub cpu_percent: Option<f64>,
     pub engine: Option<EngineProcess>,
     pub gpu: EngineUtil,
     pub npu: EngineUtil,

@@ -25,11 +25,13 @@ pub struct TelemetryState {
     sys: System,
     util: pdh::UtilQueries,
     prev: Option<(String, EngineCounters)>,
+    /// False until the first CPU reading has been taken.
+    cpu_primed: bool,
 }
 
 impl TelemetryState {
     pub fn new() -> Self {
-        Self { sys: System::new(), util: pdh::UtilQueries::open(), prev: None }
+        Self { sys: System::new(), util: pdh::UtilQueries::open(), prev: None, cpu_primed: false }
     }
 }
 
@@ -107,7 +109,8 @@ pub async fn telemetry_sample(
     let app_rss_mb = rss(me).unwrap_or(0.0);
     let gb = |b: u64| (b as f64 / 1_073_741_824.0 * 10.0).round() / 10.0;
     let (ram_used_gb, ram_total_gb) = (gb(tele.sys.used_memory()), gb(tele.sys.total_memory()));
-    let cpu_percent = tele.sys.global_cpu_usage() as f64;
+    // CPU use is a difference between two readings, so the first one means nothing (it read 100%).
+    let cpu_percent = std::mem::replace(&mut tele.cpu_primed, true).then(|| tele.sys.global_cpu_usage() as f64);
     let (gpu, npu) = tele.util.read();
     drop(tele);
     let status = status_text.and_then(|t| serde_json::from_str(&t).ok()).map(|v| telemetry::parse_status(&v));
