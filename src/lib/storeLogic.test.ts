@@ -9,6 +9,7 @@ import {
   geniexHasQuant,
   installedModels,
   modelsForTarget,
+  noModelFor,
   progressPercent,
   replacementModel,
 } from "./storeLogic";
@@ -173,6 +174,19 @@ describe("Explorer models in live mode", () => {
     expect(replacementModel("ai-hub-models/Qwen3-4B-Instruct-2507", wos)).toBeUndefined();
     expect(replacementModel("unsloth/Qwen3-0.6B-GGUF:Q4_0", wos)).toBeUndefined();
     expect(replacementModel("anything", [])).toBeUndefined();
+  });
+
+  it("knows when there is no model to show as selected", () => {
+    const pc = { models: [], catalogLoaded: true, live: true };
+    expect(noModelFor(pc, "x64")).toBe(true);
+    expect(noModelFor(pc, "wos")).toBe(true);
+    // A model for the other engine does not count.
+    expect(noModelFor({ ...pc, models: modelsForTarget(models, "wos") }, "x64")).toBe(true);
+    expect(noModelFor({ ...pc, models }, "x64")).toBe(false);
+    // Not checked yet, a remote host's own models, and the simulator keep the stored name.
+    expect(noModelFor({ ...pc, catalogLoaded: false }, "x64")).toBe(false);
+    expect(noModelFor(pc, "remote")).toBe(false);
+    expect(noModelFor({ ...pc, live: false }, "x64")).toBe(false);
   });
 });
 

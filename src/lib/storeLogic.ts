@@ -62,6 +62,17 @@ export function replacementModel(current: string, offered: ModelCatalogEntry[]):
   return offered.some((m) => key(m.id) === key(current)) ? undefined : offered[0];
 }
 
+/**
+ * True when the PC was checked and has no model for `target`. The stored selection is then only
+ * the default name, not something that can run.
+ */
+export function noModelFor(
+  s: { models: ModelCatalogEntry[]; catalogLoaded: boolean; live: boolean },
+  target: TargetMode,
+): boolean {
+  return s.live && s.catalogLoaded && target !== "remote" && modelsForTarget(s.models, target).length === 0;
+}
+
 /** The row `geniex list` reports for `name` (alias- and case-insensitive), if cached. */
 export function findGeniexModel(
   models: GeniexModelRow[] | null,
