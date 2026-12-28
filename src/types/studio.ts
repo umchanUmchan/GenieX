@@ -21,6 +21,9 @@ export interface DxCoreAdapterInfo {
   isHardware: boolean;
   supportsCompute: boolean;
   supportsGraphics: boolean;
+  /** A separate graphics card; the engine offloads to it. Decided by the backend. */
+  isDiscreteGpu: boolean;
+  dedicatedMb?: number | null;
   /** `0xHIGH_0xLOW`, as in Windows `GPU Engine` counter instance names. */
   luid?: string | null;
 }

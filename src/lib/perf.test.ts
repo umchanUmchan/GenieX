@@ -14,7 +14,7 @@ import {
   type RunMetrics,
 } from "./arena";
 import { arenaToMarkdown, barLayout, benchToCsv, benchToJson, benchToMarkdown, reportFileName } from "./report";
-import { engineState, formatMb, formatPercent, formatTps, formatUtil, layerOffload, pushSample, sparkPoints } from "./telemetry";
+import { adapterLabel, engineState, formatMb, formatPercent, formatTps, formatUtil, layerOffload, pushSample, sparkPoints } from "./telemetry";
 import type { BenchCell, TelemetrySample } from "../types/studio";
 
 const lane = (id: "A" | "B", target: Lane["target"], modelId = "m"): Lane => ({ id, target, modelId, label: modelId });
@@ -188,13 +188,18 @@ describe("telemetry helpers", () => {
   });
 
   it("shows no layer offload in x64 CPU mode", () => {
-    expect(layerOffload("x64", ["Intel(R) UHD Graphics", "Microsoft Basic Render Driver"])).toEqual({
+    expect(layerOffload("x64", false)).toEqual({
       label: "x64 CPU-safe (iGPU off)",
       percent: 0,
     });
-    expect(layerOffload("x64", []).percent).toBe(0);
-    expect(layerOffload("x64", ["Intel(R) UHD Graphics", "NVIDIA RTX A2000 Laptop GPU"]).percent).toBe(100);
-    expect(layerOffload("wos", ["Intel(R) UHD Graphics"]).percent).toBe(100);
+    expect(layerOffload("x64", true).percent).toBe(100);
+    expect(layerOffload("wos", false).percent).toBe(100);
+  });
+
+  it("shows memory only for a graphics card", () => {
+    expect(adapterLabel({ kind: "iGPU", isDiscreteGpu: false, dedicatedMb: 128 })).toBe("iGPU");
+    expect(adapterLabel({ kind: "dGPU", isDiscreteGpu: true, dedicatedMb: 4096 })).toBe("dGPU · 4.0 GB");
+    expect(adapterLabel({ kind: "dGPU", isDiscreteGpu: true, dedicatedMb: null })).toBe("dGPU");
   });
 
   it("derives the engine chip state", () => {

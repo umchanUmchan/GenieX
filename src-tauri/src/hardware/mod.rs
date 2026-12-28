@@ -6,10 +6,14 @@ use sysinfo::System;
 #[serde(rename_all = "camelCase")]
 pub struct DxCoreAdapterInfo {
     pub name: String,
-    pub kind: String, // "NPU / Compute" | "GPU" | "Software"
+    pub kind: String, // "NPU / Compute" | "dGPU" | "iGPU" | "GPU" | "Software"
     pub is_hardware: bool,
     pub supports_compute: bool,
     pub supports_graphics: bool,
+    /// A separate graphics card, not one built into the processor (see `is_discrete_gpu`).
+    pub is_discrete_gpu: bool,
+    /// The adapter's own memory. Small and not meaningful for integrated GPUs.
+    pub dedicated_mb: Option<u64>,
     /// Adapter LUID as `0xHIGH_0xLOW`, the form Windows uses in `GPU Engine` counter
     /// instance names (`..._luid_0x00000000_0x00011CAA_phys_0_eng_0_...`).
     pub luid: Option<String>,
@@ -177,13 +181,36 @@ fn classify_adapter_kind(
     is_npu: bool,
     supports_compute: bool,
     supports_graphics: bool,
+    integrated: Option<bool>,
+    discrete: bool,
 ) -> &'static str {
     if !is_hardware {
         "Software"
     } else if is_npu || (supports_compute && !supports_graphics) {
         "NPU / Compute"
+    } else if discrete {
+        "dGPU"
+    } else if integrated == Some(true) {
+        "iGPU"
     } else {
         "GPU"
+    }
+}
+
+/// Whether models may be offloaded to this adapter. Windows says whether a GPU is built into
+/// the processor (DXCore `IsIntegrated`); the product name is only used when it does not.
+pub fn is_discrete_gpu(name: &str, is_hardware: bool, supports_graphics: bool, integrated: Option<bool>) -> bool {
+    let n = name.to_lowercase().replace("(tm)", "").replace("(r)", "");
+    // The software renderer also reports "not integrated". Adreno is always part of the
+    // processor, and it garbles x64 replies, so it is ruled out whatever its driver reports.
+    if !is_hardware || !supports_graphics || n.contains("adreno") || n.contains("qualcomm") {
+        return false;
+    }
+    match integrated {
+        Some(integrated) => !integrated,
+        None => ["nvidia", "geforce", "rtx", "radeon rx", "radeon pro", "arc a", "arc b", "arc pro a", "arc pro b"]
+            .iter()
+            .any(|k| n.contains(k)),
     }
 }
 
@@ -215,7 +242,8 @@ unsafe fn collect_dxcore_adapters(
     seen_luids: &mut Vec<Vec<u8>>,
 ) {
     use windows::Win32::Graphics::DXCore::{
-        DriverDescription, IDXCoreAdapter, IDXCoreAdapterList, InstanceLuid, IsHardware,
+        DedicatedAdapterMemory, DriverDescription, IDXCoreAdapter, IDXCoreAdapterList, InstanceLuid,
+        IsHardware, IsIntegrated,
         DXCORE_ADAPTER_ATTRIBUTE_D3D12_CORE_COMPUTE, DXCORE_ADAPTER_ATTRIBUTE_D3D12_GRAPHICS,
     };
 
@@ -259,13 +287,30 @@ unsafe fn collect_dxcore_adapters(
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| format!("Compute Adapter #{}", out.len()));
 
+        let integrated = adapter_property_bytes(&adapter, IsIntegrated)
+            .and_then(|b| b.first().copied())
+            .map(|b| b != 0);
+        let discrete = !is_npu && is_discrete_gpu(&name, is_hardware, supports_graphics, integrated);
+        let dedicated_mb = adapter_property_bytes(&adapter, DedicatedAdapterMemory)
+            .and_then(|b| b.get(..8).and_then(|b| b.try_into().ok()).map(u64::from_le_bytes))
+            .map(|bytes| bytes / 1_048_576);
+
         out.push(DxCoreAdapterInfo {
             name,
-            kind: classify_adapter_kind(is_hardware, is_npu, supports_compute, supports_graphics)
-                .to_string(),
+            kind: classify_adapter_kind(
+                is_hardware,
+                is_npu,
+                supports_compute,
+                supports_graphics,
+                integrated,
+                discrete,
+            )
+            .to_string(),
             is_hardware,
             supports_compute,
             supports_graphics,
+            is_discrete_gpu: discrete,
+            dedicated_mb,
             luid,
         });
     }
@@ -346,20 +391,43 @@ mod tests {
 
     #[test]
     fn npu_hardware_type_is_labelled_npu_even_without_compute_attribute() {
-        assert_eq!(classify_adapter_kind(true, true, false, false), "NPU / Compute");
+        assert_eq!(classify_adapter_kind(true, true, false, false, None, false), "NPU / Compute");
     }
 
     #[test]
     fn compute_only_adapter_is_still_labelled_npu() {
-        assert_eq!(classify_adapter_kind(true, false, true, false), "NPU / Compute");
+        assert_eq!(classify_adapter_kind(true, false, true, false, None, false), "NPU / Compute");
     }
 
     #[test]
     fn gpu_and_software_adapters_keep_their_labels() {
-        assert_eq!(classify_adapter_kind(true, false, true, true), "GPU");
-        assert_eq!(classify_adapter_kind(false, false, true, true), "Software");
+        assert_eq!(classify_adapter_kind(true, false, true, true, None, false), "GPU");
+        assert_eq!(classify_adapter_kind(true, false, true, true, Some(true), false), "iGPU");
+        assert_eq!(classify_adapter_kind(true, false, true, true, Some(false), true), "dGPU");
+        assert_eq!(classify_adapter_kind(false, false, true, true, Some(false), false), "Software");
         // A software adapter is never an NPU, whatever else it reports.
-        assert_eq!(classify_adapter_kind(false, true, true, false), "Software");
+        assert_eq!(classify_adapter_kind(false, true, true, false, None, false), "Software");
+    }
+
+    #[test]
+    fn windows_decides_whether_a_gpu_is_discrete() {
+        let gpu = |name: &str, integrated| is_discrete_gpu(name, true, true, integrated);
+        assert!(gpu("Radeon VII", Some(false)));
+        assert!(gpu("Intel(R) Arc(TM) A770 Graphics", Some(false)));
+        assert!(!gpu("Intel(R) UHD Graphics", Some(true)));
+        // The name looks like a graphics card, but Windows knows better.
+        assert!(!gpu("AMD Radeon Pro Graphics", Some(true)));
+        // The software renderer reports "not integrated" too.
+        assert!(!is_discrete_gpu("Microsoft Basic Render Driver", false, true, Some(false)));
+        assert!(!gpu("Qualcomm(R) Adreno(TM) X1-85 GPU", Some(false)));
+    }
+
+    #[test]
+    fn the_name_decides_when_windows_does_not_say() {
+        let gpu = |name: &str| is_discrete_gpu(name, true, true, None);
+        assert!(gpu("NVIDIA RTX A2000 Laptop GPU") && gpu("AMD Radeon RX 7800 XT"));
+        assert!(gpu("Intel(R) Arc(TM) A770 Graphics") && gpu("Intel(R) Arc(TM) B580 Graphics"));
+        assert!(!gpu("Intel(R) Arc(TM) Graphics") && !gpu("Intel(R) UHD Graphics") && !gpu("AMD Radeon(TM) Graphics"));
     }
 
     #[test]
@@ -385,7 +453,9 @@ mod tests {
         let adapters = enumerate_dxcore_adapters();
         let mut seen = std::collections::HashSet::new();
         for a in &adapters {
+            eprintln!("{a:?}");
             assert!(seen.insert((a.name.clone(), a.kind.clone())), "duplicate: {}", a.name);
+            assert!(a.is_hardware || !a.is_discrete_gpu, "software renderer: {}", a.name);
         }
     }
 }
