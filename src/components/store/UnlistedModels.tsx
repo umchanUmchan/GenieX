@@ -38,18 +38,18 @@ export function UnlistedModels({ snapshot }: { snapshot: StoreSnapshot }) {
   ];
 
   return (
-    <section className="border border-[#232734] rounded-[6px] bg-[#12141A]">
-      <header className="px-3 py-2 border-b border-[#232734] text-[12px] font-semibold">Imported and local models</header>
-      <ul className="divide-y divide-[#232734]">
+    <section className="border border-line rounded-[6px] bg-pane">
+      <header className="px-3 py-2 border-b border-line text-[12px] font-semibold">Imported and local models</header>
+      <ul className="divide-y divide-line">
         {rows.map((r) => {
           const loaded = loadedModelId === r.loadId;
           const loading = loadingKey === r.id;
           return (
             <li key={`${r.kind}:${r.id}`} className="px-3 py-2 flex items-center gap-2.5 text-[12px]">
-              <Box size={14} className="text-[#8B92A5] shrink-0" />
+              <Box size={14} className="text-muted shrink-0" />
               <div className="min-w-0 flex-1">
-                <div className="text-[#E5E7EB] truncate font-mono-tabular">{r.label}</div>
-                {r.detail && <div className="text-[11px] text-[#8B92A5]">{r.detail}</div>}
+                <div className="text-fg truncate font-mono-tabular">{r.label}</div>
+                {r.detail && <div className="text-[11px] text-muted">{r.detail}</div>}
               </div>
               <span className={chip}>{r.kind === "geniex" ? "GenieX cache" : "GGUF"}</span>
               {loaded ? (

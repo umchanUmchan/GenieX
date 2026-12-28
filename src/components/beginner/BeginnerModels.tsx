@@ -27,7 +27,7 @@ export function BeginnerModels() {
         {notice && (
           <div
             role="status"
-            className={`${card} !py-2.5 flex items-start gap-2 text-[13.5px] ${notice.ok ? "text-[#34D399]" : "text-[#FBBF24]"}`}
+            className={`${card} !py-2.5 flex items-start gap-2 text-[13.5px] ${notice.ok ? "text-ok" : "text-warn"}`}
           >
             <span className="flex-1 min-w-0 break-words">{noticeText(notice, t)}</span>
             <button aria-label={t.closeNotice} onClick={dismissNotice} className="cursor-pointer w-6 h-6 grid place-items-center">
@@ -36,7 +36,7 @@ export function BeginnerModels() {
           </div>
         )}
         {readError && (
-          <p className="text-[13.5px] text-[#FBBF24] break-words">{t.modelsUnreadable(readError)}</p>
+          <p className="text-[13.5px] text-warn break-words">{t.modelsUnreadable(readError)}</p>
         )}
         {transfer && (
           <div className={`${card} flex items-center gap-4`}>
@@ -52,7 +52,7 @@ export function BeginnerModels() {
         <section className="space-y-2.5">
           <h2 className="text-[16px] font-semibold">{t.myModels}</h2>
           {mine.length === 0 && (
-            <p className="text-[13.5px] text-[#8B92A5]">
+            <p className="text-[13.5px] text-muted">
               {catalogLoaded ? t.noModels : t.checkingModels}
             </p>
           )}
@@ -60,18 +60,18 @@ export function BeginnerModels() {
             // "in use" exactly when the chat would keep this model.
             const active = replacementModel(activeModelId, [m]) === undefined;
             return (
-              <div key={m.id} className={`${card} flex items-center gap-3 ${active ? "!border-[#34D399]/50" : ""}`}>
+              <div key={m.id} className={`${card} flex items-center gap-3 ${active ? "!border-ok/50" : ""}`}>
                 <div className="flex-1 min-w-0">
                   <div className="text-[14.5px] font-semibold truncate" title={m.id}>
                     {m.displayName}
                   </div>
-                  <div className="text-[13px] text-[#8B92A5]">
+                  <div className="text-[13px] text-muted">
                     {m.capabilities.includes("Vision") ? t.textAndPhotos : t.textOnly} · {m.estRamGb.toFixed(1)} GB
                     {m.lane.includes("NPU") ? ` · ${t.usesNpu}` : ""}
                   </div>
                 </div>
                 {active ? (
-                  <span className="text-[13.5px] text-[#34D399] flex items-center gap-1.5 shrink-0">
+                  <span className="text-[13.5px] text-ok flex items-center gap-1.5 shrink-0">
                     <Check className="w-4 h-4" strokeWidth={1.8} />
                     {t.inUse}
                   </span>
@@ -94,11 +94,11 @@ export function BeginnerModels() {
                   <div className="text-[14.5px] font-semibold flex flex-wrap items-center gap-x-2">
                     {t.picks[p.kind].title}
                     {i === 0 && mine.length === 0 && (
-                      <span className="text-[12px] font-normal px-1.5 rounded border border-[#38BDF8]/40 text-[#38BDF8]">{t.recommended}</span>
+                      <span className="text-[12px] font-normal px-1.5 rounded border border-npu/40 text-npu">{t.recommended}</span>
                     )}
                   </div>
-                  <div className="text-[13px] text-[#8B92A5]">{t.picks[p.kind].why}</div>
-                  <div className="text-[12.5px] text-[#8B92A5]">{p.entry.name}</div>
+                  <div className="text-[13px] text-muted">{t.picks[p.kind].why}</div>
+                  <div className="text-[12.5px] text-muted">{p.entry.name}</div>
                 </div>
                 <button
                   className={i === 0 && mine.length === 0 ? bigPrimary : bigPlain}
@@ -110,7 +110,7 @@ export function BeginnerModels() {
                 </button>
               </div>
             ))}
-            <p className="text-[13px] text-[#8B92A5]">{t.modelsNote}</p>
+            <p className="text-[13px] text-muted">{t.modelsNote}</p>
           </section>
         )}
       </div>

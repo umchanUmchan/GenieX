@@ -77,5 +77,6 @@ export function updateErrorText(error: string, t: BeginnerText): string {
   if (/still running|already running/.test(error)) return t.updateBusy;
   if (/not signed/.test(error)) return t.updateUnsigned;
   if (/No published version/.test(error)) return t.updateNone;
+  if (/^The GenieX installer ended/.test(error)) return t.updateStopped;
   return t.updateFailed(error);
 }

@@ -6,8 +6,8 @@ import { btn, btnPrimary, field } from "./ui";
 
 function Block({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <section className="border border-[#232734] rounded-[6px] bg-[#12141A]">
-      <header className="px-3 py-2 border-b border-[#232734] flex items-center gap-2 text-[12px] font-semibold">
+    <section className="border border-line rounded-[6px] bg-pane">
+      <header className="px-3 py-2 border-b border-line flex items-center gap-2 text-[12px] font-semibold">
         {icon}
         {title}
       </header>
@@ -41,8 +41,8 @@ export function ImportPanel() {
 
   return (
     <div className="space-y-3 max-w-[760px]">
-      <Block title="Import Local Bundle (Qualcomm AI Engine Direct)" icon={<PackageOpen size={14} className="text-[#38BDF8]" />}>
-        <p className="text-[#8B92A5] leading-[1.5]">
+      <Block title="Import Local Bundle (Qualcomm AI Engine Direct)" icon={<PackageOpen size={14} className="text-npu" />}>
+        <p className="text-muted leading-[1.5]">
           Select an AI Hub bundle that is already on disk: the extracted folder (metadata.json plus .bin shards) or the
           downloaded .zip. It is registered with <span className="font-mono-tabular">geniex pull local/&lt;name&gt; --local-path</span>{" "}
           without any network access.
@@ -66,7 +66,7 @@ export function ImportPanel() {
           <select
             value={bundleType}
             onChange={(e) => setBundleType(e.target.value as typeof bundleType)}
-            className="bg-[#0C0D10] border border-[#232734] rounded-[4px] px-1.5 py-[3px] text-[11.5px] text-[#E5E7EB] outline-none"
+            className="bg-canvas border border-line rounded-[4px] px-1.5 py-[3px] text-[11.5px] text-fg outline-none"
           >
             <option value="auto">Type: detect</option>
             <option value="llm">Type: LLM</option>
@@ -81,14 +81,14 @@ export function ImportPanel() {
           </button>
         </div>
         {!geniexReady && (
-          <p className="text-[11px] text-[#FBBF24]">
+          <p className="text-[11px] text-warn">
             Needs the geniex CLI on Windows on Snapdragon. On this PC, download bundles for offline use from the AI Hub section and import them on the device.
           </p>
         )}
       </Block>
 
-      <Block title="Import GGUF (x64 Compat Engine)" icon={<FileUp size={14} className="text-[#8B92A5]" />}>
-        <p className="text-[#8B92A5] leading-[1.5]">
+      <Block title="Import GGUF (x64 Compat Engine)" icon={<FileUp size={14} className="text-muted" />}>
+        <p className="text-muted leading-[1.5]">
           Copies a .gguf into the models folder after checking its header. Multimodal projectors (mmproj) next to a model are picked up automatically.
         </p>
         <div className="flex gap-1.5">
@@ -105,7 +105,7 @@ export function ImportPanel() {
         </button>
       </Block>
 
-      {pickError && <p className="text-[11.5px] text-[#FBBF24]">{pickError}</p>}
+      {pickError && <p className="text-[11.5px] text-warn">{pickError}</p>}
     </div>
   );
 }

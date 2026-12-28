@@ -11,7 +11,7 @@ function Step({ n, title, state, children }: { n: number; title: string; state: 
     <li className={`${card} flex gap-3 ${state === "later" ? "opacity-55" : ""}`}>
       <span
         className={`w-6 h-6 shrink-0 rounded-full grid place-items-center text-[13px] font-semibold ${
-          state === "done" ? "bg-[#34D399]/15 text-[#34D399]" : state === "now" ? "bg-[#E31837] text-white" : "bg-[#232734] text-[#8B92A5]"
+          state === "done" ? "bg-ok/15 text-ok" : state === "now" ? "bg-brand text-white" : "bg-line text-muted"
         }`}
       >
         {state === "done" ? <Check aria-label={t.done} className="w-3.5 h-3.5" strokeWidth={2} /> : n}
@@ -32,7 +32,7 @@ export function BeginnerGuide({ onExample }: { onExample: (text: string) => void
 
   if (stage === "checking") {
     return (
-      <div className="h-full grid place-items-center text-[14px] text-[#8B92A5]" role="status">
+      <div className="h-full grid place-items-center text-[14px] text-muted" role="status">
         <span className="flex items-center gap-2">
           <LoaderCircle className="w-4 h-4 animate-spin" strokeWidth={1.6} />
           {t.checking}
@@ -46,7 +46,7 @@ export function BeginnerGuide({ onExample }: { onExample: (text: string) => void
       <div className="min-h-full grid place-items-center">
         <div className="w-full max-w-[560px] space-y-4 text-center">
           <h1 className="text-[20px] font-semibold">{t.welcome}</h1>
-          <p className="text-[14px] text-[#8B92A5]">{t.welcomeNote}</p>
+          <p className="text-[14px] text-muted">{t.welcomeNote}</p>
           <div className="space-y-2">
             {t.examples.map((text) => (
               <button key={text} onClick={() => onExample(text)} className={`${bigPlain} w-full !justify-start text-left`}>
@@ -70,26 +70,26 @@ export function BeginnerGuide({ onExample }: { onExample: (text: string) => void
       <div className="w-full max-w-[560px] space-y-4">
         <div className="space-y-1">
           <h1 className="text-[20px] font-semibold">{t.setupTitle}</h1>
-          <p className="text-[14px] text-[#8B92A5]">{t.setupNote}</p>
+          <p className="text-[14px] text-muted">{t.setupNote}</p>
         </div>
         <ol className="list-none p-0 space-y-2.5">
           <Step n={1} title={t.stepEngine} state={stage === "engine" ? "now" : "done"}>
             {target === "wos" ? (
               <>
-                <p className="text-[13.5px] text-[#8B92A5]">{t.engineGeniex}</p>
+                <p className="text-[13.5px] text-muted">{t.engineGeniex}</p>
                 <button className={bigPrimary} onClick={() => void recheck()}>
                   {t.engineRecheck}
                 </button>
               </>
             ) : (
               <>
-                <p className="text-[13.5px] text-[#8B92A5]">{t.engineX64}</p>
+                <p className="text-[13.5px] text-muted">{t.engineX64}</p>
                 <InstallButton kind="engine" label={t.download} />
               </>
             )}
           </Step>
           <Step n={2} title={t.stepModel} state={stage === "model" ? "now" : "later"}>
-            <p className="text-[13.5px] text-[#8B92A5]">{t.modelNote}</p>
+            <p className="text-[13.5px] text-muted">{t.modelNote}</p>
             <button className={bigPrimary} onClick={() => setActiveTab("models")}>
               {t.chooseModel}
             </button>

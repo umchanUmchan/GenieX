@@ -4,6 +4,8 @@ export type TargetMode = "wos" | "remote" | "x64";
 export type UiMode = "beginner" | "expert";
 /** Language of the beginner screen; the workbench is English only. */
 export type Language = "ko" | "en";
+/** "system" follows the Windows app color. */
+export type Theme = "dark" | "light" | "system";
 
 /** "settings" is a page of the beginner screen only. */
 export type WorkbenchTab = "chat" | "arena" | "models" | "cloud" | "settings";

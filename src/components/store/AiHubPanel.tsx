@@ -30,11 +30,11 @@ export function AiHubPanel({ curated }: { curated: CatalogEntry[] }) {
   const extra = (hubCatalog?.models ?? []).filter((m) => !curatedIds.has(m.id) && m.chipsets.includes(chipset));
 
   return (
-    <section className="border border-[#232734] rounded-[6px] bg-[#12141A]">
-      <header className="px-3 py-2 border-b border-[#232734] flex items-center gap-2 text-[12px]">
+    <section className="border border-line rounded-[6px] bg-pane">
+      <header className="px-3 py-2 border-b border-line flex items-center gap-2 text-[12px]">
         <span className="font-semibold">Qualcomm AI Hub</span>
-        <span className="text-[#8B92A5]">live catalog, NPU metrics, offline bundles</span>
-        <span className={`ml-auto font-mono-tabular text-[11px] ${ready ? "text-[#34D399]" : "text-[#FBBF24]"}`}>
+        <span className="text-muted">live catalog, NPU metrics, offline bundles</span>
+        <span className={`ml-auto font-mono-tabular text-[11px] ${ready ? "text-ok" : "text-warn"}`}>
           {ready ? "bridge ready" : "bridge not installed"}
         </span>
       </header>
@@ -42,16 +42,16 @@ export function AiHubPanel({ curated }: { curated: CatalogEntry[] }) {
       <div className="p-3 space-y-2.5 text-[12px]">
         {!ready && (
           <div className="space-y-2">
-            <p className="text-[#8B92A5] leading-[1.5]">
+            <p className="text-muted leading-[1.5]">
               The bridge installs the official <span className="font-mono-tabular">qai_hub_models_cli</span> package from PyPI into its own
               virtual environment ({bridge?.pyenvDir || "pyenv"}). Your global Python is not modified.
             </p>
             <p className="font-mono-tabular text-[11px]">
               Python 3.10-3.13:{" "}
               {bridge?.pythonFound ? (
-                <span className="text-[#34D399]">{bridge.pythonVersion}</span>
+                <span className="text-ok">{bridge.pythonVersion}</span>
               ) : (
-                <span className="text-[#FBBF24]">not found. Install it from python.org and enable "Add to PATH".</span>
+                <span className="text-warn">not found. Install it from python.org and enable "Add to PATH".</span>
               )}
             </p>
             <button className={btnPrimary} disabled={!bridge?.pythonFound || transfer !== null} onClick={() => void setupBridge()}>
@@ -64,12 +64,12 @@ export function AiHubPanel({ curated }: { curated: CatalogEntry[] }) {
         {ready && (
           <>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-2 text-[#8B92A5]">
+              <label className="flex items-center gap-2 text-muted">
                 Chipset
                 <select
                   value={chipset}
                   onChange={(e) => setChipset(e.target.value)}
-                  className="bg-[#0C0D10] border border-[#232734] rounded-[4px] px-1.5 py-[3px] text-[11.5px] text-[#E5E7EB] outline-none focus:border-[#38BDF8]"
+                  className="bg-canvas border border-line rounded-[4px] px-1.5 py-[3px] text-[11.5px] text-fg outline-none focus:border-npu"
                 >
                   {options.map((c) => (
                     <option key={c} value={c}>
@@ -97,22 +97,22 @@ export function AiHubPanel({ curated }: { curated: CatalogEntry[] }) {
                 </button>
               )}
               {hubCatalog && (
-                <span className="font-mono-tabular text-[11px] text-[#8B92A5] ml-auto">
+                <span className="font-mono-tabular text-[11px] text-muted ml-auto">
                   {hubCatalog.models.length} models · {hubCatalog.source}
                   {hubCatalog.error ? " (offline)" : ""}
                 </span>
               )}
             </div>
-            {hubCatalog?.error && <p className="text-[11px] text-[#FBBF24] break-words">{hubCatalog.error}</p>}
+            {hubCatalog?.error && <p className="text-[11px] text-warn break-words">{hubCatalog.error}</p>}
 
             {extra.length > 0 && (
               <div>
-                <p className="text-[11px] text-[#8B92A5] mb-1.5">More NPU models for {chipsetLabel(chipset)} from the live catalog</p>
+                <p className="text-[11px] text-muted mb-1.5">More NPU models for {chipsetLabel(chipset)} from the live catalog</p>
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-1.5">
                   {extra.map((m) => (
-                    <div key={m.id} className="border border-[#232734] rounded-[4px] bg-[#0C0D10] px-2 py-1.5 flex items-center gap-2">
+                    <div key={m.id} className="border border-line rounded-[4px] bg-canvas px-2 py-1.5 flex items-center gap-2">
                       <div className="min-w-0 flex-1">
-                        <div className="text-[12px] text-[#E5E7EB] truncate">{m.displayName}</div>
+                        <div className="text-[12px] text-fg truncate">{m.displayName}</div>
                         <div className="flex gap-1 mt-0.5">
                           <span className={chip}>{m.vlm ? "VLM" : "LLM"}</span>
                           {m.quantized && <span className={chip}>quantized</span>}

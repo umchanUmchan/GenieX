@@ -5,7 +5,7 @@ import { updateErrorText } from "../../lib/beginner";
 import { useEngineUpdateStore } from "../../stores/useEngineUpdateStore";
 import { useStudioStore } from "../../stores/useStudioStore";
 import { useUpdateStore } from "../../stores/useUpdateStore";
-import type { Language, PowerMode } from "../../types/studio";
+import type { Language, PowerMode, Theme } from "../../types/studio";
 import { LicensesModal } from "../LicensesModal";
 import { bigPlain, bigPrimary, card, InstallButton, Progress } from "./ui";
 import { useBeginnerText } from "./useBeginnerText";
@@ -15,7 +15,7 @@ function Row({ title, note, children }: { title: string; note: string; children:
     <div className={`${card} flex flex-wrap items-center gap-x-4 gap-y-3`}>
       <div className="flex-1 basis-[240px] min-w-0">
         <div className="text-[14.5px] font-semibold">{title}</div>
-        <div className="text-[13px] text-[#8B92A5]">{note}</div>
+        <div className="text-[13px] text-muted">{note}</div>
       </div>
       {children}
     </div>
@@ -24,14 +24,14 @@ function Row({ title, note, children }: { title: string; note: string; children:
 
 function Choice<T>({ label, value, options, onPick }: { label: string; value: T; options: { v: T; label: string }[]; onPick: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-[6px] border border-[#343A4D] overflow-hidden">
+    <div role="group" aria-label={label} className="flex rounded-[6px] border border-line-strong overflow-hidden">
       {options.map((o) => (
         <button
           key={o.label}
           aria-pressed={value === o.v}
           onClick={() => onPick(o.v)}
-          className={`min-h-9 px-3 text-[13.5px] whitespace-nowrap cursor-pointer border-l first:border-l-0 border-[#343A4D] ${
-            value === o.v ? "bg-[#E31837] text-white font-semibold" : "bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
+          className={`min-h-9 px-3 text-[13.5px] whitespace-nowrap cursor-pointer border-l first:border-l-0 border-line-strong ${
+            value === o.v ? "bg-brand text-white font-semibold" : "bg-raised text-muted hover:text-fg"
           }`}
         >
           {o.label}
@@ -123,7 +123,7 @@ function UpdateRow() {
 }
 
 export function BeginnerSettings() {
-  const { ttsEnabled, setTtsEnabled, enableThink, setEnableThink, temperature, setTemperature, powerMode, setPowerMode, stt, language, setLanguage } =
+  const { ttsEnabled, setTtsEnabled, enableThink, setEnableThink, temperature, setTemperature, powerMode, setPowerMode, stt, language, setLanguage, theme, setTheme } =
     useStudioStore();
   const t = useBeginnerText();
   const onOff = useOnOff();
@@ -135,6 +135,18 @@ export function BeginnerSettings() {
         <h2 className="mb-3 text-[16px] font-semibold">{t.settings}</h2>
         <Row title={t.language} note={t.languageNote}>
           <Choice label={t.language} value={language} options={LANGUAGES} onPick={setLanguage} />
+        </Row>
+        <Row title={t.theme} note={t.themeNote}>
+          <Choice<Theme>
+            label={t.theme}
+            value={theme}
+            options={[
+              { v: "light", label: t.themes.light },
+              { v: "dark", label: t.themes.dark },
+              { v: "system", label: t.themes.system },
+            ]}
+            onPick={setTheme}
+          />
         </Row>
         <Row title={t.voice} note={stt?.ready ? t.voiceReady : t.voiceNote}>
           {!stt?.ready && <InstallButton kind="voice" label={t.install} />}

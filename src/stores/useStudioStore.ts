@@ -29,6 +29,7 @@ import type {
   ChatTurn,
   HardwareInfo,
   Language,
+  Theme,
   LogLine,
   ModelCaps,
   ModelCatalogEntry,
@@ -47,6 +48,7 @@ export type SidePane = "explorer" | "inspector";
 interface StudioState {
   uiMode: UiMode;
   language: Language;
+  theme: Theme;
   /** False until the first model scan ends, so "no models" is not shown too early. */
   catalogLoaded: boolean;
   target: TargetMode;
@@ -87,6 +89,7 @@ interface StudioState {
   refreshCatalog: () => Promise<void>;
   setUiMode: (mode: UiMode) => void;
   setLanguage: (language: Language) => void;
+  setTheme: (theme: Theme) => void;
   setTarget: (target: TargetMode) => void;
   setBackendMode: (mode: BackendMode) => void;
   setActiveTab: (tab: WorkbenchTab) => void;
@@ -323,6 +326,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setTemperature: (temperature) => set({ temperature }),
   setAutoUpdateCheck: (autoUpdateCheck) => set({ autoUpdateCheck }),
   setLanguage: (language) => set({ language }),
+  setTheme: (theme) => set({ theme }),
   setContextLength: (contextLength) => set({ contextLength }),
   setEnableThink: (enableThink) => set({ enableThink }),
   setSetupOpen: (setupOpen) => set({ setupOpen }),

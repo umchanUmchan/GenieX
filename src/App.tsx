@@ -15,6 +15,7 @@ import { ModelStoreView } from "./components/ModelStoreView";
 import { StatusBar } from "./components/StatusBar";
 import { TitleBar } from "./components/TitleBar";
 import { UpdateNotice } from "./components/UpdateNotice";
+import { applyTheme } from "./lib/theme";
 import { useTelemetryPolling } from "./lib/useTelemetryPolling";
 import { useEngineUpdateStore } from "./stores/useEngineUpdateStore";
 import { useStudioStore } from "./stores/useStudioStore";
@@ -29,7 +30,7 @@ const TABS: { id: WorkbenchTab; label: string }[] = [
 ];
 
 export function App() {
-  const { activeTab, setActiveTab, init, openPane, closePane, uiMode, language } = useStudioStore();
+  const { activeTab, setActiveTab, init, openPane, closePane, uiMode, language, theme } = useStudioStore();
   const beginner = uiMode === "beginner";
 
   useEffect(() => {
@@ -48,6 +49,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = beginner ? language : "en";
   }, [beginner, language]);
+  useEffect(() => applyTheme(theme), [theme]);
   useTelemetryPolling();
 
   // With Tauri's drop handler off, a file or link dropped outside a drop zone would make the
@@ -84,7 +86,7 @@ export function App() {
     visited.current.has(tab) && <div className={activeTab === tab ? "contents" : "hidden"}>{view}</div>;
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#0C0D10] text-[#E5E7EB] overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-canvas text-fg overflow-hidden">
       {beginner ? <BeginnerHeader /> : <TitleBar />}
       <UpdateNotice />
 
@@ -93,9 +95,9 @@ export function App() {
         {beginner ? <BeginnerSidebar /> : <ExplorerPane />}
 
         {/* Center Editor + Docked Console Drawer. Shared by both modes, so a switch keeps the chat draft. */}
-        <section className="flex-1 min-w-0 min-h-0 flex flex-col border-r border-[#232734]">
+        <section className="flex-1 min-w-0 min-h-0 flex flex-col border-r border-line">
           {!beginner && (
-          <div className="h-[34px] shrink-0 bg-[#090A0D] border-b border-[#232734] px-2 flex items-center gap-1 overflow-x-auto">
+          <div className="h-[34px] shrink-0 bg-rail border-b border-line px-2 flex items-center gap-1 overflow-x-auto">
             {TABS.map((t) => {
               const active = activeTab === t.id;
               return (
@@ -104,8 +106,8 @@ export function App() {
                   onClick={() => setActiveTab(t.id)}
                   className={`px-3 py-1 rounded-t-[4px] border text-[12px] whitespace-nowrap cursor-pointer ${
                     active
-                      ? "bg-[#0C0D10] text-[#E5E7EB] border-[#232734] border-b-[#0C0D10]"
-                      : "bg-transparent text-[#8B92A5] border-transparent hover:text-[#E5E7EB]"
+                      ? "bg-canvas text-fg border-line border-b-canvas"
+                      : "bg-transparent text-muted border-transparent hover:text-fg"
                   }`}
                 >
                   {t.label}

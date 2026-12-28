@@ -135,6 +135,49 @@ fn installer_running() -> bool {
     found
 }
 
+/// Registration of the CLI's installer under HKEY_CURRENT_USER (AppId in geniex-cli-setup.iss).
+#[cfg(windows)]
+const GENIEX_UNINSTALL_KEY: &str =
+    r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{e9b30237-d65d-4a79-a7c0-f4e217e78f54}_is1";
+
+/// The official installer first runs the registered uninstaller and silently gives up when that
+/// file does not exist. Such a dead entry is removed here, so the installer writes the new version
+/// over the old one. A working entry is left alone. Returns the path that was missing.
+#[cfg(windows)]
+fn drop_dead_uninstaller(key: &str) -> Result<Option<String>, String> {
+    use windows::core::{w, HSTRING};
+    use windows::Win32::System::Registry::{RegDeleteKeyValueW, RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+
+    let key = HSTRING::from(key);
+    let mut buf = [0u16; 1024];
+    let mut len = (buf.len() * 2) as u32;
+    let rc = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            &key,
+            w!("UninstallString"),
+            RRF_RT_REG_SZ,
+            None,
+            Some(buf.as_mut_ptr().cast()),
+            Some(&mut len),
+        )
+    };
+    if rc.0 != 0 {
+        return Ok(None);
+    }
+    let text = String::from_utf16_lossy(&buf[..(len as usize / 2).min(buf.len())]);
+    let path = text.trim_end_matches('\0').trim().trim_matches('"').to_string();
+    // Only a path that is certainly gone; "cannot tell" (no access, offline drive) keeps the entry.
+    if !matches!(Path::new(&path).try_exists(), Ok(false)) {
+        return Ok(None);
+    }
+    let rc = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, &key, w!("UninstallString")) };
+    if rc.0 != 0 {
+        return Err(format!("the outdated GenieX registration could not be removed (error {})", rc.0));
+    }
+    Ok(Some(path))
+}
+
 fn last_line(out: &str) -> String {
     out.lines().map(str::trim).rfind(|l| !l.is_empty()).unwrap_or("no output").to_string()
 }
@@ -153,6 +196,10 @@ pub async fn geniex_update(state: State<'_, AppState>, on_progress: Channel<Inst
     // A chat sent meanwhile waits here instead of starting the version that is being replaced.
     let _paused = state.local.pause().await;
     (state.log)("geniex", &format!("geniex update (from {before})"));
+    #[cfg(windows)]
+    if let Some(path) = drop_dead_uninstaller(GENIEX_UNINSTALL_KEY)? {
+        (state.log)("geniex", &format!("the registered GenieX uninstaller is missing ({path}); installing over the old version"));
+    }
     // Not in the app's Job Object, unlike every other child: the installer would inherit it, and
     // closing the app halfway would leave this PC without any GenieX.
     let mut cmd = Command::new(&exe);
@@ -238,6 +285,36 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(found.as_deref(), Some("0.69.0"));
         assert_eq!(missing, None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn only_a_missing_uninstaller_is_dropped() {
+        use windows::core::{w, HSTRING};
+        use windows::Win32::System::Registry::{RegDeleteTreeW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ};
+
+        let name = format!(r"Software\GenieX Studio Test {}", std::process::id());
+        let key = HSTRING::from(name.as_str());
+        let set = |value: &str| {
+            let wide: Vec<u16> = value.encode_utf16().chain([0]).collect();
+            let rc = unsafe {
+                RegSetKeyValueW(HKEY_CURRENT_USER, &key, w!("UninstallString"), REG_SZ.0, Some(wide.as_ptr().cast()), (wide.len() * 2) as u32)
+            };
+            assert_eq!(rc.0, 0);
+        };
+        let nothing = drop_dead_uninstaller(&name);
+        let here = std::env::current_exe().unwrap();
+        set(&format!("\"{}\"", here.display()));
+        let working = drop_dead_uninstaller(&name);
+        let gone = here.with_file_name("unins000-missing.exe").display().to_string();
+        set(&format!("\"{gone}\""));
+        let dead = drop_dead_uninstaller(&name);
+        let again = drop_dead_uninstaller(&name);
+        let _ = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &key) };
+        assert_eq!(nothing, Ok(None));
+        assert_eq!(working, Ok(None));
+        assert_eq!(dead, Ok(Some(gone)));
+        assert_eq!(again, Ok(None));
     }
 
     #[test]

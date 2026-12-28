@@ -1,6 +1,27 @@
 @import "tailwindcss";
 
-:root {
+/* Every color of the app is one of these names. `inline` keeps them following a data-theme on an inner element. */
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-rail: var(--bg-rail);
+  --color-pane: var(--bg-pane);
+  --color-raised: var(--bg-elevated);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-fg: var(--fg-primary);
+  --color-muted: var(--fg-muted);
+  --color-faint: var(--fg-faint);
+  --color-brand: var(--accent-qcom);
+  --color-brand-hover: var(--accent-qcom-hover);
+  --color-npu: var(--accent-npu);
+  --color-ok: var(--status-ok);
+  --color-warn: var(--status-warn);
+  --color-danger: var(--status-danger);
+}
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
   --bg-canvas: #0c0d10;
   --bg-rail: #090a0d;
   --bg-pane: #12141a;
@@ -9,10 +30,33 @@
   --border-strong: #343a4d;
   --fg-primary: #e5e7eb;
   --fg-muted: #8b92a5;
+  --fg-faint: #525a70;
   --accent-qcom: #e31837;
+  --accent-qcom-hover: #c91530;
   --accent-npu: #38bdf8;
   --status-ok: #34d399;
   --status-warn: #fbbf24;
+  --status-danger: #f87171;
+}
+
+/* The accents are darker here: they are also used for small text. */
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: #f7f8fa;
+  --bg-rail: #eceef2;
+  --bg-pane: #ffffff;
+  --bg-elevated: #f0f2f5;
+  --border-subtle: #d9dde5;
+  --border-strong: #b3bac8;
+  --fg-primary: #1a1d24;
+  --fg-muted: #555d6e;
+  --fg-faint: #626a7b;
+  --accent-qcom: #cf1430;
+  --accent-qcom-hover: #ab0f27;
+  --accent-npu: #0369a1;
+  --status-ok: #046845;
+  --status-warn: #92400e;
+  --status-danger: #b91c1c;
 }
 
 * {
@@ -47,12 +91,12 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #232734;
+  background: var(--border-subtle);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #343a4d;
+  background: var(--border-strong);
 }
 
 /* Markdown replies */
@@ -78,3 +122,46 @@ body,
 .md table { border-collapse: collapse; margin: 0.6em 0; font-size: 0.95em; display: block; overflow-x: auto; }
 .md th, .md td { border: 1px solid var(--border-subtle); padding: 0.3em 0.6em; text-align: left; }
 .md th { background: var(--bg-elevated); font-weight: 600; }
+
+/* Code in replies on the light theme: the "GitHub" colors of highlight.js (BSD-3-Clause), some darker. */
+[data-theme="light"] .hljs { color: #24292e; }
+[data-theme="light"] .hljs-doctag,
+[data-theme="light"] .hljs-keyword,
+[data-theme="light"] .hljs-meta .hljs-keyword,
+[data-theme="light"] .hljs-template-tag,
+[data-theme="light"] .hljs-template-variable,
+[data-theme="light"] .hljs-type,
+[data-theme="light"] .hljs-variable.language_ { color: #b92534; }
+[data-theme="light"] .hljs-title,
+[data-theme="light"] .hljs-title.class_,
+[data-theme="light"] .hljs-title.class_.inherited__,
+[data-theme="light"] .hljs-title.function_ { color: #6f42c1; }
+[data-theme="light"] .hljs-attr,
+[data-theme="light"] .hljs-attribute,
+[data-theme="light"] .hljs-literal,
+[data-theme="light"] .hljs-meta,
+[data-theme="light"] .hljs-number,
+[data-theme="light"] .hljs-operator,
+[data-theme="light"] .hljs-variable,
+[data-theme="light"] .hljs-selector-attr,
+[data-theme="light"] .hljs-selector-class,
+[data-theme="light"] .hljs-selector-id { color: #005cc5; }
+[data-theme="light"] .hljs-regexp,
+[data-theme="light"] .hljs-string,
+[data-theme="light"] .hljs-meta .hljs-string { color: #032f62; }
+[data-theme="light"] .hljs-built_in,
+[data-theme="light"] .hljs-symbol { color: #a8460a; }
+[data-theme="light"] .hljs-comment,
+[data-theme="light"] .hljs-code,
+[data-theme="light"] .hljs-formula { color: #6a737d; }
+[data-theme="light"] .hljs-name,
+[data-theme="light"] .hljs-quote,
+[data-theme="light"] .hljs-selector-tag,
+[data-theme="light"] .hljs-selector-pseudo { color: #1b6b2e; }
+[data-theme="light"] .hljs-subst { color: #24292e; }
+[data-theme="light"] .hljs-section { color: #005cc5; font-weight: bold; }
+[data-theme="light"] .hljs-bullet { color: #735c0f; }
+[data-theme="light"] .hljs-emphasis { color: #24292e; font-style: italic; }
+[data-theme="light"] .hljs-strong { color: #24292e; font-weight: bold; }
+[data-theme="light"] .hljs-addition { color: #1b6b2e; background-color: #f0fff4; }
+[data-theme="light"] .hljs-deletion { color: #b31d28; background-color: #ffeef0; }

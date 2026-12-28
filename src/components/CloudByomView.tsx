@@ -18,10 +18,10 @@ import type { CloudJob, CloudStatus, Downloaded, InstallProgress } from "../type
 import { btn, btnPrimary, field } from "./store/ui";
 
 const TONE: Record<Tone, string> = {
-  ok: "text-[#34D399]",
-  run: "text-[#FBBF24]",
-  bad: "text-[#E31837]",
-  idle: "text-[#8B92A5]",
+  ok: "text-ok",
+  run: "text-warn",
+  bad: "text-brand",
+  idle: "text-muted",
 };
 
 type Msg = { ok: boolean; text: string } | null;
@@ -96,36 +96,36 @@ export function CloudByomView() {
     <div className="flex-1 overflow-y-auto p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-[14px] font-semibold text-[#E5E7EB] m-0">Qualcomm AI Hub Cloud Bridge (BYOM)</h2>
-          <p className="text-[12px] text-[#8B92A5] m-0 mt-0.5 flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-[#34D399] shrink-0" strokeWidth={1.6} />
+          <h2 className="text-[14px] font-semibold text-fg m-0">Qualcomm AI Hub Cloud Bridge (BYOM)</h2>
+          <p className="text-[12px] text-muted m-0 mt-0.5 flex items-center gap-1.5">
+            <Shield className="w-3.5 h-3.5 text-ok shrink-0" strokeWidth={1.6} />
             Your own Compile and Link jobs. The API token lives in the Windows Credential Manager and is handed to the
             isolated qai-hub client only for each call.
           </p>
         </div>
-        <label className="flex items-center gap-2 text-[12px] text-[#8B92A5] cursor-pointer" title="Hide job ids and names, for customer demos">
+        <label className="flex items-center gap-2 text-[12px] text-muted cursor-pointer" title="Hide job ids and names, for customer demos">
           <EyeOff className="w-3.5 h-3.5" strokeWidth={1.6} />
           Demo mode
-          <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} className="accent-[#E31837]" />
+          <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} className="accent-brand" />
         </label>
       </div>
 
       {/* Setup */}
-      <section className="rounded-[6px] border border-[#232734] bg-[#12141A]">
-        <header className="px-3 py-2 border-b border-[#232734] flex items-center justify-between text-[12px] font-semibold">
+      <section className="rounded-[6px] border border-line bg-pane">
+        <header className="px-3 py-2 border-b border-line flex items-center justify-between text-[12px] font-semibold">
           <span className="flex items-center gap-1.5">
             <KeyRound className="w-3.5 h-3.5" strokeWidth={1.6} />
             Connection
           </span>
-          <span className={`font-mono-tabular text-[11px] font-normal ${ready ? "text-[#34D399]" : "text-[#FBBF24]"}`}>
+          <span className={`font-mono-tabular text-[11px] font-normal ${ready ? "text-ok" : "text-warn"}`}>
             {ready ? "READY" : `SETUP ${stepsDone}/2`}
           </span>
         </header>
         <div className="p-3 space-y-3 text-[12px]">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="w-[20px] font-mono-tabular text-[#8B92A5]">1</span>
-            <span className="text-[#E5E7EB] w-[190px]">qai-hub client (isolated venv)</span>
-            <span className={`font-mono-tabular text-[11px] w-[88px] ${status?.clientReady ? "text-[#34D399]" : "text-[#8B92A5]"}`}>
+            <span className="w-[20px] font-mono-tabular text-muted">1</span>
+            <span className="text-fg w-[190px]">qai-hub client (isolated venv)</span>
+            <span className={`font-mono-tabular text-[11px] w-[88px] ${status?.clientReady ? "text-ok" : "text-muted"}`}>
               {status?.clientReady ? "installed" : "not installed"}
             </span>
             {!status?.clientReady && (
@@ -141,13 +141,13 @@ export function CloudByomView() {
             )}
           </div>
           {busy === "setup" && progress && (
-            <div className="font-mono-tabular text-[11px] text-[#8B92A5] truncate pl-[32px]">{progress.message}</div>
+            <div className="font-mono-tabular text-[11px] text-muted truncate pl-[32px]">{progress.message}</div>
           )}
 
           <div className="flex flex-wrap items-center gap-3">
-            <span className="w-[20px] font-mono-tabular text-[#8B92A5]">2</span>
-            <span className="text-[#E5E7EB] w-[190px]">API token</span>
-            <span className={`font-mono-tabular text-[11px] w-[88px] ${status?.tokenSaved ? "text-[#34D399]" : "text-[#8B92A5]"}`}>
+            <span className="w-[20px] font-mono-tabular text-muted">2</span>
+            <span className="text-fg w-[190px]">API token</span>
+            <span className={`font-mono-tabular text-[11px] w-[88px] ${status?.tokenSaved ? "text-ok" : "text-muted"}`}>
               {status?.tokenSaved ? `saved ${status.tokenHint ?? ""}` : "not saved"}
             </span>
             <input
@@ -184,16 +184,16 @@ export function CloudByomView() {
             >
               {busy === "check" ? "Checking..." : "Test connection"}
             </button>
-            <span className="text-[11px] text-[#8B92A5]">Contacts Qualcomm AI Hub with your token. Nothing runs until you press a button.</span>
+            <span className="text-[11px] text-muted">Contacts Qualcomm AI Hub with your token. Nothing runs until you press a button.</span>
           </div>
         </div>
       </section>
 
-      {msg && <div className={`text-[11.5px] font-mono-tabular break-words ${msg.ok ? "text-[#34D399]" : "text-[#E31837]"}`}>{msg.text}</div>}
+      {msg && <div className={`text-[11.5px] font-mono-tabular break-words ${msg.ok ? "text-ok" : "text-brand"}`}>{msg.text}</div>}
 
       {/* Jobs */}
-      <section className="rounded-[6px] border border-[#232734] bg-[#12141A] overflow-hidden">
-        <header className="px-3 py-2 border-b border-[#232734] flex items-center justify-between text-[12px] font-semibold">
+      <section className="rounded-[6px] border border-line bg-pane overflow-hidden">
+        <header className="px-3 py-2 border-b border-line flex items-center justify-between text-[12px] font-semibold">
           <span>Compile / Link jobs</span>
           <button
             className={btnPrimary}
@@ -208,15 +208,15 @@ export function CloudByomView() {
           </button>
         </header>
         {jobs === null ? (
-          <div className="p-3 text-[12px] text-[#8B92A5]">
+          <div className="p-3 text-[12px] text-muted">
             {ready ? "Press Sync jobs to list your jobs." : "Finish the two setup steps above, then sync."}
           </div>
         ) : jobs.length === 0 ? (
-          <div className="p-3 text-[12px] text-[#8B92A5]">No compile or link jobs on this account.</div>
+          <div className="p-3 text-[12px] text-muted">No compile or link jobs on this account.</div>
         ) : (
           <table className="w-full border-collapse text-[12px] font-mono-tabular">
             <thead>
-              <tr className="bg-[#181B23] text-[#8B92A5] border-b border-[#232734] text-left">
+              <tr className="bg-raised text-muted border-b border-line text-left">
                 {["Job ID", "Kind", "Name", "Target device", "Status", "When", ""].map((h) => (
                   <th key={h} className="py-2 px-3 font-normal">
                     {h}
@@ -228,13 +228,13 @@ export function CloudByomView() {
               {jobs.map((j) => {
                 const d = downloads[j.id];
                 return (
-                  <tr key={j.id} className="border-b border-[#232734] last:border-0">
+                  <tr key={j.id} className="border-b border-line last:border-0">
                     <td className="py-2 px-3" title={demo ? "" : j.url}>{mask(j.id)}</td>
                     <td className="py-2 px-3">{kindLabel(j.kind)}</td>
                     <td className="py-2 px-3 font-sans">{mask(j.name)}</td>
                     <td className="py-2 px-3 font-sans">{j.device || "-"}</td>
                     <td className={`py-2 px-3 ${TONE[statusTone(j)]}`}>{j.state || "-"}</td>
-                    <td className="py-2 px-3 text-[#8B92A5]">{formatJobDate(j.date)}</td>
+                    <td className="py-2 px-3 text-muted">{formatJobDate(j.date)}</td>
                     <td className="py-2 px-3">
                       <div className="flex gap-1.5 justify-end">
                         {d?.isZip && (
@@ -265,7 +265,7 @@ export function CloudByomView() {
           </table>
         )}
       </section>
-      <p className="text-[11px] text-[#8B92A5] m-0 leading-relaxed">
+      <p className="text-[11px] text-muted m-0 leading-relaxed">
         A job output is only importable when it is a GenieX bundle ZIP. Export a full bundle with{" "}
         <span className="font-mono-tabular">qai_hub_models.models.&lt;model&gt;.export --target-runtime geniex_qairt</span>, then use
         Import Local Bundle in the AI Hub Store. Downloads go to the bundles folder; QAIRT runtime files are never bundled by this app.
