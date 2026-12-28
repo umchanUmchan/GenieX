@@ -28,12 +28,12 @@ export function LicenseConsentModal() {
       aria-label={ko ? "모델 라이선스" : "Model license"}
       className="fixed inset-0 z-50 grid place-items-center bg-black/60"
     >
-      <div className="w-[520px] max-w-[92vw] rounded-[8px] border border-[#232734] bg-[#12141A] shadow-xl">
-        <header className="px-4 py-3 border-b border-[#232734] flex items-center gap-2 text-[13px] font-semibold text-[#E5E7EB]">
-          <ScrollText className="w-4 h-4 text-[#FBBF24]" strokeWidth={1.6} />
+      <div className="w-[520px] max-w-[92vw] rounded-[8px] border border-line bg-pane shadow-xl">
+        <header className="px-4 py-3 border-b border-line flex items-center gap-2 text-[13px] font-semibold text-fg">
+          <ScrollText className="w-4 h-4 text-warn" strokeWidth={1.6} />
           {ko ? "모델 라이선스 확인" : "Model license"}
         </header>
-        <div className="p-4 space-y-2.5 text-[12px] text-[#8B92A5] leading-relaxed">
+        <div className="p-4 space-y-2.5 text-[12px] text-muted leading-relaxed">
           {lines.map((l) => (
             <p key={l} className="m-0">
               {l}
@@ -44,25 +44,25 @@ export function LicenseConsentModal() {
               type="button"
               onClick={() => void openLicenseUrl(info.url!).catch(() => {})}
               title={info.url}
-              className="inline-flex items-center gap-1 text-[#38BDF8] hover:underline cursor-pointer bg-transparent border-0 p-0 text-[12px]"
+              className="inline-flex items-center gap-1 text-npu hover:underline cursor-pointer bg-transparent border-0 p-0 text-[12px]"
             >
               <ExternalLink className="w-3 h-3" strokeWidth={1.6} />
               {ko ? "라이선스 원문 보기" : "Read the license text"}
             </button>
           )}
-          <label className="flex items-start gap-2 pt-1 cursor-pointer text-[#E5E7EB]">
+          <label className="flex items-start gap-2 pt-1 cursor-pointer text-fg">
             <input
               type="checkbox"
               checked={read}
               onChange={(e) => setRead(e.target.checked)}
-              className="mt-0.5 accent-[#E31837]"
+              className="mt-0.5 accent-brand"
             />
             <span>
               {ko ? "이 모델의 라이선스를 읽었으며 지키겠습니다." : "I have read the license of this model and will follow it."}
             </span>
           </label>
         </div>
-        <footer className="px-4 py-3 border-t border-[#232734] flex justify-end gap-2">
+        <footer className="px-4 py-3 border-t border-line flex justify-end gap-2">
           <button className={btn} onClick={() => decide(false)}>
             {ko ? "취소" : "Cancel"}
           </button>

@@ -16,9 +16,9 @@ import type { BenchCell, BenchStatus, InstallProgress, MatrixRow } from "../type
 import { BarChart } from "./BarChart";
 
 const btn =
-  "px-2.5 py-1 rounded-[4px] border border-[#232734] bg-[#181B23] hover:bg-[#232734] text-[#E5E7EB] text-[11.5px] flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed";
+  "px-2.5 py-1 rounded-[4px] border border-line bg-raised hover:bg-line text-fg text-[11.5px] flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed";
 const field =
-  "bg-[#0C0D10] border border-[#232734] rounded-[4px] px-2 py-1 text-[11.5px] text-[#E5E7EB] font-mono-tabular";
+  "bg-canvas border border-line rounded-[4px] px-2 py-1 text-[11.5px] text-fg font-mono-tabular";
 
 const cellLabel = (c: BenchCell) => `${c.model.replace(/\.gguf$/i, "")} · ${c.plugin}/${c.device}`;
 
@@ -76,19 +76,19 @@ export function BenchResults({ cells, onSaved }: { cells: BenchCell[]; onSaved?:
           <Save className="w-3.5 h-3.5" strokeWidth={1.6} />
           Save to history
         </button>
-        {note && <span className="text-[11px] text-[#8B92A5] font-mono-tabular truncate">{note}</span>}
+        {note && <span className="text-[11px] text-muted font-mono-tabular truncate">{note}</span>}
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
-        <BarChart title="Decode" unit="tokens/s (higher is better)" items={row((c) => c.decodeTps)} color="#34D399" />
-        <BarChart title="Prefill" unit="tokens/s (higher is better)" items={row((c) => c.prefillTps)} color="#38BDF8" />
-        <BarChart title="Time to first token" unit="ms (lower is better)" items={row((c) => c.ttftMs)} color="#FBBF24" decimals={0} />
+        <BarChart title="Decode" unit="tokens/s (higher is better)" items={row((c) => c.decodeTps)} color="var(--status-ok)" />
+        <BarChart title="Prefill" unit="tokens/s (higher is better)" items={row((c) => c.prefillTps)} color="var(--accent-npu)" />
+        <BarChart title="Time to first token" unit="ms (lower is better)" items={row((c) => c.ttftMs)} color="var(--status-warn)" decimals={0} />
       </div>
-      <div className="overflow-x-auto rounded-[6px] border border-[#232734]">
+      <div className="overflow-x-auto rounded-[6px] border border-line">
         <table className="w-full text-[11.5px] font-mono-tabular">
-          <thead className="bg-[#12141A] text-[#8B92A5]">
+          <thead className="bg-pane text-muted">
             <tr>
               {["Cell", "Tool", "Device", "TTFT ms", "Prefill t/s", "Decode t/s", "Reps"].map((h) => (
-                <th key={h} className="text-left font-normal px-2 py-1.5 border-b border-[#232734]">
+                <th key={h} className="text-left font-normal px-2 py-1.5 border-b border-line">
                   {h}
                 </th>
               ))}
@@ -96,13 +96,13 @@ export function BenchResults({ cells, onSaved }: { cells: BenchCell[]; onSaved?:
           </thead>
           <tbody>
             {cells.map((c) => (
-              <tr key={c.cellId + c.device} className="border-b border-[#232734] last:border-0">
-                <td className="px-2 py-1.5 text-[#E5E7EB]">{c.cellId}</td>
+              <tr key={c.cellId + c.device} className="border-b border-line last:border-0">
+                <td className="px-2 py-1.5 text-fg">{c.cellId}</td>
                 <td className="px-2 py-1.5">{c.tool}</td>
                 <td className="px-2 py-1.5">{c.plugin}/{c.device}</td>
                 <td className="px-2 py-1.5">{c.ttftMs ? c.ttftMs.median.toFixed(0) : "-"}</td>
                 <td className="px-2 py-1.5">{c.prefillTps ? c.prefillTps.median.toFixed(1) : "-"}</td>
-                <td className="px-2 py-1.5 text-[#34D399]">{c.decodeTps ? c.decodeTps.median.toFixed(1) : "-"}</td>
+                <td className="px-2 py-1.5 text-ok">{c.decodeTps ? c.decodeTps.median.toFixed(1) : "-"}</td>
                 <td className="px-2 py-1.5">{c.repetitions ?? "-"}</td>
               </tr>
             ))}
@@ -176,22 +176,22 @@ export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; 
   return (
     <div className="space-y-4">
       {/* llama-bench */}
-      <section className="rounded-[6px] border border-[#232734] bg-[#12141A]">
-        <header className="px-3 py-2 border-b border-[#232734] flex items-center justify-between text-[12px] font-semibold">
+      <section className="rounded-[6px] border border-line bg-pane">
+        <header className="px-3 py-2 border-b border-line flex items-center justify-between text-[12px] font-semibold">
           <span>llama-bench · GGUF on this machine</span>
-          <span className={`font-mono-tabular text-[11px] font-normal ${status?.llamaBench.found ? "text-[#34D399]" : "text-[#FBBF24]"}`}>
+          <span className={`font-mono-tabular text-[11px] font-normal ${status?.llamaBench.found ? "text-ok" : "text-warn"}`}>
             {status?.llamaBench.found ? "READY" : "RUNTIME MISSING"}
           </span>
         </header>
         <div className="p-3 space-y-2.5 text-[12px]">
-          <div className="text-[#8B92A5] leading-relaxed">
+          <div className="text-muted leading-relaxed">
             Prompt processing and token generation speed straight from llama.cpp, no chat overhead. The
             loaded chat model is unloaded first so the run does not compete for memory.
             {!status?.llamaBench.found && " Install the x64 runtime in Runtime Setup: llama-bench ships in the same ZIP."}
           </div>
           <div className="flex flex-wrap items-end gap-3">
             <label className="space-y-1">
-              <div className="text-[11px] text-[#8B92A5]">Model</div>
+              <div className="text-[11px] text-muted">Model</div>
               <select value={model} onChange={(e) => setModel(e.target.value)} className={`${field} max-w-[260px]`}>
                 {ggufs.length === 0 && <option value="">no GGUF installed</option>}
                 {ggufs.map((m) => (
@@ -209,7 +209,7 @@ export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; 
               ] as const
             ).map(([label, v, set]) => (
               <label key={label} className="space-y-1">
-                <div className="text-[11px] text-[#8B92A5]">{label}</div>
+                <div className="text-[11px] text-muted">{label}</div>
                 <input
                   type="number"
                   value={v}
@@ -220,7 +220,7 @@ export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; 
               </label>
             ))}
             <button
-              className={`${btn} !bg-[#E31837] !border-[#E31837] text-white font-semibold`}
+              className={`${btn} !bg-brand !border-brand text-white font-semibold`}
               disabled={busy !== null || !model || !status?.llamaBench.found}
               onClick={() => void run("llama", () => benchRunLlama(model, nPrompt, nGen, reps))}
             >
@@ -232,22 +232,22 @@ export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; 
       </section>
 
       {/* geniex-bench */}
-      <section className="rounded-[6px] border border-[#232734] bg-[#12141A]">
-        <header className="px-3 py-2 border-b border-[#232734] flex items-center justify-between text-[12px] font-semibold">
+      <section className="rounded-[6px] border border-line bg-pane">
+        <header className="px-3 py-2 border-b border-line flex items-center justify-between text-[12px] font-semibold">
           <span>geniex-bench · NPU / hybrid / CPU matrix</span>
           <span
             className={`font-mono-tabular text-[11px] font-normal ${
-              !status?.geniexBench.supported ? "text-[#8B92A5]" : status.geniexBench.found ? "text-[#34D399]" : "text-[#FBBF24]"
+              !status?.geniexBench.supported ? "text-muted" : status.geniexBench.found ? "text-ok" : "text-warn"
             }`}
           >
             {!status?.geniexBench.supported ? "ARM64 ONLY" : status.geniexBench.found ? "READY" : "NOT INSTALLED"}
           </span>
         </header>
         <div className="p-3 space-y-2.5 text-[12px]">
-          <div className="text-[#8B92A5] leading-relaxed">{status?.geniexBench.note}</div>
+          <div className="text-muted leading-relaxed">{status?.geniexBench.note}</div>
           {status?.geniexBench.supported && !status.geniexBench.found && (
             <div className="space-y-2">
-              <div className="text-[#FBBF24] leading-relaxed">
+              <div className="text-warn leading-relaxed">
                 Qualcomm publishes no checksum for this download, so it cannot be verified here. Download only
                 if you trust the source, or import a ZIP you obtained yourself.
               </div>
@@ -307,7 +307,7 @@ export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; 
                 />
                 <button
                   title="Remove row"
-                  className="text-[#8B92A5] hover:text-[#E31837] cursor-pointer"
+                  className="text-muted hover:text-brand cursor-pointer"
                   onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
                 >
                   <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -323,7 +323,7 @@ export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; 
                 Add row
               </button>
               <button
-                className={`${btn} !bg-[#E31837] !border-[#E31837] text-white font-semibold`}
+                className={`${btn} !bg-brand !border-brand text-white font-semibold`}
                 disabled={busy !== null || !status?.geniexBench.supported || !status.geniexBench.found || rows.length === 0}
                 onClick={() => void run("geniex", () => benchRunGeniex(rows))}
               >
@@ -336,7 +336,7 @@ export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; 
       </section>
 
       {msg && (
-        <div className={`text-[11.5px] font-mono-tabular ${msg.ok ? "text-[#34D399]" : "text-[#E31837]"}`}>{msg.text}</div>
+        <div className={`text-[11.5px] font-mono-tabular ${msg.ok ? "text-ok" : "text-brand"}`}>{msg.text}</div>
       )}
       {cells.length > 0 && <BenchResults cells={cells} onSaved={onSaved} />}
     </div>

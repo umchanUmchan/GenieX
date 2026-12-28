@@ -5,7 +5,7 @@ import { useStudioStore } from "../stores/useStudioStore";
 import type { InstallProgress } from "../types/studio";
 
 const btn =
-  "px-2.5 py-1 rounded-[4px] border border-[#232734] bg-[#181B23] hover:bg-[#232734] text-[#E5E7EB] text-[11.5px] flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed";
+  "px-2.5 py-1 rounded-[4px] border border-line bg-raised hover:bg-line text-fg text-[11.5px] flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed";
 
 /** Speech-to-text (whisper.cpp) setup: stage 1 of the hybrid audio router. */
 export function SttSection() {
@@ -41,24 +41,24 @@ export function SttSection() {
   const installed = (name: string) => stt?.models.some((m) => m.name === name) ?? false;
 
   return (
-    <section className="border border-[#232734] rounded-[6px] bg-[#12141A]">
-      <header className="px-3 py-2 border-b border-[#232734] flex items-center justify-between text-[12px] font-semibold">
+    <section className="border border-line rounded-[6px] bg-pane">
+      <header className="px-3 py-2 border-b border-line flex items-center justify-between text-[12px] font-semibold">
         <span className="flex items-center gap-1.5">
           <Mic className="w-3.5 h-3.5" strokeWidth={1.6} />
           Speech-to-text (whisper.cpp)
         </span>
-        <span className={`font-mono-tabular text-[11px] font-normal ${stt?.ready ? "text-[#34D399]" : "text-[#FBBF24]"}`}>
+        <span className={`font-mono-tabular text-[11px] font-normal ${stt?.ready ? "text-ok" : "text-warn"}`}>
           {stt?.ready ? "READY" : "NOT READY"}
         </span>
       </header>
       <div className="p-3 space-y-2.5 text-[12px]">
-        <div className="text-[#8B92A5] leading-relaxed">
+        <div className="text-muted leading-relaxed">
           Models without a native audio encoder (NPU bundles, text-only GGUFs) get voice input
           through local transcription: the recording is turned into text on this PC and added to
           your prompt. Nothing is bundled; the runtime ZIP and a model are downloaded when you click,
           each verified against its published SHA256.
         </div>
-        <div className="font-mono-tabular text-[11px] text-[#8B92A5] break-all">
+        <div className="font-mono-tabular text-[11px] text-muted break-all">
           {stt?.runtimeFound ? "runtime found" : "runtime missing"} · {stt?.runtimeDir}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -84,13 +84,13 @@ export function SttSection() {
         </div>
         {progress && (
           <div className="space-y-1">
-            <div className="h-1.5 bg-[#0C0D10] rounded-[3px] border border-[#232734] overflow-hidden">
+            <div className="h-1.5 bg-canvas rounded-[3px] border border-line overflow-hidden">
               <div
-                className="h-full bg-[#38BDF8]"
+                className="h-full bg-npu"
                 style={{ width: `${pct ?? (progress.stage === "done" ? 100 : 8)}%` }}
               />
             </div>
-            <div className="font-mono-tabular text-[11px] text-[#8B92A5]">
+            <div className="font-mono-tabular text-[11px] text-muted">
               {progress.stage}
               {pct !== null ? ` ${pct}%` : ""} · {progress.message}
             </div>
@@ -98,7 +98,7 @@ export function SttSection() {
         )}
         <div className="flex items-center gap-2">
           <input
-            className="flex-1 bg-[#0C0D10] border border-[#232734] rounded-[4px] px-2 py-1 text-[11.5px] font-mono-tabular outline-none focus:border-[#38BDF8] min-w-0"
+            className="flex-1 bg-canvas border border-line rounded-[4px] px-2 py-1 text-[11.5px] font-mono-tabular outline-none focus:border-npu min-w-0"
             placeholder="C:\path\to\whisper-bin-x64.zip (offline import)"
             value={zipPath}
             onChange={(e) => setZipPath(e.target.value)}
@@ -113,7 +113,7 @@ export function SttSection() {
           </button>
         </div>
         {message && (
-          <div className={`text-[11.5px] break-words ${message.ok ? "text-[#34D399]" : "text-[#FBBF24]"}`}>
+          <div className={`text-[11.5px] break-words ${message.ok ? "text-ok" : "text-warn"}`}>
             {message.text}
           </div>
         )}

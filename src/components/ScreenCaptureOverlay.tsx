@@ -52,13 +52,13 @@ export function ScreenCaptureOverlay({ shot, onCancel, onPick }: Props) {
   const valid = source() !== null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 flex flex-col" role="dialog" aria-label={ko ? "화면 찍기" : "Screen capture"}>
-      <div className="min-h-10 px-4 py-1.5 gap-2 flex flex-wrap items-center justify-between border-b border-[#232734] bg-[#0C0D10] text-[12px]">
-        <span className="flex items-center gap-2 font-semibold text-[#E5E7EB]">
+    <div data-theme="dark" className="fixed inset-0 z-50 bg-black/85 text-fg flex flex-col" role="dialog" aria-label={ko ? "화면 찍기" : "Screen capture"}>
+      <div className="min-h-10 px-4 py-1.5 gap-2 flex flex-wrap items-center justify-between border-b border-line bg-canvas text-[12px]">
+        <span className="flex items-center gap-2 font-semibold text-fg">
           <Crop className="w-3.5 h-3.5" strokeWidth={1.6} />
           {ko ? "첨부할 부분을 마우스로 끌어 고르세요" : "Drag to select a region"}
           {!simple && (
-            <span className="font-normal text-[#8B92A5] font-mono-tabular">
+            <span className="font-normal text-muted font-mono-tabular">
               {shot.width}x{shot.height}, resized to at most 1536 px on attach
             </span>
           )}
@@ -67,14 +67,14 @@ export function ScreenCaptureOverlay({ shot, onCancel, onPick }: Props) {
           <button
             disabled={busy}
             onClick={() => void confirm(true)}
-            className="px-2.5 py-1 rounded-[4px] border border-[#232734] bg-[#181B23] hover:bg-[#232734] text-[#E5E7EB] cursor-pointer disabled:opacity-45"
+            className="px-2.5 py-1 rounded-[4px] border border-line bg-raised hover:bg-line text-fg cursor-pointer disabled:opacity-45"
           >
             {ko ? "전체 화면 첨부" : "Use whole screen"}
           </button>
           <button
             disabled={busy || !valid}
             onClick={() => void confirm(false)}
-            className="px-2.5 py-1 rounded-[4px] bg-[#E31837] hover:bg-[#c91530] text-white font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
+            className="px-2.5 py-1 rounded-[4px] bg-brand hover:bg-brand-hover text-white font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
           >
             <Check className="w-3.5 h-3.5" strokeWidth={1.8} />
             {ko ? "고른 부분 첨부" : "Attach region"}
@@ -82,7 +82,7 @@ export function ScreenCaptureOverlay({ shot, onCancel, onPick }: Props) {
           <button
             onClick={onCancel}
             aria-label={ko ? "취소" : "Cancel capture"}
-            className="text-[#8B92A5] hover:text-[#E5E7EB] cursor-pointer"
+            className="text-muted hover:text-fg cursor-pointer"
           >
             <X className="w-4 h-4" strokeWidth={1.6} />
           </button>
@@ -109,11 +109,11 @@ export function ScreenCaptureOverlay({ shot, onCancel, onPick }: Props) {
             src={shot.dataUrl}
             alt="Captured screen"
             draggable={false}
-            className="max-w-full max-h-[calc(100vh-88px)] block border border-[#343A4D]"
+            className="max-w-full max-h-[calc(100vh-88px)] block border border-line-strong"
           />
           {sel && (
             <div
-              className="absolute border border-[#38BDF8] bg-[#38BDF8]/10 pointer-events-none"
+              className="absolute border border-npu bg-npu/10 pointer-events-none"
               style={{
                 left: Math.min(sel.x, sel.x + sel.w),
                 top: Math.min(sel.y, sel.y + sel.h),

@@ -65,7 +65,7 @@ function CopyLink({ href, children }: { href: string; children?: ReactNode }) {
       type="button"
       title={`${t.copyLink}: ${href}`}
       onClick={() => void navigator.clipboard.writeText(href).then(() => setCopied(true), () => {})}
-      className="underline text-[#34D399] cursor-pointer"
+      className="underline text-ok cursor-pointer"
     >
       {children}
       {copied && t.linkCopied}
@@ -77,7 +77,7 @@ function CopyLink({ href, children }: { href: string; children?: ReactNode }) {
 const MARKDOWN_COMPONENTS: Components = {
   a: ({ href, children }) => <CopyLink href={href ?? ""}>{children}</CopyLink>,
   img: ({ src, alt }) => (
-    <span className="text-[#8B92A5] break-all">
+    <span className="text-muted break-all">
       [image: {alt} {typeof src === "string" ? src : ""}]
     </span>
   ),
@@ -327,7 +327,7 @@ export function ChatPlayground() {
       }}
     >
       {dragOver && (
-        <div className="absolute inset-0 z-10 border border-dashed border-[#38BDF8] bg-[#38BDF8]/5 flex items-center justify-center text-[12.5px] text-[#E5E7EB] pointer-events-none">
+        <div className="absolute inset-0 z-10 border border-dashed border-npu bg-npu/5 flex items-center justify-center text-[12.5px] text-fg pointer-events-none">
           {t.dropHint}
         </div>
       )}
@@ -359,9 +359,9 @@ export function ChatPlayground() {
           />
         )}
         {turns.length === 0 && !simple && (
-          <div className="h-full flex items-center justify-center text-center text-[#8B92A5] text-[12.5px]">
+          <div className="h-full flex items-center justify-center text-center text-muted text-[12.5px]">
             <div className="max-w-[420px] space-y-2">
-              <div className="text-[#E5E7EB] font-medium">New session</div>
+              <div className="text-fg font-medium">New session</div>
               <div>
                 Pick a model and send a prompt. Replies stream through the Rust
                 orchestrator ({live ? "live runtime" : "mock simulator"}).
@@ -369,7 +369,7 @@ export function ChatPlayground() {
               {live && (
                 <button
                   onClick={() => setSetupOpen(true)}
-                  className="mt-1 px-2.5 py-1 rounded-[4px] border border-[#232734] bg-[#181B23] hover:bg-[#232734] text-[#E5E7EB] text-[12px] cursor-pointer"
+                  className="mt-1 px-2.5 py-1 rounded-[4px] border border-line bg-raised hover:bg-line text-fg text-[12px] cursor-pointer"
                 >
                   Runtime Setup
                 </button>
@@ -387,16 +387,16 @@ export function ChatPlayground() {
           return (
             <div
               key={turn.id}
-              className={`rounded-[6px] border border-[#232734] px-3.5 py-3 ${
+              className={`rounded-[6px] border border-line px-3.5 py-3 ${
                 turn.role === "user"
-                  ? "bg-[#181B23] border-l-[3px] border-l-[#E31837]"
-                  : "bg-[#12141A]"
+                  ? "bg-raised border-l-[3px] border-l-brand"
+                  : "bg-pane"
               }`}
             >
-              <div className={`flex items-center justify-between gap-2 text-[#8B92A5] mb-1.5 ${simple ? "text-[12.5px]" : "text-[11px] font-mono-tabular"}`}>
+              <div className={`flex items-center justify-between gap-2 text-muted mb-1.5 ${simple ? "text-[12.5px]" : "text-[11px] font-mono-tabular"}`}>
                 <span
                   className={
-                    turn.role === "assistant" ? "text-[#34D399] font-medium" : "text-[#E5E7EB]"
+                    turn.role === "assistant" ? "text-ok font-medium" : "text-fg"
                   }
                 >
                   {simple
@@ -417,7 +417,7 @@ export function ChatPlayground() {
               {reasoning && (
                 <details
                   open={isStreaming && last && !answer}
-                  className="mb-2 border border-[#232734] rounded-[4px] bg-[#0C0D10] px-2.5 py-1.5 text-[12px] text-[#8B92A5]"
+                  className="mb-2 border border-line rounded-[4px] bg-canvas px-2.5 py-1.5 text-[12px] text-muted"
                 >
                   <summary className="cursor-pointer select-none font-medium">
                     {t.reasoning}
@@ -429,11 +429,11 @@ export function ChatPlayground() {
               )}
 
               {turn.role === "user" ? (
-                <div className={`whitespace-pre-wrap break-words ${simple ? "text-[14.5px]" : "text-[13px]"} text-[#E5E7EB] leading-relaxed`}>
+                <div className={`whitespace-pre-wrap break-words ${simple ? "text-[14.5px]" : "text-[13px]"} text-fg leading-relaxed`}>
                   {turn.content}
                 </div>
               ) : answer ? (
-                <div className={`md break-words ${simple ? "text-[14.5px]" : "text-[13px]"} text-[#E5E7EB] leading-relaxed`}>
+                <div className={`md break-words ${simple ? "text-[14.5px]" : "text-[13px]"} text-fg leading-relaxed`}>
                   <ReactMarkdown
                     remarkPlugins={[remarkGfm]}
                     rehypePlugins={[[rehypeHighlight, { detect: true, ignoreMissing: true }]]}
@@ -443,13 +443,13 @@ export function ChatPlayground() {
                   </ReactMarkdown>
                 </div>
               ) : turn.error ? null : (
-                <div className="text-[13px] text-[#8B92A5]">{isStreaming && last ? t.waiting : ""}</div>
+                <div className="text-[13px] text-muted">{isStreaming && last ? t.waiting : ""}</div>
               )}
 
-              {turn.looped && <div className="mt-1.5 text-[12.5px] text-[#8B92A5]">{t.looped}</div>}
+              {turn.looped && <div className="mt-1.5 text-[12.5px] text-muted">{t.looped}</div>}
 
               {turn.error && (
-                <div className="text-[12.5px] text-[#FBBF24] whitespace-pre-wrap break-words">
+                <div className="text-[12.5px] text-warn whitespace-pre-wrap break-words">
                   {simple &&
                     (turn.error.startsWith("RUNTIME_MISSING")
                       ? bt.engineMissing
@@ -458,7 +458,7 @@ export function ChatPlayground() {
                   {!simple && turn.error.startsWith("RUNTIME_MISSING") && (
                     <button
                       onClick={() => setSetupOpen(true)}
-                      className="ml-2 underline text-[#38BDF8] cursor-pointer"
+                      className="ml-2 underline text-npu cursor-pointer"
                     >
                       Open Runtime Setup
                     </button>
@@ -470,14 +470,14 @@ export function ChatPlayground() {
         })}
       </div>
 
-      <div className="px-4 py-2.5 border-t border-[#232734] bg-[#12141A]">
-        <div className="border border-[#343A4D] rounded-[6px] bg-[#0C0D10] p-2.5 space-y-2">
+      <div className="px-4 py-2.5 border-t border-line bg-pane">
+        <div className="border border-line-strong rounded-[6px] bg-canvas p-2.5 space-y-2">
           {(attachments.length > 0 || audio || hasAudio) && (
             <div className="flex flex-wrap gap-2 text-[11.5px] font-mono-tabular">
               {attachments.map((a, i) => (
                 <span
                   key={`${a.name}-${i}`}
-                  className="pl-2 pr-1 py-0.5 rounded bg-[#181B23] border border-[#232734] text-[#38BDF8] flex items-center gap-1.5"
+                  className="pl-2 pr-1 py-0.5 rounded bg-raised border border-line text-npu flex items-center gap-1.5"
                 >
                   <img src={a.dataUrl} alt="" className="w-4 h-4 object-cover rounded-[2px]" />
                   {a.name}
@@ -485,14 +485,14 @@ export function ChatPlayground() {
                     type="button"
                     title={t.remove}
                     onClick={() => setAttachments((prev) => prev.filter((_, j) => j !== i))}
-                    className="text-[#8B92A5] hover:text-[#E5E7EB] cursor-pointer"
+                    className="text-muted hover:text-fg cursor-pointer"
                   >
                     <X className="w-3 h-3" strokeWidth={1.8} />
                   </button>
                 </span>
               ))}
               {audio && (
-                <span className="pl-2 pr-1 py-0.5 rounded bg-[#181B23] border border-[#232734] text-[#34D399] flex items-center gap-1.5">
+                <span className="pl-2 pr-1 py-0.5 rounded bg-raised border border-line text-ok flex items-center gap-1.5">
                   <FileAudio className="w-3 h-3" strokeWidth={1.6} />
                   {audio.name} · {formatSeconds(audio.seconds)} ·{" "}
                   {simple
@@ -506,14 +506,14 @@ export function ChatPlayground() {
                     type="button"
                     title={t.remove}
                     onClick={() => setAudio(null)}
-                    className="text-[#8B92A5] hover:text-[#E5E7EB] cursor-pointer"
+                    className="text-muted hover:text-fg cursor-pointer"
                   >
                     <X className="w-3 h-3" strokeWidth={1.8} />
                   </button>
                 </span>
               )}
               {hasAudio && (
-                <span className="px-2 py-0.5 rounded bg-[#181B23] border border-[#232734] text-[#34D399]">
+                <span className="px-2 py-0.5 rounded bg-raised border border-line text-ok">
                   Attached: mic_16k.wav (Whisper STT, mock)
                 </span>
               )}
@@ -522,14 +522,14 @@ export function ChatPlayground() {
 
           {(notice || busy) && (
             <div
-              className={`${simple ? "text-[13px]" : "text-[11.5px]"} leading-relaxed ${busy ? "text-[#38BDF8]" : "text-[#FBBF24]"}`}
+              className={`${simple ? "text-[13px]" : "text-[11.5px]"} leading-relaxed ${busy ? "text-npu" : "text-warn"}`}
               role="status"
             >
               {busy ?? notice}
               {!busy && setupHint && (
                 <button
                   onClick={openSetup}
-                  className="ml-2 underline text-[#38BDF8] cursor-pointer"
+                  className="ml-2 underline text-npu cursor-pointer"
                 >
                   {t.openSetup}
                 </button>
@@ -556,7 +556,7 @@ export function ChatPlayground() {
               }
             }}
             placeholder={simple && stage !== "ready" ? bt.notReady : t.placeholder}
-            className={`w-full bg-transparent outline-none resize-none ${simple ? "text-[14.5px]" : "text-[13px]"} text-[#E5E7EB] placeholder:text-[#8B92A5]/60`}
+            className={`w-full bg-transparent outline-none resize-none ${simple ? "text-[14.5px]" : "text-[13px]"} text-fg placeholder:text-muted/60`}
           />
 
           <div className="flex items-center justify-between gap-2">
@@ -589,8 +589,8 @@ export function ChatPlayground() {
                   imageBlock ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
                 } ${
                   attachments.length
-                    ? "border-[#38BDF8] bg-[#38BDF8]/10 text-[#E5E7EB]"
-                    : "border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
+                    ? "border-npu bg-npu/10 text-fg"
+                    : "border-line bg-raised text-muted hover:text-fg"
                 }`}
               >
                 <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -605,7 +605,7 @@ export function ChatPlayground() {
                     : (imageBlock ?? t.screenTitle)
                 }
                 onClick={() => void startScreenCapture()}
-                className={`px-2.5 py-1 rounded-[4px] border border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB] ${tool} flex items-center gap-1.5 ${
+                className={`px-2.5 py-1 rounded-[4px] border border-line bg-raised text-muted hover:text-fg ${tool} flex items-center gap-1.5 ${
                   imageBlock || !live ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
                 }`}
               >
@@ -621,8 +621,8 @@ export function ChatPlayground() {
                     onClick={() => audioFileRef.current?.click()}
                     className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                       audio
-                        ? "border-[#34D399] bg-[#34D399]/10 text-[#E5E7EB]"
-                        : "border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
+                        ? "border-ok bg-ok/10 text-fg"
+                        : "border-line bg-raised text-muted hover:text-fg"
                     }`}
                   >
                     <FileAudio className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -635,8 +635,8 @@ export function ChatPlayground() {
                     onClick={() => void toggleRecording()}
                     className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                       recording
-                        ? "border-[#E31837] bg-[#E31837]/15 text-[#E5E7EB]"
-                        : "border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
+                        ? "border-brand bg-brand/15 text-fg"
+                        : "border-line bg-raised text-muted hover:text-fg"
                     }`}
                   >
                     {recording ? (
@@ -654,8 +654,8 @@ export function ChatPlayground() {
                   onClick={() => setHasAudio((v) => !v)}
                   className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer ${
                     hasAudio
-                      ? "border-[#34D399] bg-[#34D399]/10 text-[#E5E7EB]"
-                      : "border-[#232734] bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
+                      ? "border-ok bg-ok/10 text-fg"
+                      : "border-line bg-raised text-muted hover:text-fg"
                   }`}
                 >
                   <Mic className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -668,7 +668,7 @@ export function ChatPlayground() {
               <button
                 type="button"
                 onClick={() => void stopStreaming()}
-                className="px-3 py-1 rounded-[4px] border border-[#E31837] text-[#E5E7EB] hover:bg-[#E31837]/15 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1 rounded-[4px] border border-brand text-fg hover:bg-brand/15 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <Square className="w-3.5 h-3.5" strokeWidth={1.6} />
                 {t.stop}
@@ -678,7 +678,7 @@ export function ChatPlayground() {
                 type="button"
                 disabled={!canSend}
                 onClick={() => void handleSend()}
-                className="px-3 py-1 rounded-[4px] bg-[#E31837] hover:bg-[#c91530] disabled:opacity-45 text-white text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1 rounded-[4px] bg-brand hover:bg-brand-hover disabled:opacity-45 text-white text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" strokeWidth={1.6} />
                 {t.send}

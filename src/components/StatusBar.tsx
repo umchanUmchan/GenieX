@@ -23,14 +23,14 @@ export function StatusBar() {
   const live = latest?.throughput?.decodeTps ?? null;
 
   return (
-    <footer className="h-6 shrink-0 bg-[#090A0D] border-t border-[#232734] px-3 flex items-center justify-between gap-3 text-[11px] font-mono-tabular text-[#8B92A5] select-none">
+    <footer className="h-6 shrink-0 bg-rail border-t border-line px-3 flex items-center justify-between gap-3 text-[11px] font-mono-tabular text-muted select-none">
       <span className="truncate">{endpointText}</span>
       <span className="shrink-0 flex items-center gap-2.5 whitespace-nowrap">
         {samples.length > 1 && (
           <Sparkline
             width={64}
             height={14}
-            color="#34D399"
+            color="var(--status-ok)"
             values={samples.map((s) => s.throughput?.decodeTps ?? null)}
             label="decode tokens per second"
           />

@@ -21,7 +21,7 @@ const SELECTORS = [
 ];
 
 const sel =
-  "bg-[#0C0D10] border border-[#232734] rounded-[4px] px-1.5 py-0.5 text-[11px] text-[#E5E7EB] max-w-[120px]";
+  "bg-canvas border border-line rounded-[4px] px-1.5 py-0.5 text-[11px] text-fg max-w-[120px]";
 
 /** Power-user flags of `geniex serve`. Process-wide, so applying restarts the local server. */
 export function AdvancedSection() {
@@ -80,12 +80,12 @@ export function AdvancedSection() {
   if (unavailable) return null;
 
   return (
-    <div className="p-3 border-b border-[#232734] space-y-2 text-[12px]">
-      <div className="text-[11px] text-[#8B92A5] font-semibold flex items-center gap-1.5">
+    <div className="p-3 border-b border-line space-y-2 text-[12px]">
+      <div className="text-[11px] text-muted font-semibold flex items-center gap-1.5">
         <Wrench className="w-3.5 h-3.5" strokeWidth={1.6} />
         ADVANCED · GENIEX SERVE
       </div>
-      <div className="text-[11px] text-[#8B92A5] leading-snug">
+      <div className="text-[11px] text-muted leading-snug">
         Hexagon kernel selectors and QAIRT path are process-wide: they apply when{" "}
         <span className="font-mono-tabular">geniex serve</span> next starts
         {target === "wos" ? "" : " (WoS target)"}. Untested on Snapdragon hardware from this PC.
@@ -98,7 +98,7 @@ export function AdvancedSection() {
         ] as const
       ).map(([label, key]) => (
         <label key={key} className="flex justify-between items-center gap-2">
-          <span className="text-[#8B92A5]">{label}</span>
+          <span className="text-muted">{label}</span>
           <select
             value={opts[key] === null ? "" : String(opts[key])}
             onChange={(e) => setOpts({ ...opts, [key]: num(e.target.value) })}
@@ -113,7 +113,7 @@ export function AdvancedSection() {
         </label>
       ))}
       <label className="flex justify-between items-center gap-2">
-        <span className="text-[#8B92A5]" title="Fast Walsh-Hadamard transform for the W8A8 path">
+        <span className="text-muted" title="Fast Walsh-Hadamard transform for the W8A8 path">
           Matmul FWHT
         </span>
         <select
@@ -127,7 +127,7 @@ export function AdvancedSection() {
         </select>
       </label>
       <label className="flex justify-between items-center gap-2">
-        <span className="text-[#8B92A5]" title="GGML_HEXAGON_DEVICES + --compute HTP0,HTP1,...">
+        <span className="text-muted" title="GGML_HEXAGON_DEVICES + --compute HTP0,HTP1,...">
           Hexagon devices
         </span>
         <select
@@ -142,11 +142,11 @@ export function AdvancedSection() {
         </select>
       </label>
       <div className="space-y-1">
-        <div className="flex justify-between text-[#8B92A5]">
+        <div className="flex justify-between text-muted">
           <span>QAIRT library (--qairt-lib)</span>
           <button
             onClick={() => void browse()}
-            className="text-[#38BDF8] hover:underline cursor-pointer"
+            className="text-npu hover:underline cursor-pointer"
           >
             Browse
           </button>
@@ -156,12 +156,12 @@ export function AdvancedSection() {
           onChange={(e) => setOpts({ ...opts, qairtLib: e.target.value || null })}
           placeholder="default (GenieX runtime)"
           spellCheck={false}
-          className="w-full bg-[#0C0D10] border border-[#232734] rounded-[4px] px-2 py-1 text-[11px] font-mono-tabular text-[#E5E7EB] placeholder:text-[#8B92A5]/60"
+          className="w-full bg-canvas border border-line rounded-[4px] px-2 py-1 text-[11px] font-mono-tabular text-fg placeholder:text-muted/60"
         />
       </div>
 
       {preview && (
-        <pre className="m-0 p-2 rounded-[4px] bg-[#0C0D10] border border-[#232734] text-[10.5px] font-mono-tabular text-[#8B92A5] whitespace-pre-wrap break-all">
+        <pre className="m-0 p-2 rounded-[4px] bg-canvas border border-line text-[10.5px] font-mono-tabular text-muted whitespace-pre-wrap break-all">
           {preview}
         </pre>
       )}
@@ -169,19 +169,19 @@ export function AdvancedSection() {
         <button
           onClick={() => void apply()}
           disabled={busy || !dirty}
-          className="px-2.5 py-1 rounded-[4px] border border-[#232734] bg-[#181B23] hover:bg-[#232734] text-[#E5E7EB] text-[11.5px] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+          className="px-2.5 py-1 rounded-[4px] border border-line bg-raised hover:bg-line text-fg text-[11.5px] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
         >
           Apply
         </button>
         <button
           onClick={() => setOpts(EMPTY)}
           disabled={busy}
-          className="text-[11px] text-[#8B92A5] hover:text-[#E5E7EB] cursor-pointer disabled:opacity-45"
+          className="text-[11px] text-muted hover:text-fg cursor-pointer disabled:opacity-45"
         >
           Reset to defaults
         </button>
       </div>
-      {msg && <div className={`text-[11px] ${msg.ok ? "text-[#34D399]" : "text-[#E31837]"}`}>{msg.text}</div>}
+      {msg && <div className={`text-[11px] ${msg.ok ? "text-ok" : "text-brand"}`}>{msg.text}</div>}
     </div>
   );
 }

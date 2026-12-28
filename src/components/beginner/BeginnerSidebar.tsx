@@ -22,7 +22,7 @@ export function BeginnerSidebar() {
       aria-label={t.menu}
       className={`${
         openPane === "explorer" ? "flex fixed left-0 top-12 bottom-0 z-40 shadow-2xl md:static md:shadow-none" : "hidden md:flex"
-      } w-[232px] shrink-0 bg-[#12141A] border-r border-[#232734] flex-col min-h-0`}
+      } w-[232px] shrink-0 bg-pane border-r border-line flex-col min-h-0`}
     >
       <nav aria-label={t.pages} className="p-2 space-y-1">
         {PAGES.map(({ id, label, Icon }) => (
@@ -31,7 +31,7 @@ export function BeginnerSidebar() {
             onClick={() => setActiveTab(id)}
             aria-current={activeTab === id ? "page" : undefined}
             className={`w-full h-9 px-3 rounded-[6px] flex items-center gap-2.5 text-[14px] cursor-pointer ${
-              activeTab === id ? "bg-[#232734] text-[#E5E7EB] font-semibold" : "text-[#8B92A5] hover:bg-[#181B23] hover:text-[#E5E7EB]"
+              activeTab === id ? "bg-line text-fg font-semibold" : "text-muted hover:bg-raised hover:text-fg"
             }`}
           >
             <Icon className="w-4 h-4" strokeWidth={1.6} />
@@ -40,21 +40,21 @@ export function BeginnerSidebar() {
         ))}
       </nav>
 
-      <div className="px-2 pb-2 pt-1 border-t border-[#232734] flex-1 min-h-0 flex flex-col">
+      <div className="px-2 pb-2 pt-1 border-t border-line flex-1 min-h-0 flex flex-col">
         <button className={`${bigPlain} w-full my-2 shrink-0`} disabled={isStreaming} onClick={newSession}>
           <Plus className="w-4 h-4" strokeWidth={1.6} />
           {t.newChat}
         </button>
-        <div className="px-2 py-1 text-[12.5px] text-[#8B92A5]">{t.history}</div>
+        <div className="px-2 py-1 text-[12.5px] text-muted">{t.history}</div>
         <div className="flex-1 overflow-y-auto space-y-0.5">
-          {sessions.length === 0 && <div className="px-2 py-1 text-[13px] text-[#8B92A5]">{t.noHistory}</div>}
+          {sessions.length === 0 && <div className="px-2 py-1 text-[13px] text-muted">{t.noHistory}</div>}
           {sessions.map((s) => {
             const locked = isStreaming && s.id === activeSessionId;
             return confirming === s.id ? (
-              <div key={s.id} className="px-2 py-1.5 rounded-[6px] bg-[#181B23] text-[13px] flex items-center gap-2">
+              <div key={s.id} className="px-2 py-1.5 rounded-[6px] bg-raised text-[13px] flex items-center gap-2">
                 <span className="flex-1">{t.confirmDelete}</span>
                 <button
-                  className="text-[#F87171] hover:underline cursor-pointer"
+                  className="text-danger hover:underline cursor-pointer"
                   onClick={() => {
                     setConfirming(null);
                     void deleteSession(s.id);
@@ -62,14 +62,14 @@ export function BeginnerSidebar() {
                 >
                   {t.remove}
                 </button>
-                <button className="text-[#8B92A5] hover:text-[#E5E7EB] cursor-pointer" onClick={() => setConfirming(null)}>
+                <button className="text-muted hover:text-fg cursor-pointer" onClick={() => setConfirming(null)}>
                   {t.cancel}
                 </button>
               </div>
             ) : (
               <div
                 key={s.id}
-                className={`rounded-[6px] flex items-center ${s.id === activeSessionId ? "bg-[#181B23]" : "hover:bg-[#181B23]"}`}
+                className={`rounded-[6px] flex items-center ${s.id === activeSessionId ? "bg-raised" : "hover:bg-raised"}`}
               >
                 <button
                   onClick={() => void openSession(s.id)}
@@ -84,7 +84,7 @@ export function BeginnerSidebar() {
                   title={t.remove}
                   disabled={locked}
                   onClick={() => setConfirming(s.id)}
-                  className="w-8 h-8 grid place-items-center text-[#8B92A5] hover:text-[#F87171] cursor-pointer disabled:opacity-45"
+                  className="w-8 h-8 grid place-items-center text-muted hover:text-danger cursor-pointer disabled:opacity-45"
                 >
                   <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
                 </button>

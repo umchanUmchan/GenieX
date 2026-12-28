@@ -46,13 +46,13 @@ export function UpdateNotice() {
   const later = simple ? t.later : "Later";
 
   return (
-    <div role="status" className="shrink-0 bg-[#12141A] border-b border-[#232734] px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13.5px]">
+    <div role="status" className="shrink-0 bg-pane border-b border-line px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13.5px]">
       <div className="flex-1 basis-[240px] min-w-0">
         <div>
-          {view.title} <span className="text-[#8B92A5]">{view.note}</span>
+          {view.title} <span className="text-muted">{view.note}</span>
         </div>
         {view.error && (
-          <div className="text-[13px] text-[#FBBF24] break-words">
+          <div className="text-[13px] text-warn break-words">
             {simple ? updateErrorText(view.error, t) : `Update failed: ${view.error}`}
           </div>
         )}
@@ -76,7 +76,7 @@ export function UpdateNotice() {
             onClick={view.dismiss}
             aria-label={later}
             title={later}
-            className="w-8 h-8 grid place-items-center rounded-[6px] text-[#8B92A5] hover:bg-[#181B23] hover:text-[#E5E7EB] cursor-pointer"
+            className="w-8 h-8 grid place-items-center rounded-[6px] text-muted hover:bg-raised hover:text-fg cursor-pointer"
           >
             <X className="w-4 h-4" strokeWidth={1.6} />
           </button>

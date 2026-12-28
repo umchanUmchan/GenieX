@@ -26,24 +26,24 @@ export function ModelCard({ entry, snapshot }: { entry: CatalogEntry; snapshot: 
   const bridgeReady = bridge?.cliReady === true;
 
   return (
-    <article className="border border-[#232734] rounded-[6px] bg-[#12141A] flex flex-col min-h-[176px]">
+    <article className="border border-line rounded-[6px] bg-pane flex flex-col min-h-[176px]">
       <header className="p-3 pb-2 flex items-start gap-2.5">
         <span
           className={`mt-0.5 shrink-0 w-7 h-7 rounded-[4px] border flex items-center justify-center ${
-            isNpu ? "border-[#38BDF8]/40 text-[#38BDF8] bg-[#38BDF8]/10" : "border-[#232734] text-[#8B92A5] bg-[#181B23]"
+            isNpu ? "border-npu/40 text-npu bg-npu/10" : "border-line text-muted bg-raised"
           }`}
         >
           {isNpu ? <Cpu size={15} /> : <Box size={15} />}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-[13px] font-semibold text-[#E5E7EB] truncate">{entry.name}</h3>
-          <p className="text-[11px] text-[#8B92A5] truncate">{entry.publisher}</p>
+          <h3 className="text-[13px] font-semibold text-fg truncate">{entry.name}</h3>
+          <p className="text-[11px] text-muted truncate">{entry.publisher}</p>
         </div>
-        <span className="font-mono-tabular text-[11px] text-[#8B92A5] shrink-0">{fmtParams(entry.paramsB)}</span>
+        <span className="font-mono-tabular text-[11px] text-muted shrink-0">{fmtParams(entry.paramsB)}</span>
       </header>
 
       <div className="px-3 flex flex-wrap gap-1">
-        <span className={`${chip} ${isNpu ? "!text-[#38BDF8] !border-[#38BDF8]/40" : ""}`}>
+        <span className={`${chip} ${isNpu ? "!text-npu !border-npu/40" : ""}`}>
           {isNpu ? "QAIRT NPU" : snapshot.platform === "wos" ? "llama.cpp / Hexagon" : "llama.cpp / x64"}
         </span>
         <span className={chip}>{entry.kind.toUpperCase()}</span>
@@ -53,27 +53,27 @@ export function ModelCard({ entry, snapshot }: { entry: CatalogEntry; snapshot: 
           </span>
         ))}
         {view.npuQuant && !isNpu && (
-          <span className={`${chip} !text-[#34D399] !border-[#34D399]/40`} title="Q4_0 is the quantization the Hexagon NPU runs best">
+          <span className={`${chip} !text-ok !border-ok/40`} title="Q4_0 is the quantization the Hexagon NPU runs best">
             {snapshot.platform === "wos" ? "NPU Optimal" : "NPU-ready quant"}
           </span>
         )}
         {entry.gated && (
-          <span className={`${chip} !text-[#FBBF24] !border-[#FBBF24]/40 inline-flex items-center gap-1`}>
+          <span className={`${chip} !text-warn !border-warn/40 inline-flex items-center gap-1`}>
             <ShieldAlert size={10} /> gated
           </span>
         )}
       </div>
 
-      {entry.note && <p className="px-3 pt-2 text-[11.5px] leading-[1.45] text-[#8B92A5]">{entry.note}</p>}
+      {entry.note && <p className="px-3 pt-2 text-[11.5px] leading-[1.45] text-muted">{entry.note}</p>}
 
       <div className="mt-auto p-3 pt-2.5 space-y-2">
         {entry.source === "hf-gguf" && entry.quants && entry.quants.length > 1 && (
-          <label className="flex items-center gap-2 text-[11.5px] text-[#8B92A5]">
+          <label className="flex items-center gap-2 text-[11.5px] text-muted">
             Quantization
             <select
               value={quant}
               onChange={(e) => setQuant(e.target.value)}
-              className="bg-[#0C0D10] border border-[#232734] rounded-[4px] px-1.5 py-[3px] text-[11.5px] font-mono-tabular text-[#E5E7EB] outline-none focus:border-[#38BDF8]"
+              className="bg-canvas border border-line rounded-[4px] px-1.5 py-[3px] text-[11.5px] font-mono-tabular text-fg outline-none focus:border-npu"
             >
               {entry.quants.map((q) => (
                 <option key={q} value={q}>
@@ -86,10 +86,10 @@ export function ModelCard({ entry, snapshot }: { entry: CatalogEntry; snapshot: 
         )}
 
         {myTransfer && (
-          <div className="text-[11px] font-mono-tabular text-[#8B92A5]">
-            <div className="h-[3px] bg-[#232734] rounded-full overflow-hidden mb-1">
+          <div className="text-[11px] font-mono-tabular text-muted">
+            <div className="h-[3px] bg-line rounded-full overflow-hidden mb-1">
               <div
-                className={`h-full bg-[#38BDF8] ${myTransfer.pct === null ? "w-1/3 animate-pulse" : ""}`}
+                className={`h-full bg-npu ${myTransfer.pct === null ? "w-1/3 animate-pulse" : ""}`}
                 style={myTransfer.pct !== null ? { width: `${myTransfer.pct}%` } : undefined}
               />
             </div>
@@ -97,7 +97,7 @@ export function ModelCard({ entry, snapshot }: { entry: CatalogEntry; snapshot: 
           </div>
         )}
 
-        {view.blocker && !myTransfer && <p className="text-[11px] leading-[1.4] text-[#FBBF24]">{view.blocker}</p>}
+        {view.blocker && !myTransfer && <p className="text-[11px] leading-[1.4] text-warn">{view.blocker}</p>}
 
         <div className="flex items-center gap-1.5 flex-wrap">
           {view.installed && view.modelId && (
@@ -150,17 +150,17 @@ export function ModelCard({ entry, snapshot }: { entry: CatalogEntry; snapshot: 
         </div>
 
         {showPerf && isNpu && (
-          <div className="border-t border-[#232734] pt-2 text-[11px] font-mono-tabular">
-            <div className="text-[#8B92A5] mb-1">{chipsetLabel(chipset)} · published by Qualcomm AI Hub</div>
-            {perfState?.loading && <div className="text-[#8B92A5]">Loading...</div>}
-            {perfState?.error && <div className="text-[#FBBF24] break-words">{perfState.error}</div>}
+          <div className="border-t border-line pt-2 text-[11px] font-mono-tabular">
+            <div className="text-muted mb-1">{chipsetLabel(chipset)} · published by Qualcomm AI Hub</div>
+            {perfState?.loading && <div className="text-muted">Loading...</div>}
+            {perfState?.error && <div className="text-warn break-words">{perfState.error}</div>}
             {perfState?.rows && bestDecodeByContext(perfState.rows).length === 0 && (
-              <div className="text-[#8B92A5]">No decode metrics published for this chipset.</div>
+              <div className="text-muted">No decode metrics published for this chipset.</div>
             )}
             {perfState?.rows &&
               bestDecodeByContext(perfState.rows).map((r) => (
-                <div key={r.contextLength} className="flex justify-between text-[#E5E7EB]">
-                  <span className="text-[#8B92A5]">ctx {r.contextLength}</span>
+                <div key={r.contextLength} className="flex justify-between text-fg">
+                  <span className="text-muted">ctx {r.contextLength}</span>
                   <span>{r.decodeTps.toFixed(1)} tok/s</span>
                 </div>
               ))}

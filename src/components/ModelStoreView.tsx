@@ -52,14 +52,14 @@ export function ModelStoreView() {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
-      <div className="p-3 border-b border-[#232734] flex flex-wrap items-center gap-2 bg-[#12141A] sticky top-0 z-10">
+      <div className="p-3 border-b border-line flex flex-wrap items-center gap-2 bg-pane sticky top-0 z-10">
         <div className="flex items-center gap-1.5">
           {FILTERS.map((f) => (
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
               className={`px-2.5 py-1 rounded-[4px] text-[11.5px] font-medium cursor-pointer ${
-                filter === f.id ? "bg-[#E31837] text-white" : "bg-[#181B23] text-[#8B92A5] hover:text-[#E5E7EB]"
+                filter === f.id ? "bg-brand text-white" : "bg-raised text-muted hover:text-fg"
               }`}
             >
               {f.label}
@@ -71,12 +71,12 @@ export function ModelStoreView() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search models..."
-          className="bg-[#0C0D10] border border-[#232734] rounded-[4px] px-2.5 py-1 text-[12px] outline-none focus:border-[#343A4D] w-48 ml-auto"
+          className="bg-canvas border border-line rounded-[4px] px-2.5 py-1 text-[12px] outline-none focus:border-line-strong w-48 ml-auto"
         />
-        <span className="font-mono-tabular text-[11px] text-[#8B92A5] flex items-center gap-1.5">
+        <span className="font-mono-tabular text-[11px] text-muted flex items-center gap-1.5">
           <Cpu size={12} /> {platformLabel}
           {snapshot?.platform === "wos" && (
-            <span className={snapshot.geniexFound ? "text-[#34D399]" : "text-[#FBBF24]"}>
+            <span className={snapshot.geniexFound ? "text-ok" : "text-warn"}>
               {snapshot.geniexFound ? "geniex ready" : "geniex missing"}
             </span>
           )}
@@ -88,17 +88,17 @@ export function ModelStoreView() {
 
       <div className="p-3 space-y-3">
         {target === "remote" && (
-          <p className="text-[11.5px] text-[#FBBF24] border border-[#FBBF24]/30 rounded-[4px] px-2.5 py-1.5">
+          <p className="text-[11.5px] text-warn border border-warn/30 rounded-[4px] px-2.5 py-1.5">
             The remote host manages its own models. Switch the execution target to x64 or GenieX Local to load models from this store.
           </p>
         )}
-        {snapshotError && <p className="text-[12px] text-[#FBBF24]">Could not read the store: {snapshotError}</p>}
-        {snapshot?.geniexError && <p className="text-[11.5px] text-[#FBBF24] break-words">geniex list: {snapshot.geniexError}</p>}
+        {snapshotError && <p className="text-[12px] text-warn">Could not read the store: {snapshotError}</p>}
+        {snapshot?.geniexError && <p className="text-[11.5px] text-warn break-words">geniex list: {snapshot.geniexError}</p>}
 
         {notice && (
           <div
             className={`flex items-start gap-2 border rounded-[4px] px-2.5 py-1.5 text-[12px] ${
-              notice.ok ? "border-[#34D399]/40 text-[#34D399] bg-[#34D399]/5" : "border-[#E31837]/50 text-[#F87171] bg-[#E31837]/5"
+              notice.ok ? "border-ok/40 text-ok bg-ok/5" : "border-brand/50 text-danger bg-brand/5"
             }`}
           >
             <span className="flex-1 break-words">{notice.text}</span>
@@ -121,10 +121,10 @@ export function ModelStoreView() {
                 ))}
               </div>
             )}
-            {snapshot && visible.length === 0 && <p className="text-[12px] text-[#8B92A5]">No models match.</p>}
+            {snapshot && visible.length === 0 && <p className="text-[12px] text-muted">No models match.</p>}
             {snapshot && (filter === "all" || filter === "installed") && <UnlistedModels snapshot={snapshot} />}
             {snapshot && (
-              <p className="text-[11px] text-[#8B92A5] font-mono-tabular">models folder: {snapshot.modelsDir}</p>
+              <p className="text-[11px] text-muted font-mono-tabular">models folder: {snapshot.modelsDir}</p>
             )}
           </>
         )}

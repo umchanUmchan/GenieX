@@ -101,6 +101,9 @@ const KO = {
   // Settings
   language: "언어 (Language)",
   languageNote: "비기너 화면에 쓰는 언어입니다. 전문가 모드는 영어로만 나옵니다.",
+  theme: "화면 색",
+  themeNote: "두 모드에 모두 적용됩니다. '자동'은 Windows 설정을 따릅니다.",
+  themes: { light: "밝게", dark: "어둡게", system: "자동" },
   voice: "말로 입력하기",
   voiceReady: "준비됐습니다. 대화 화면에서 '말하기'를 누르세요.",
   voiceNote: "음성을 글로 바꾸는 프로그램을 설치합니다. 내려받는 크기는 150MB 정도이며, 음성은 이 PC 안에서 처리됩니다.",
@@ -239,6 +242,9 @@ const EN: BeginnerText = {
 
   language: "Language (언어)",
   languageNote: "The language of this simple screen. Expert mode is in English only.",
+  theme: "Colors",
+  themeNote: "Used in both modes. \"Auto\" follows the Windows setting.",
+  themes: { light: "Light", dark: "Dark", system: "Auto" },
   voice: "Speak instead of typing",
   voiceReady: "Ready. Press \"Speak\" on the Chat page.",
   voiceNote: "Installs a program that turns speech into text. The download is about 150 MB, and your voice is processed on this PC.",

@@ -25,6 +25,18 @@ describe("language", () => {
   });
 });
 
+describe("theme", () => {
+  it("stays dark until another one is picked, and ignores an unknown one", () => {
+    const { store } = memory();
+    expect(loadSettings(store).theme).toBe("dark");
+    for (const theme of ["light", "system", "dark"] as const) {
+      saveSettings({ ...DEFAULT_SETTINGS, theme }, store);
+      expect(loadSettings(store).theme).toBe(theme);
+    }
+    expect(loadSettings(memory(JSON.stringify({ theme: "pink" })).store).theme).toBe("dark");
+  });
+});
+
 describe("saved settings", () => {
   it("restores what was saved", () => {
     const { store } = memory();

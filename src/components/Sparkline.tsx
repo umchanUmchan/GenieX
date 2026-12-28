@@ -3,7 +3,7 @@ import { sparkPoints } from "../lib/telemetry";
 /** Tiny dependency-free line chart. `ceiling` fixes the top of the scale (e.g. 100 for percent). */
 export function Sparkline({
   values,
-  color = "#38BDF8",
+  color = "var(--accent-npu)",
   width = 72,
   height = 22,
   ceiling,
@@ -24,12 +24,12 @@ export function Sparkline({
       viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={label ?? "trend"}
-      className="shrink-0 rounded-[3px] bg-[#0C0D10] border border-[#232734]"
+      className="shrink-0 rounded-[3px] bg-canvas border border-line"
     >
       {pts ? (
         <polyline points={pts} fill="none" stroke={color} strokeWidth={1.2} strokeLinejoin="round" />
       ) : (
-        <line x1={1} y1={height - 1} x2={width - 1} y2={height - 1} stroke="#232734" strokeWidth={1} />
+        <line x1={1} y1={height - 1} x2={width - 1} y2={height - 1} stroke="var(--border-subtle)" strokeWidth={1} />
       )}
     </svg>
   );
