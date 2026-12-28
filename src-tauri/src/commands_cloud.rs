@@ -3,7 +3,8 @@
 
 use crate::commands_store::progress_sink;
 use crate::runtime::aihub::{self, pyenv_dir};
-use crate::runtime::aihub_cloud::{self, CloudJob, Downloaded};
+use crate::runtime::aihub_cloud::{self, CloudDevice, CloudJob, ConvertRequest, Downloaded, JobDetail, LinkRequest, ModelInspection, Submitted};
+use crate::runtime::proc::parse_percent;
 use crate::runtime::InstallProgress;
 use crate::storage::ConsentRow;
 use crate::{vault, AppState};
@@ -114,15 +115,71 @@ pub async fn aihub_jobs(state: State<'_, AppState>, limit: Option<u32>) -> Resul
     Ok(jobs)
 }
 
+/// Forwards the client's progress bars ("Hashing x: 45%|...") to the UI.
+fn transfer_progress(ch: Channel<InstallProgress>, stage: &'static str) -> impl FnMut(&str) + Send {
+    let sink = progress_sink(ch);
+    move |line: &str| {
+        if let Some(pct) = parse_percent(line) {
+            let what = line.split(':').next().unwrap_or("").trim();
+            sink(InstallProgress { stage: stage.into(), downloaded: pct as u64, total: Some(100), message: what.to_string() });
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn aihub_devices() -> Result<Vec<CloudDevice>, String> {
+    require_client()?;
+    aihub_cloud::list_devices(&pyenv_dir(), &require_token()?, &[]).await
+}
+
+#[tauri::command]
+pub async fn aihub_job_detail(job_id: String) -> Result<JobDetail, String> {
+    require_client()?;
+    aihub_cloud::job_detail(&pyenv_dir(), &require_token()?, &job_id, &[]).await
+}
+
+/// Reads the model file locally so the UI can show what an upload would send.
+#[tauri::command]
+pub async fn aihub_model_inspect(path: String) -> Result<ModelInspection, String> {
+    require_client()?;
+    aihub_cloud::inspect_model(&pyenv_dir(), &path).await
+}
+
+/// Uploads a model to the user's AI Hub account and queues its compile (and link) job.
+#[tauri::command]
+pub async fn aihub_convert(state: State<'_, AppState>, request: ConvertRequest, on_progress: Channel<InstallProgress>) -> Result<Submitted, String> {
+    require_client()?;
+    let payload = aihub_cloud::submit_payload(&request)?;
+    run_submit(&state, "submit", &payload, on_progress).await
+}
+
+/// Links the DLCs of the user's compile jobs into one context binary.
+#[tauri::command]
+pub async fn aihub_link(state: State<'_, AppState>, request: LinkRequest, on_progress: Channel<InstallProgress>) -> Result<Submitted, String> {
+    require_client()?;
+    let payload = aihub_cloud::link_payload(&request)?;
+    run_submit(&state, "link", &payload, on_progress).await
+}
+
+async fn run_submit(state: &AppState, command: &str, payload: &serde_json::Value, on_progress: Channel<InstallProgress>) -> Result<Submitted, String> {
+    let token = require_token()?;
+    let guard = state.transfer.begin()?;
+    let s = aihub_cloud::submit(&pyenv_dir(), &token, command, payload, guard.cancel.clone(), &[], transfer_progress(on_progress, "upload")).await?;
+    for j in s.compile_job.iter().chain(&s.link_job) {
+        (state.log)("aihub", &format!("{} job {} submitted", j.kind, j.id));
+    }
+    Ok(s)
+}
+
 /// Downloads a finished job's output into the bundles folder (never into the app database).
 #[tauri::command]
-pub async fn aihub_job_download(state: State<'_, AppState>, job_id: String) -> Result<Downloaded, String> {
+pub async fn aihub_job_download(state: State<'_, AppState>, job_id: String, on_progress: Channel<InstallProgress>) -> Result<Downloaded, String> {
     require_client()?;
     aihub_cloud::validate_job_id(&job_id)?;
     let guard = state.transfer.begin()?;
     let dir = aihub::bundles_dir().join("cloud").join(&job_id);
     (state.log)("aihub", &format!("downloading the output of job {job_id}"));
-    let d = aihub_cloud::download_job(&pyenv_dir(), &require_token()?, &job_id, &dir, guard.cancel.clone(), &[]).await?;
+    let d = aihub_cloud::download_job(&pyenv_dir(), &require_token()?, &job_id, &dir, guard.cancel.clone(), &[], transfer_progress(on_progress, "download")).await?;
     (state.log)("aihub", &format!("saved {} ({} bytes)", d.path, d.bytes));
     Ok(d)
 }

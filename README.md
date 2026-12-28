@@ -5,6 +5,7 @@ An on-device multimodal AI studio for Qualcomm GenieX and Qualcomm AI Hub: a Tau
 - **Windows on Snapdragon**: drives the `geniex` CLI/server (Hexagon NPU via QAIRT bundles, GGUF via llama.cpp).
 - **x64 Windows PCs**: manages a downloaded `llama-server` (Vulkan/CPU) as the "x64 Compat Engine", and can connect to a remote `geniex serve`.
 - **AI Hub & Model Store**: curated catalog, live Qualcomm AI Hub catalog and NPU metrics through `qai_hub_models_cli` (isolated Python venv), Hugging Face GGUF download with SHA256 verification, and offline bundle/GGUF import.
+- **Convert your own model** (Expert mode, `Cloud_Jobs.qai`): with your AI Hub API token, uploads an ONNX, PyTorch (`.pt2`, TorchScript) or DLC file to Qualcomm AI Hub, compiles it to a DLC and links it into a context binary for the chosen Hexagon NPU, or links several DLC jobs into one. It shows which files are sent and asks before uploading. Chat models (GGUF, safetensors) are not covered, and the resulting `.bin` is for your own QNN or ONNX Runtime app.
 - **Two screens in one app**: a short beginner screen (chat, models, settings, first-run guide) is the default, in Korean on a Korean Windows and in English elsewhere (Settings > Language changes it); "Expert mode" (전문가 모드) opens the full English workbench, and "Easy mode" (쉬운 모드) goes back. Preferences are kept between launches.
 - **Compute device**: Settings > Run on (Inspector > Compute Device in Expert mode): automatic (default), or only the CPU, graphics card, integrated GPU (experimental) or Snapdragon NPU. Only what this PC, engine and model can use is listed, and a picked device never falls back to another one.
 - **Dark and light colors**: Settings > Colors (Inspector > Theme in Expert mode): dark, light or the same as Windows.
@@ -26,6 +27,7 @@ pnpm test               # frontend unit tests (vitest)
 pnpm sbom               # SBOM + THIRD_PARTY_NOTICES.md (also enforces the license policy)
 pnpm check:qairt        # fails if QAIRT/QNN/Genie/Hexagon files could ship
 cd src-tauri; cargo test
+python src-tauri\bridge\test_aihub_jobs.py   # AI Hub bridge script, with a fake client
 ```
 
 Installers: `powershell -File scripts\build-installers.ps1 -Arch x64` (or `arm64`, `both`). The installer never contains QAIRT/QNN runtime files, the GenieX CLI, `llama.cpp` binaries or model weights.
