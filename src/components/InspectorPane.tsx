@@ -1,6 +1,6 @@
 import { Cpu, RefreshCw, ScrollText, Sliders } from "lucide-react";
 import { useState } from "react";
-import { layerOffload } from "../lib/telemetry";
+import { adapterLabel, layerOffload } from "../lib/telemetry";
 import { ttsAvailable } from "../lib/tts";
 import { useEngineUpdateStore } from "../stores/useEngineUpdateStore";
 import { useStudioStore } from "../stores/useStudioStore";
@@ -38,7 +38,7 @@ export function InspectorPane() {
   const engine = useEngineUpdateStore();
   const isStreaming = useStudioStore((s) => s.isStreaming);
   const updating = update.phase !== "idle" || engine.phase !== "idle";
-  const offload = layerOffload(target, (hardware?.adapters ?? []).map((a) => a.name));
+  const offload = layerOffload(target, (hardware?.adapters ?? []).some((a) => a.isDiscreteGpu));
 
   return (
     <aside
@@ -95,7 +95,7 @@ export function InspectorPane() {
                       a.kind.includes("NPU") ? "text-ok" : "text-npu"
                     }`}
                   >
-                    {a.kind}
+                    {adapterLabel(a)}
                   </span>
                 </div>
               ))}

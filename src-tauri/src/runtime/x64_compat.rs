@@ -112,19 +112,7 @@ impl X64CompatAdapter {
     /// Windows TDR resets under heavy Vulkan offload, so run on CPU unless a
     /// discrete GPU is present.
     pub fn default_ngl(adapters: &[DxCoreAdapterInfo]) -> i32 {
-        let discrete = adapters.iter().any(|a| {
-            let n = a.name.to_lowercase();
-            a.is_hardware
-                && a.supports_graphics
-                && (n.contains("nvidia")
-                    || n.contains("geforce")
-                    || n.contains("rtx")
-                    || n.contains("radeon rx")
-                    || n.contains("radeon pro")
-                    || n.contains("arc a")
-                    || n.contains("arc b"))
-        });
-        if discrete {
+        if adapters.iter().any(|a| a.is_discrete_gpu) {
             99
         } else {
             0
@@ -620,18 +608,21 @@ mod tests {
 
     #[test]
     fn igpu_defaults_to_cpu_and_dgpu_to_offload() {
-        let adapter = |name: &str| DxCoreAdapterInfo {
+        let adapter = |name: &str, discrete: bool| DxCoreAdapterInfo {
             name: name.into(),
             kind: "GPU".into(),
             is_hardware: true,
             supports_compute: true,
             supports_graphics: true,
+            is_discrete_gpu: discrete,
+            dedicated_mb: None,
             luid: None,
         };
-        assert_eq!(X64CompatAdapter::default_ngl(&[adapter("Intel(R) UHD Graphics")]), 0);
-        assert_eq!(X64CompatAdapter::default_ngl(&[adapter("AMD Radeon(TM) Graphics")]), 0);
+        assert_eq!(X64CompatAdapter::default_ngl(&[adapter("Intel(R) UHD Graphics", false)]), 0);
+        assert_eq!(X64CompatAdapter::default_ngl(&[adapter("AMD Radeon(TM) Graphics", false)]), 0);
+        assert_eq!(X64CompatAdapter::default_ngl(&[]), 0);
         assert_eq!(
-            X64CompatAdapter::default_ngl(&[adapter("Intel(R) UHD Graphics"), adapter("NVIDIA GeForce RTX 3060")]),
+            X64CompatAdapter::default_ngl(&[adapter("Intel(R) UHD Graphics", false), adapter("NVIDIA GeForce RTX 3060", true)]),
             99
         );
     }

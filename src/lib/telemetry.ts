@@ -1,6 +1,6 @@
 // Telemetry helpers: ring buffer, sparkline geometry and display formatting. Pure.
 
-import type { EngineUtil, TargetMode, TelemetrySample } from "../types/studio";
+import type { DxCoreAdapterInfo, EngineUtil, TargetMode, TelemetrySample } from "../types/studio";
 
 export const MAX_SAMPLES = 90; // 3 minutes at the 2 s poll interval
 
@@ -43,12 +43,16 @@ export function formatPercent(v: number | null | undefined): string {
   return v === null || v === undefined || !Number.isFinite(v) ? "-" : `${Math.round(Math.min(100, Math.max(0, v)))}%`;
 }
 
+/** "iGPU", or "dGPU · 4.0 GB": only a graphics card has memory of its own worth showing. */
+export function adapterLabel(a: Pick<DxCoreAdapterInfo, "kind" | "isDiscreteGpu" | "dedicatedMb">): string {
+  return a.isDiscreteGpu && a.dedicatedMb ? `${a.kind} · ${formatMb(a.dedicatedMb)}` : a.kind;
+}
+
 /** What the Inspector says about layer offload. In x64 CPU mode no layer leaves the CPU. */
-export function layerOffload(target: TargetMode, adapterNames: string[]): { label: string; percent: number } {
+export function layerOffload(target: TargetMode, hasDiscreteGpu: boolean): { label: string; percent: number } {
   if (target === "wos") return { label: "GenieX (HTP / hybrid)", percent: 100 };
   if (target === "remote") return { label: "Remote GenieX (PIN)", percent: 100 };
-  const discrete = adapterNames.some((n) => /nvidia|geforce|rtx|radeon (rx|pro)|arc [ab]/i.test(n));
-  return discrete
+  return hasDiscreteGpu
     ? { label: "x64 Vulkan (GPU offload)", percent: 100 }
     : { label: "x64 CPU-safe (iGPU off)", percent: 0 };
 }

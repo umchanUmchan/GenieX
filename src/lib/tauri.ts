@@ -55,6 +55,7 @@ const BROWSER_FALLBACK_HW: HardwareInfo = {
       isHardware: true,
       supportsCompute: true,
       supportsGraphics: true,
+      isDiscreteGpu: false,
     },
   ],
   geniexDetected: false,
