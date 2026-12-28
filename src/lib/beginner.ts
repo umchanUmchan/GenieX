@@ -78,6 +78,7 @@ export function chatErrorText(error: string, t: BeginnerText): string {
   if (error.startsWith("OUT_OF_MEMORY")) return t.outOfMemory;
   if (error.startsWith("DEVICE_OUT_OF_MEMORY")) return t.deviceMemory;
   if (error.startsWith("DEVICE_")) return t.deviceFailed;
+  if (error.startsWith("CONTEXT_FULL")) return t.contextFull;
   return t.answerFailed + error.replace(/^[A-Z_]+: /, "");
 }
 

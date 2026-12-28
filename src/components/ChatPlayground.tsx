@@ -447,6 +447,7 @@ export function ChatPlayground() {
               )}
 
               {turn.looped && <div className="mt-1.5 text-[12.5px] text-muted">{t.looped}</div>}
+              {turn.truncated && <div className="mt-1.5 text-[12.5px] text-muted">{t.truncated}</div>}
 
               {turn.error && (
                 <div className="text-[12.5px] text-warn whitespace-pre-wrap break-words">

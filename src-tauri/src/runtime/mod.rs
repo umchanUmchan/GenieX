@@ -43,6 +43,8 @@ pub struct StreamChunk {
     pub prompt_tps: Option<f64>,
     pub engine_badge: String,
     pub total_tokens: usize,
+    /// Set on the terminal chunk when the reply ran out of room before it was finished.
+    pub truncated: bool,
     /// Set on the terminal chunk when the stream was cut short by an error.
     pub error: Option<String>,
 }

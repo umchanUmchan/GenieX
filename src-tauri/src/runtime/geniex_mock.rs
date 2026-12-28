@@ -128,6 +128,7 @@ pub async fn stream_mock_response(
                 engine_badge: badge.to_string(),
                 reasoning: String::new(),
                 prompt_tps: None,
+                truncated: false,
                 error: None,
                 total_tokens: idx + 1,
             })
@@ -146,6 +147,7 @@ pub async fn stream_mock_response(
             engine_badge: badge.to_string(),
             reasoning: String::new(),
             prompt_tps: None,
+            truncated: false,
             error: None,
             total_tokens: parts.len(),
         })

@@ -38,6 +38,7 @@ const chunk = (patch: Partial<StreamChunk>): StreamChunk => ({
   promptTps: null,
   engineBadge: "Mock",
   totalTokens: 0,
+  truncated: false,
   error: null,
   ...patch,
 });
@@ -94,6 +95,17 @@ describe("a reply that repeats itself", () => {
     expect(reply.content.length).toBeLessThan(60);
     expect((saveMessage.mock.calls[1][0] as MessageRow).content).toBe(reply.content);
     expect(studio().isStreaming).toBe(false);
+  });
+});
+
+describe("a reply that ran out of room", () => {
+  it("is marked, kept and not treated as a failure", async () => {
+    mockChat.mockImplementation(async (_p, onChunk) => {
+      onChunk(chunk({ token: "The first half" }));
+      onChunk(chunk({ done: true, truncated: true }));
+    });
+    await studio().sendPrompt("hello");
+    expect(studio().turns[1]).toMatchObject({ content: "The first half", truncated: true, error: undefined });
   });
 });
 
