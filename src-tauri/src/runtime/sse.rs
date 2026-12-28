@@ -48,6 +48,8 @@ pub struct ParsedEvent {
     pub reasoning: String,
     pub timings: Option<Timings>,
     pub completion_tokens: Option<usize>,
+    /// The engine stopped at a token limit (`finish_reason: "length"`), not at the end of the answer.
+    pub truncated: bool,
 }
 
 /// Parses one SSE `data:` payload. `Ok(None)` means `[DONE]`.
@@ -77,6 +79,7 @@ pub fn parse_event(data: &str) -> Result<Option<ParsedEvent>, String> {
             ev.reasoning = s.to_string();
         }
     }
+    ev.truncated = v.pointer("/choices/0/finish_reason").and_then(Value::as_str) == Some("length");
     if let Some(t) = v.get("timings").filter(|t| t.is_object()) {
         ev.timings = Some(Timings {
             prompt_n: t.get("prompt_n").and_then(Value::as_u64).map(|n| n as usize),
@@ -99,6 +102,22 @@ pub fn parse_event(data: &str) -> Result<Option<ParsedEvent>, String> {
 /// forward passes, not a prefill rate: with the prompt cache serving all but one token,
 /// llama.cpp reported "prefill" equal to the decode speed.
 pub const MIN_PREFILL_TOKENS: usize = 8;
+
+/// llama-server refuses a request that is longer than its context. The UI has its own words for
+/// `CONTEXT_FULL`; every other failure keeps the server's text.
+fn http_error(status: reqwest::StatusCode, url: &str, text: &str) -> String {
+    let body: Value = serde_json::from_str(text).unwrap_or_default();
+    let field = |name: &str| body.pointer(&format!("/error/{name}"));
+    if field("type").and_then(Value::as_str) == Some("exceed_context_size_error") {
+        let n = |name: &str| field(name).and_then(Value::as_u64).map_or("?".into(), |n| n.to_string());
+        return format!(
+            "CONTEXT_FULL: The message is too long for the context ({} tokens, limit {}). Shorten it or raise the context length.",
+            n("n_prompt_tokens"),
+            n("n_ctx"),
+        );
+    }
+    format!("HTTP {status} from {url}: {}", text.trim())
+}
 
 fn round1(x: f64) -> f64 {
     (x * 10.0).round() / 10.0
@@ -127,14 +146,14 @@ pub async fn stream_chat_completions(
     let response = tokio::select! {
         r = request.send() => r.map_err(|e| format!("request to {url} failed: {e}"))?,
         _ = cancel.notified() => {
-            return finish(sink, badge, None, 0, None, None);
+            return finish(sink, badge, None, 0, None, None, false);
         }
     };
 
     let status = response.status();
     if !status.is_success() {
         let text = response.text().await.unwrap_or_default();
-        return Err(format!("HTTP {status} from {url}: {}", text.trim()));
+        return Err(http_error(status, url, &text));
     }
 
     let mut stream = response.bytes_stream();
@@ -144,6 +163,7 @@ pub async fn stream_chat_completions(
     let mut counted = 0usize;
     let mut final_timings: Option<Timings> = None;
     let mut usage_tokens: Option<usize> = None;
+    let mut truncated = false;
 
     'outer: loop {
         let next = tokio::select! {
@@ -158,6 +178,7 @@ pub async fn stream_chat_completions(
                 break 'outer;
             };
 
+            truncated |= ev.truncated;
             if ev.timings.is_some() {
                 final_timings = ev.timings.clone();
             }
@@ -190,6 +211,7 @@ pub async fn stream_chat_completions(
                 prompt_tps: None,
                 engine_badge: badge.to_string(),
                 total_tokens: counted,
+                truncated: false,
                 error: None,
             })?;
         }
@@ -216,7 +238,7 @@ pub async fn stream_chat_completions(
         .and_then(|t| t.prompt_per_second)
         .map(round1);
 
-    finish(sink, badge, ttft_ms, total, decode_tps, prompt_tps)
+    finish(sink, badge, ttft_ms, total, decode_tps, prompt_tps, truncated)
 }
 
 fn finish(
@@ -226,6 +248,7 @@ fn finish(
     total: usize,
     decode_tps: Option<f64>,
     prompt_tps: Option<f64>,
+    truncated: bool,
 ) -> Result<(), String> {
     sink(StreamChunk {
         token: String::new(),
@@ -236,6 +259,7 @@ fn finish(
         prompt_tps,
         engine_badge: badge.to_string(),
         total_tokens: total,
+        truncated,
         error: None,
     })
 }
@@ -351,6 +375,39 @@ mod tests {
         assert_eq!(last.prompt_tps, Some(99.9));
         assert!(last.ttft_ms.is_some());
         assert_eq!(chunks.iter().filter(|c| c.done).count(), 1);
+        assert!(!last.truncated);
+    }
+
+    #[tokio::test]
+    async fn a_reply_that_reached_the_token_limit_is_marked() {
+        // Real llama-server output when the context is full in the middle of a reply.
+        let url = spawn_mock(vec![
+            "data: {\"choices\":[{\"finish_reason\":null,\"index\":0,\"delta\":{\"content\":\"6\"}}]}\n\n",
+            "data: {\"choices\":[{\"finish_reason\":\"length\",\"index\":0,\"delta\":{}}],\"timings\":{\"prompt_n\":25,\"predicted_n\":487}}\n\n",
+            "data: [DONE]\n\n",
+        ])
+        .await;
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let mut chunks: Vec<StreamChunk> = Vec::new();
+        let mut sink = |c: StreamChunk| {
+            chunks.push(c);
+            Ok(())
+        };
+        stream_chat_completions(&client, &url, None, json!({"stream": true}), "e", &mut sink, Arc::new(Notify::new()))
+            .await
+            .unwrap();
+        assert_eq!(chunks.iter().map(|c| c.truncated).collect::<Vec<_>>(), [false, true]);
+        assert!(!parse_event(r#"{"choices":[{"finish_reason":"stop","delta":{}}]}"#).unwrap().unwrap().truncated);
+    }
+
+    #[test]
+    fn a_request_longer_than_the_context_is_named() {
+        let bad = reqwest::StatusCode::BAD_REQUEST;
+        let real = r#"{"error":{"code":400,"message":"request (8025 tokens) exceeds the available context size (4096 tokens), try increasing it","type":"exceed_context_size_error","n_prompt_tokens":8025,"n_ctx":4096}}"#;
+        let err = http_error(bad, "http://x", real);
+        assert!(err.starts_with("CONTEXT_FULL: ") && err.contains("8025 tokens, limit 4096"), "{err}");
+        let other = r#"{"error":{"code":400,"message":"bad image","type":"invalid_request_error"}}"#;
+        assert!(http_error(bad, "http://x", other).contains("bad image"));
     }
 
     #[tokio::test]

@@ -76,6 +76,7 @@ export function stageText(stage: string, pct: number | null, t: BeginnerText): s
 export function chatErrorText(error: string, t: BeginnerText): string {
   if (error.startsWith("RUNTIME_MISSING")) return t.engineMissing;
   if (error.startsWith("OUT_OF_MEMORY")) return t.outOfMemory;
+  if (error.startsWith("CONTEXT_FULL")) return t.contextFull;
   return t.answerFailed + error.replace(/^[A-Z_]+: /, "");
 }
 

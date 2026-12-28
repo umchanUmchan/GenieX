@@ -63,6 +63,8 @@ export interface StreamChunk {
   promptTps: number | null;
   engineBadge: string;
   totalTokens: number;
+  /** Set on the last chunk when the reply ran out of room before it was finished. */
+  truncated: boolean;
   error: string | null;
 }
 
@@ -81,6 +83,8 @@ export interface ChatTurn {
   error?: string;
   /** The reply was stopped because the model kept repeating itself. */
   looped?: boolean;
+  /** The reply ran out of room before it was finished. */
+  truncated?: boolean;
 }
 
 export interface LogLine {
