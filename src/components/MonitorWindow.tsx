@@ -8,6 +8,7 @@ import {
   adapterNames,
   deviceMemoryLabel,
   deviceTotalMb,
+  formatClock,
   formatMb,
   formatMemory,
   formatPercent,
@@ -67,7 +68,7 @@ function ReplyTable({ replies }: { replies: ReplyRecord[] }) {
         <tbody className="text-fg">
           {replies.slice(-REPLIES_SHOWN).reverse().map((r, i) => (
             <tr key={`${r.tsMs}-${i}`} className="border-b border-line last:border-0">
-              <td className="py-1 text-left">{new Date(r.tsMs).toLocaleTimeString([], { hour12: false })}</td>
+              <td className="py-1 text-left">{formatClock(r.tsMs)}</td>
               <td className="text-left max-w-[220px] truncate" title={`${r.model}, ${r.engine}, device: ${r.device}, context: ${r.contextLength}`}>
                 {r.model.split(/[\\/]/).pop()}
               </td>

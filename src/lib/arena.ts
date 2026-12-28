@@ -139,7 +139,8 @@ export interface ArenaOutcome {
 }
 
 export interface RunnerHooks {
-  runOnce: (lane: Lane, signal: { cancelled: boolean }) => Promise<RunMetrics>;
+  /** `warm`: a warm-up run, whose result is discarded. */
+  runOnce: (lane: Lane, signal: { cancelled: boolean }, warm: boolean) => Promise<RunMetrics>;
   onProgress?: (p: ArenaProgress) => void;
   signal: { cancelled: boolean };
 }
@@ -153,7 +154,7 @@ async function runLane(cfg: ArenaConfig, lane: Lane, hooks: RunnerHooks) {
     const warm = i < cfg.warmup;
     hooks.onProgress?.({ lane: lane.id, phase: warm ? "warmup" : "run", index: i + 1, total });
     try {
-      const m = await hooks.runOnce(lane, hooks.signal);
+      const m = await hooks.runOnce(lane, hooks.signal, warm);
       if (!warm) measured.push(m);
     } catch (e) {
       if (hooks.signal.cancelled) break; // a stopped run is not a failure

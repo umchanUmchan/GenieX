@@ -108,16 +108,21 @@ function memoryLines(record: RecordedSample[]): string[] {
   ];
 }
 
-/** Reasons why adapters showed no load, each once. */
+/**
+ * Why adapters showed no load, and in how many samples, so that a short gap does not read as a
+ * device that was never measured. The first sample after a start never has a load.
+ */
 function unmeasured(record: RecordedSample[]): string[] {
-  const out = new Set<string>();
+  const count = new Map<string, number>();
   for (const s of record) {
     const names = adapterNames(s.adapters);
     s.adapters.forEach((a, i) => {
-      if (!a.util.available && a.util.reason && !a.util.reason.startsWith("collecting")) out.add(`${names[i]}: ${a.util.reason}`);
+      if (a.util.available || !a.util.reason || a.util.reason.startsWith("collecting")) return;
+      const why = `${names[i]} load: ${a.util.reason}`;
+      count.set(why, (count.get(why) ?? 0) + 1);
     });
   }
-  return [...out];
+  return [...count].map(([why, n]) => `${why} (${n} of ${record.length} samples)`);
 }
 
 export function resourceReport(input: {

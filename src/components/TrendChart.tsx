@@ -1,12 +1,8 @@
 import { useState } from "react";
-import { trendLines } from "../lib/telemetry";
+import { formatClock, trendLines } from "../lib/telemetry";
 
 const W = 320;
 const H = 64;
-
-function time(ms: number): string {
-  return new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
-}
 
 /** One measure over time. Hover or arrow keys show the value at a moment; gaps were not measured. */
 export function TrendChart({
@@ -52,7 +48,7 @@ export function TrendChart({
       <figcaption className="flex justify-between gap-2 text-[11.5px]">
         <span className="text-fg font-semibold truncate" title={title}>{title}</span>
         <span className="font-mono-tabular text-fg shrink-0">
-          {hover ? `${time(hover.t)} · ${hover.v === null ? "n/a" : format(hover.v)}` : now}
+          {hover ? `${formatClock(hover.t)} · ${hover.v === null ? "n/a" : format(hover.v)}` : now}
         </span>
       </figcaption>
       <svg
@@ -106,7 +102,7 @@ export function TrendChart({
         )}
       </svg>
       <div className="flex justify-between gap-2 text-[10.5px] text-muted font-mono-tabular">
-        <span>{points.length > 0 ? time(start) : ""}</span>
+        <span>{points.length > 0 ? formatClock(start) : ""}</span>
         <span className="truncate" title={note}>{values.length === 0 ? (note ?? "not measured") : `${note ? `${note} · ` : ""}top ${format(top)}`}</span>
       </div>
     </figure>

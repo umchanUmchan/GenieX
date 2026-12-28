@@ -191,6 +191,11 @@ export function formatSeconds(ms: number | null): string {
   return ms === null ? "-" : `${(ms / 1000).toFixed(ms < 10_000 ? 2 : 1)} s`;
 }
 
+/** "22:05:09" on every PC; without 2-digit parts, Korean Windows gives "22시 5분 9초". */
+export function formatClock(ms: number): string {
+  return new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+}
+
 export type EngineState = "off" | "loading" | "active" | "idle" | "busy";
 
 /** One word for the engine chip, from /status when available, else from the counters. */

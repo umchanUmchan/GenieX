@@ -34,7 +34,7 @@ export function arenaRequest(lane: Lane, s: RunSettings, tag: string): ChatReque
 }
 
 export function makeRunOnce(settings: RunSettings) {
-  return async (lane: Lane, signal: { cancelled: boolean }): Promise<RunMetrics> => {
+  return async (lane: Lane, signal: { cancelled: boolean }, warm: boolean): Promise<RunMetrics> => {
     let ttft: number | null = null;
     let decode: number | null = null;
     let prefill: number | null = null;
@@ -44,7 +44,7 @@ export function makeRunOnce(settings: RunSettings) {
     const request = arenaRequest(lane, settings, tag);
     const record = replyRecorder({ source: "arena", target: lane.target, model: lane.modelId, device: request.device, contextLength: request.nCtx });
     await streamChat(lane.target, request, (c) => {
-      record(c);
+      if (!warm) record(c);
       if (c.error) error = c.error;
       if (c.ttftMs !== null && c.ttftMs !== undefined) ttft = c.ttftMs;
       if (c.decodeTps !== null && c.decodeTps !== undefined) decode = c.decodeTps;

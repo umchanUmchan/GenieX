@@ -87,12 +87,12 @@ describe("scheduling", () => {
     const order: string[] = [];
     const out = await runArena(cfg(lane("A", "x64", "a"), lane("B", "x64", "b")), {
       signal: { cancelled: false },
-      runOnce: async (l) => {
-        order.push(l.id);
+      runOnce: async (l, _, warm) => {
+        order.push(warm ? l.id.toLowerCase() : l.id);
         return run(l.id === "A" ? 40 : 10);
       },
     });
-    expect(order.join("")).toBe("AAABBB");
+    expect(order.join("")).toBe("aAAbBB");
     expect(out.mode).toBe("sequential");
     expect(out.perLane.A).toHaveLength(2);
     expect(out.verdict.winner).toBe("A");

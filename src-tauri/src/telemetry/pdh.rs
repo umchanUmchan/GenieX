@@ -105,10 +105,11 @@ fn memory_mb(items: &[(&str, String, f64)], path: &str, luid: &str, pid: Option<
         .reduce(|a, b| a + b)
 }
 
-/// One row per hardware adapter. `engines` and `memory` are `None` while they cannot be read.
+/// One row per hardware adapter. `engines` (else the reason) and `memory` are missing while they
+/// cannot be read.
 fn adapter_usage(
     adapters: &[DxCoreAdapterInfo],
-    engines: Option<&[(String, f64)]>,
+    engines: Result<&[(String, f64)], &str>,
     memory: Option<&[(&str, String, f64)]>,
     engine_pid: Option<u32>,
 ) -> Vec<AdapterUsage> {
@@ -119,8 +120,8 @@ fn adapter_usage(
         .map(|(a, luid)| {
             let util = match engines {
                 // As for the totals: no instance means that no program has the adapter open.
-                Some(items) => idle_when_unused(split_engines(items, std::slice::from_ref(luid)).1),
-                None => to_util(None, "Windows reports no utilisation for this adapter"),
+                Ok(items) => idle_when_unused(split_engines(items, std::slice::from_ref(luid)).1),
+                Err(reason) => to_util(None, reason),
             };
             let read = |path, pid| memory.and_then(|m| memory_mb(m, path, luid, pid));
             let engine = engine_pid.map(|p| (read(PROCESS_DEDICATED, Some(p)), read(PROCESS_SHARED, Some(p))));
@@ -288,16 +289,19 @@ impl UtilQueries {
 
     /// `engine_pid`: the engine whose share of each adapter's memory is wanted.
     pub fn read(&mut self, engine_pid: Option<u32>) -> Reading {
+        const NO_COUNTERS: &str = "no GPU Engine performance counters on this system";
+        // A rate needs two readings, so the first poll has none.
+        const FIRST: &str = "collecting (first sample)";
         let have_gpu_counters = self.gpu.is_some();
         let gpu_items = self.gpu.as_mut().and_then(|q| q.read_named());
         let split = gpu_items.as_deref().map(|items| split_engines(items, &self.npu_luids));
 
         let gpu = if !have_gpu_counters {
-            to_util(None, "no GPU Engine performance counters on this system")
+            to_util(None, NO_COUNTERS)
         } else {
             match &split {
                 Some((gpu_engines, _)) => to_util(Some(gpu_engines.clone()), "no GPU engine readings"),
-                None => to_util(None, "collecting (first sample)"),
+                None => to_util(None, FIRST),
             }
         };
 
@@ -306,7 +310,7 @@ impl UtilQueries {
             npu_items = q.read_named();
             match &npu_items {
                 Some(v) => to_util(Some(v.iter().map(|(_, x)| *x).filter(|x| plausible(*x)).collect()), "no valid NPU Engine readings"),
-                None => to_util(None, "collecting (first sample)"),
+                None => to_util(None, FIRST),
             }
         } else if self.npu_luids.is_empty() {
             to_util(None, "no NPU Engine performance counters (no NPU, or Windows without NPU counters)")
@@ -315,7 +319,7 @@ impl UtilQueries {
         } else {
             match split {
                 Some((_, npu_engines)) => idle_when_unused(npu_engines),
-                None => to_util(None, "collecting (first sample)"),
+                None => to_util(None, FIRST),
             }
         };
 
@@ -324,7 +328,8 @@ impl UtilQueries {
             items
         });
         let memory = self.memory.as_mut().and_then(|q| q.read_paths());
-        let adapters = adapter_usage(&self.adapters, engines.as_deref(), memory.as_deref(), engine_pid);
+        let engines = engines.as_deref().ok_or(if have_gpu_counters { FIRST } else { NO_COUNTERS });
+        let adapters = adapter_usage(&self.adapters, engines, memory.as_deref(), engine_pid);
         Reading { gpu, npu, adapters }
     }
 }
@@ -441,7 +446,7 @@ mod tests {
             (PROCESS_SHARED, "pid_7_luid_0x00000000_0x0000ABCD_phys_0".to_string(), 50.0 * MB),
             (PROCESS_DEDICATED, "pid_70_luid_0x00000000_0x0000ABCD_phys_0".to_string(), 400.0 * MB),
         ];
-        let rows = adapter_usage(&adapters, Some(&engines), Some(&memory), Some(7));
+        let rows = adapter_usage(&adapters, Ok(&engines), Some(&memory), Some(7));
         assert_eq!(rows.len(), 2, "the software renderer is not hardware");
         let (igpu, dgpu) = (&rows[0], &rows[1]);
         assert_eq!((dgpu.util.percent, dgpu.dedicated_mb, dgpu.shared_mb), (80.0, Some(3000.0), Some(100.0)));
@@ -449,8 +454,8 @@ mod tests {
         // The engine never opened the integrated GPU: that is unknown, not 0 MB.
         assert_eq!((igpu.util.percent, igpu.shared_mb, igpu.dedicated_mb, igpu.engine_mb), (0.0, Some(700.0), None, None));
 
-        let blind = &adapter_usage(&adapters, None, None, Some(7))[1];
-        assert!(!blind.util.available && blind.util.reason.is_some());
+        let blind = &adapter_usage(&adapters, Err("collecting"), None, Some(7))[1];
+        assert!(!blind.util.available && blind.util.reason.as_deref() == Some("collecting"));
         assert_eq!((blind.dedicated_mb, blind.shared_mb, blind.engine_mb), (None, None, None));
     }
 

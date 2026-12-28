@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AdapterUsage, HardwareInfo, LogLine, StreamChunk } from "../types/studio";
 import { pcSections } from "./pcInfo";
 import { filterLogs, hideUserName, recordTable, replyTable, resourceReport } from "./resourceReport";
-import { adapterMemory, adapterNames, formatMemory, replyRecord, trendLines, type RecordedSample, type ReplyRecord } from "./telemetry";
+import { adapterMemory, adapterNames, formatClock, formatMemory, replyRecord, trendLines, type RecordedSample, type ReplyRecord } from "./telemetry";
 
 const util = (percent: number | null) =>
   percent === null
@@ -117,7 +117,16 @@ describe("resource report", () => {
     ]);
     expect(text).toMatch(/GPU Vulkan0 +2100 +288 +302 +2690/);
     expect(text).toContain("Layers on GPU/NPU: 37 of 37");
-    expect(text).toContain("NPU: not measurable: llama.cpp on the Hexagon NPU");
+    expect(text).toContain("NPU load: not measurable: llama.cpp on the Hexagon NPU (1 of 2 samples)");
+  });
+
+  it("does not call an adapter unmeasured because of the first sample", () => {
+    const first = { available: false, percent: 0, instances: 0, reason: "collecting (first sample)" };
+    expect(report([sample({ adapters: [adapter({ util: first })] }), sample()])).not.toContain("iGPU load:");
+  });
+
+  it("writes the time the same way on every PC", () => {
+    expect(formatClock(new Date(2026, 11, 28, 0, 5, 9).getTime())).toBe("00:05:09");
   });
 
   it("works before anything was measured", () => {
