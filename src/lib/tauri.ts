@@ -184,6 +184,11 @@ export async function streamChat(
   await invoke("stream_chat", { target, request, onChunk: channel });
 }
 
+/** Lets the engine read `request.history` now, so that the next question is answered sooner. */
+export async function readAhead(target: TargetMode, request: ChatRequestPayload): Promise<void> {
+  if (isTauri()) await invoke("read_ahead", { target, request });
+}
+
 export async function cancelChat(): Promise<void> {
   if (isTauri()) await invoke("cancel_chat");
 }

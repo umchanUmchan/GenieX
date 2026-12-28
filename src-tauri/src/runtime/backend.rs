@@ -12,7 +12,7 @@ pub type LogSink = Arc<dyn Fn(&str, &str) + Send + Sync>;
 /// Receives stream chunks. Returning `Err` aborts the stream (e.g. the window closed).
 pub type ChunkSink<'a> = &'a mut (dyn FnMut(StreamChunk) -> Result<(), String> + Send);
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Hash, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HistoryMessage {
     pub role: String,
