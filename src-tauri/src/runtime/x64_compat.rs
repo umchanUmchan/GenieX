@@ -36,6 +36,10 @@ pub const BADGE: &str = "x64 Compat Engine · Vulkan/CPU";
 /// its default of 2048 a PC without a graphics card can be busy for half a minute. The speed was the
 /// same with both on a CPU.
 const BATCH_TOKENS: &str = "512";
+/// Tells llama-server how much memory, in MiB, it may use to keep chats that are not open now.
+/// Without it, that is 8 GB. Set in the environment because a build that does not know the
+/// setting ignores it there, but would not start with an unknown argument.
+const KEPT_CHATS_ENV: &str = "LLAMA_ARG_CACHE_RAM";
 const DOWNLOAD_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 /// Longest silence accepted from a download server. There is no total timeout: files are large.
 const DOWNLOAD_STALL_TIMEOUT: Duration = Duration::from_secs(60);
@@ -90,6 +94,13 @@ fn is_own_poll(line: &str) -> bool {
 fn log_args(help: &str) -> Vec<String> {
     let described = help.lines().any(|l| l.trim().starts_with("- 4: trace"));
     if described { vec!["-lv".into(), "4".into()] } else { Vec::new() }
+}
+
+/// The memory for kept chats, in MiB: 1/32 of the RAM, so about 256 with 8 GB and 512 with 16 GB.
+/// A chat that is no longer kept is read again when the user goes back to it. The open chat does
+/// not need this memory.
+fn kept_chats_mib(total_ram_bytes: u64) -> u64 {
+    (total_ram_bytes / (1024 * 1024) / 32).clamp(128, 1024)
 }
 
 pub struct X64CompatAdapter {
@@ -699,6 +710,7 @@ impl InferenceBackend for X64CompatAdapter {
         };
 
         let log_args = self.installed_log_args().await;
+        let kept_chats = kept_chats_mib(hardware::total_ram_bytes());
         let mut failure = String::new();
         for (attempt, offload) in Self::offload_plans(device, ngl, &gpus, mmproj.is_some()).into_iter().enumerate() {
             let split = attempt > 0;
@@ -714,7 +726,8 @@ impl InferenceBackend for X64CompatAdapter {
                 .args(["-b", BATCH_TOKENS])
                 .args(&offload)
                 .args(&log_args)
-                .arg("--metrics");
+                .arg("--metrics")
+                .env(KEPT_CHATS_ENV, kept_chats.to_string());
             if let Some(mmproj) = &mmproj {
                 cmd.arg("--mmproj").arg(mmproj);
                 // Older llama.cpp builds put the projector on the first GPU, not on `--device`.
@@ -726,7 +739,7 @@ impl InferenceBackend for X64CompatAdapter {
             (self.log)(
                 "llama-server",
                 &format!(
-                    "starting {} on 127.0.0.1:{port} (ctx={}, {})",
+                    "starting {} on 127.0.0.1:{port} (ctx={}, {}, up to {kept_chats} MiB for earlier chats)",
                     model_path.file_name().unwrap_or_default().to_string_lossy(),
                     req.n_ctx,
                     match (split, ngl, device) {
@@ -978,6 +991,14 @@ mod tests {
             assert!(is_out_of_memory(line), "{line}");
         }
         assert!(!is_out_of_memory("llama_model_load: error loading model: invalid magic"));
+    }
+
+    #[test]
+    fn keeps_earlier_chats_in_a_small_part_of_the_ram() {
+        const GIB: u64 = 1024 * 1024 * 1024;
+        assert_eq!([8, 16, 32, 64].map(|gb| kept_chats_mib(gb * GIB)), [256, 512, 1024, 1024]);
+        // 0 would switch it off, so it is never 0, even when the RAM size is not known.
+        assert_eq!(kept_chats_mib(0), 128);
     }
 
     #[test]
