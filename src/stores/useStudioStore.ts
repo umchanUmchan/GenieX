@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { stopArena } from "../lib/arenaRunner";
 import { chatHistory } from "../lib/chatHistory";
 import {
+  cancelChat,
   dbCreateSession,
   dbDeleteSession,
   dbListSessions,
@@ -20,6 +21,7 @@ import {
 import { isTauri } from "@tauri-apps/api/core";
 import { installedModels, modelsForTarget, replacementModel } from "../lib/storeLogic";
 import { loadSettings, saveSettings, settingsChanged } from "../lib/settings";
+import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
 import type {
   BackendMode,
@@ -452,7 +454,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       `POST ${backendMode === "mock" ? "mock" : "live"} stream target=${target} model=${activeModelId}`,
     );
 
-    const apply = (chunk: StreamChunk) => {
+    let looped = false;
+    const apply = (raw: StreamChunk) => {
+      // What still arrives after the stop is more of the same.
+      const chunk = looped ? { ...raw, token: "", reasoning: "" } : raw;
       set((s) => ({
         lastTtftMs: chunk.ttftMs ?? s.lastTtftMs,
         lastDecodeTps: chunk.decodeTps ?? s.lastDecodeTps,
@@ -471,6 +476,16 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             : t,
         ),
       }));
+      if (looped || !chunk.token) return;
+      const content = get().turns.find((t) => t.id === assistantId)?.content ?? "";
+      const cut = loopCut(content);
+      if (cut === null) return;
+      looped = true;
+      set((s) => ({
+        turns: s.turns.map((t) => (t.id === assistantId ? { ...t, content: content.slice(0, cut).trimEnd(), looped } : t)),
+      }));
+      get().appendLog("orchestrator", "Reply stopped: the model kept repeating itself");
+      if (!chunk.done) void cancelChat().catch((err) => get().appendLog("orchestrator", `Cancel failed: ${String(err)}`));
     };
 
     stopSpeaking();

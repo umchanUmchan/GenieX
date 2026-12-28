@@ -72,6 +72,8 @@ export interface ChatTurn {
   decodeTps?: number;
   totalTokens?: number;
   error?: string;
+  /** The reply was stopped because the model kept repeating itself. */
+  looped?: boolean;
 }
 
 export interface LogLine {

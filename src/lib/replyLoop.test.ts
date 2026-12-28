@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { loopCut } from "./replyLoop";
+
+describe("reply loops", () => {
+  it("keeps the text up to the first repeat", () => {
+    const start = "이 그림에는 글자가 있습니다. ";
+    const unit = "**“ZE BRA 4271”**이라고 읽는 ";
+    const text = start + unit.repeat(20) + unit.slice(0, 7);
+    const cut = loopCut(text)!;
+    expect(cut).toBeGreaterThanOrEqual(start.length);
+    expect(text.slice(0, cut)).toContain("ZE BRA 4271");
+    expect(cut).toBeLessThanOrEqual(start.length + unit.length + 7);
+  });
+
+  it("finds a loop of whole paragraphs", () => {
+    const unit = "저는 **대형 언어 모델**입니다.  \n**Qwen**라는 이름으로 알려져 있으며, **Alibaba**에서 개발했습니다.  \n\n";
+    expect(loopCut("안녕하세요!\n" + unit.repeat(6))).not.toBeNull();
+    expect(loopCut("안녕하세요!\n" + unit.repeat(3))).toBeNull();
+  });
+
+  it("leaves ordinary repetition alone", () => {
+    const list = Array.from({ length: 60 }, (_, i) => `- item number ${i} costs ${i * 7} won\n`).join("");
+    const table = "| Name | Price |\n|" + "-".repeat(400) + "|\n";
+    for (const text of ["", "short", list, table, "0, ".repeat(300), "=".repeat(500), "하하 ".repeat(30)]) {
+      expect(loopCut(text)).toBeNull();
+    }
+  });
+});
