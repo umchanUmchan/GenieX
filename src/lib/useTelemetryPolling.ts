@@ -23,7 +23,7 @@ export function useTelemetryPolling() {
       busy = true;
       try {
         const sample = await telemetrySample(target);
-        if (alive) push(sample);
+        if (alive) push(target, sample);
       } catch (e) {
         if (alive) fail(String(e).replace(/^Error: /, ""));
       } finally {

@@ -24,6 +24,10 @@ pub struct AdvancedOptions {
     /// Number of Hexagon devices (X2 Elite exposes several). `GGML_HEXAGON_DEVICES` + `--compute HTP0,..`.
     #[serde(default)]
     pub hexagon_devices: Option<u8>,
+    /// `GENIEX_LOG=debug`, the level at which GenieX passes on llama.cpp's buffer sizes. Off by
+    /// default: it also raises the log level of the QAIRT runtime.
+    #[serde(default)]
+    pub detailed_log: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -64,6 +68,10 @@ pub fn build(opts: &AdvancedOptions) -> Result<ServeExtras, String> {
             x.serve_args.push("--compute".into());
             x.serve_args.push((0..n).map(|i| format!("HTP{i}")).collect::<Vec<_>>().join(","));
         }
+    }
+    if opts.detailed_log {
+        x.env.push(("GENIEX_LOG".into(), "debug".into()));
+        x.env.push(("NO_COLOR".into(), "1".into()));
     }
     if let Some(lib) = opts.qairt_lib.as_deref().map(str::trim).filter(|l| !l.is_empty()) {
         let p = PathBuf::from(lib.trim_matches('"'));

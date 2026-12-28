@@ -169,11 +169,11 @@ pub fn format_luid(bytes: &[u8]) -> Option<String> {
 
 /// LUIDs of the hardware NPU adapters. Windows on Snapdragon has no `NPU Engine` counter
 /// set; it reports the Hexagon NPU's engines under `GPU Engine` with this LUID.
-pub fn npu_adapter_luids() -> Vec<String> {
-    enumerate_dxcore_adapters()
-        .into_iter()
+pub fn npu_luids(adapters: &[DxCoreAdapterInfo]) -> Vec<String> {
+    adapters
+        .iter()
         .filter(|a| a.is_hardware && a.kind.contains("NPU"))
-        .filter_map(|a| a.luid)
+        .filter_map(|a| a.luid.clone())
         .collect()
 }
 

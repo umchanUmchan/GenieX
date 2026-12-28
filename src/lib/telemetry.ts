@@ -1,8 +1,12 @@
 // Telemetry helpers: ring buffer, sparkline geometry and display formatting. Pure.
 
-import type { ComputeDevice, DxCoreAdapterInfo, EngineUtil, TargetMode, TelemetrySample } from "../types/studio";
+import type { AdapterUsage, ComputeDevice, DeviceMemory, DxCoreAdapterInfo, EngineUtil, TargetMode, TelemetrySample } from "../types/studio";
 
 export const MAX_SAMPLES = 90; // 3 minutes at the 2 s poll interval
+export const MAX_RECORD = 5400; // 3 hours
+
+/** A sample as the record keeps it: the target can change while the app runs. */
+export type RecordedSample = TelemetrySample & { target: TargetMode };
 
 export function pushSample<T>(buf: T[], s: T, max = MAX_SAMPLES): T[] {
   const next = [...buf, s];
@@ -37,6 +41,69 @@ export function formatMb(mb: number): string {
 export function formatUtil(u: EngineUtil | undefined): string {
   if (!u || !u.available) return "n/a";
   return `${Math.round(u.percent)}%`;
+}
+
+/** "GPU", "iGPU 2" or "NPU": the adapter's kind, numbered when the PC has several of that kind. */
+export function adapterNames(adapters: Pick<AdapterUsage, "kind">[]): string[] {
+  const short = adapters.map((a) => (a.kind.includes("NPU") ? "NPU" : a.kind));
+  return short.map((k, i) =>
+    short.indexOf(k) === short.lastIndexOf(k) ? k : `${k} ${short.slice(0, i + 1).filter((x) => x === k).length}`,
+  );
+}
+
+/**
+ * Memory in use on an adapter: its own on a graphics card, else the RAM it shares. An integrated
+ * GPU or NPU also has a small reserved part, which counts too.
+ */
+export function adapterMemory(a: AdapterUsage): { usedMb: number | null; totalMb: number | null } {
+  if (a.kind === "dGPU") return { usedMb: a.dedicatedMb, totalMb: a.dedicatedTotalMb };
+  if (a.sharedMb === null && a.dedicatedMb === null) return { usedMb: null, totalMb: null };
+  return { usedMb: (a.sharedMb ?? 0) + (a.dedicatedMb ?? 0), totalMb: null };
+}
+
+export function formatMemory({ usedMb, totalMb }: { usedMb: number | null; totalMb: number | null }): string {
+  if (usedMb === null) return "n/a";
+  return totalMb ? `${(usedMb / 1024).toFixed(1)}/${(totalMb / 1024).toFixed(1)} GB` : formatMb(usedMb);
+}
+
+export function deviceTotalMb(d: DeviceMemory): number {
+  return d.modelMb + d.contextMb + d.computeMb;
+}
+
+/** "CPU (RAM)", "GPU Vulkan0" or "NPU HTP0". */
+export function deviceMemoryLabel(d: Pick<DeviceMemory, "name" | "kind">): string {
+  return d.kind === "cpu" ? "CPU (RAM)" : `${d.kind.toUpperCase()} ${d.name}`;
+}
+
+/** A pause in the measurements this long is drawn as a gap. */
+const GAP_MS = 10_000;
+
+export interface TrendPoint {
+  x: number;
+  y: number;
+}
+
+/**
+ * Lines of a chart over time, in a 0-1 square (y grows downwards). Unlike `sparkPoints`, a value
+ * that could not be measured, or a pause, breaks the line instead of drawing a 0.
+ */
+export function trendLines(points: { t: number; v: number | null }[], ceiling: number): TrendPoint[][] {
+  if (points.length === 0) return [];
+  const start = points[0].t;
+  const span = Math.max(points[points.length - 1].t - start, 1);
+  const lines: TrendPoint[][] = [];
+  let line: TrendPoint[] = [];
+  let last = start;
+  for (const { t, v } of points) {
+    if (line.length > 0 && (v === null || t - last > GAP_MS)) {
+      lines.push(line);
+      line = [];
+    }
+    if (v !== null) line.push({ x: (t - start) / span, y: 1 - Math.min(1, Math.max(0, v / ceiling)) });
+    last = t;
+  }
+  if (line.length > 0) lines.push(line);
+  return lines;
 }
 
 export function formatPercent(v: number | null | undefined): string {

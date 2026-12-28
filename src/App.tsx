@@ -11,6 +11,7 @@ import { ConsoleDrawer } from "./components/ConsoleDrawer";
 import { ExplorerPane } from "./components/ExplorerPane";
 import { InspectorPane } from "./components/InspectorPane";
 import { RuntimeSetupModal } from "./components/RuntimeSetupModal";
+import { MonitorWindow } from "./components/MonitorWindow";
 import { ModelStoreView } from "./components/ModelStoreView";
 import { StatusBar } from "./components/StatusBar";
 import { TitleBar } from "./components/TitleBar";
@@ -142,6 +143,7 @@ export function App() {
 
       {!beginner && <StatusBar />}
       {!beginner && <RuntimeSetupModal />}
+      {!beginner && <MonitorWindow />}
     </div>
   );
 }

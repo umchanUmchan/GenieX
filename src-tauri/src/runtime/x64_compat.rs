@@ -12,6 +12,7 @@ use crate::modelstore::{self, GgufModel};
 use super::proc::{free_port, local_client, run_capture, spawn_managed, stop_child, wait_http_ready};
 use super::sse::stream_chat_completions;
 use crate::hardware::{self, DxCoreAdapterInfo};
+use crate::telemetry::memory::{EngineMemory, MemoryTracker};
 use async_trait::async_trait;
 use futures_util::StreamExt;
 use serde_json::{json, Value};
@@ -20,7 +21,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, Notify};
 
@@ -60,12 +61,27 @@ fn is_out_of_memory(line: &str) -> bool {
         .any(|m| line.contains(m))
 }
 
+/// The app asks `/health` and `/metrics` every two seconds, and `-lv 4` logs each request.
+fn is_own_poll(line: &str) -> bool {
+    line.contains("done request: GET /metrics ") || line.contains("done request: GET /health ")
+}
+
+/// The arguments that make llama-server print its buffer sizes, read from its own help text.
+/// In builds where level 4 means "debug", it would also print the conversation.
+fn log_args(help: &str) -> Vec<String> {
+    let described = help.lines().any(|l| l.trim().starts_with("- 4: trace"));
+    if described { vec!["-lv".into(), "4".into()] } else { Vec::new() }
+}
+
 pub struct X64CompatAdapter {
     runtime_dir: PathBuf,
     models_dir: PathBuf,
     log: LogSink,
     client: reqwest::Client,
     running: Mutex<Option<Running>>,
+    memory: MemoryTracker,
+    /// `log_args` of the installed llama-server, with the file time they were read at.
+    log_args: Mutex<Option<(SystemTime, Vec<String>)>>,
 }
 
 impl X64CompatAdapter {
@@ -84,6 +100,8 @@ impl X64CompatAdapter {
             log,
             client: local_client(),
             running: Mutex::new(None),
+            memory: MemoryTracker::default(),
+            log_args: Mutex::new(None),
         }
     }
 
@@ -185,6 +203,32 @@ impl X64CompatAdapter {
     /// True when the running model is split between the graphics card and the CPU.
     pub async fn gpu_split(&self) -> bool {
         self.running.lock().await.as_ref().is_some_and(|r| r.split)
+    }
+
+    /// Memory the running engine set aside, or why it is not known. `None` without an engine.
+    pub async fn engine_memory(&self) -> Option<Result<EngineMemory, String>> {
+        self.running.lock().await.as_ref()?;
+        Some(self.memory.snapshot().ok_or_else(|| {
+            "this llama.cpp build does not print its buffer sizes; install the newest runtime".to_string()
+        }))
+    }
+
+    async fn installed_log_args(&self) -> Vec<String> {
+        let exe = self.runtime_dir.join(SERVER_EXE);
+        let Ok(modified) = std::fs::metadata(&exe).and_then(|m| m.modified()) else { return Vec::new() };
+        let mut known = self.log_args.lock().await;
+        if let Some((at, args)) = known.as_ref() {
+            if *at == modified {
+                return args.clone();
+            }
+        }
+        let mut cmd = Command::new(&exe);
+        cmd.current_dir(&self.runtime_dir).arg("--help");
+        // Not remembered when it fails, so the next start asks again.
+        let Ok((_, out, err)) = run_capture(cmd, Duration::from_secs(20)).await else { return Vec::new() };
+        let args = log_args(&format!("{out}\n{err}"));
+        *known = Some((modified, args.clone()));
+        args
     }
 
     async fn stop_locked(&self, slot: &mut Option<Running>) {
@@ -539,8 +583,12 @@ impl InferenceBackend for X64CompatAdapter {
         }
         let out_of_memory = Arc::new(AtomicBool::new(false));
         let log: LogSink = {
-            let (log, seen) = (self.log.clone(), out_of_memory.clone());
+            let (log, seen, memory) = (self.log.clone(), out_of_memory.clone(), self.memory.clone());
             Arc::new(move |source, line| {
+                if is_own_poll(line) {
+                    return;
+                }
+                memory.feed(line);
                 if is_out_of_memory(line) {
                     seen.store(true, Ordering::Relaxed);
                 }
@@ -548,10 +596,12 @@ impl InferenceBackend for X64CompatAdapter {
             })
         };
 
+        let log_args = self.installed_log_args().await;
         let mut failure = String::new();
         for (attempt, offload) in Self::offload_plans(device, ngl, &gpus, mmproj.is_some()).into_iter().enumerate() {
             let split = attempt > 0;
             out_of_memory.store(false, Ordering::Relaxed);
+            self.memory.reset();
             let port = free_port()?;
             let mut cmd = Command::new(&exe);
             cmd.current_dir(&self.runtime_dir)
@@ -560,6 +610,7 @@ impl InferenceBackend for X64CompatAdapter {
                 .args(["--host", "127.0.0.1", "--port", &port.to_string()])
                 .args(["-c", &req.n_ctx.to_string()])
                 .args(&offload)
+                .args(&log_args)
                 .arg("--metrics");
             if let Some(mmproj) = &mmproj {
                 cmd.arg("--mmproj").arg(mmproj);
@@ -782,6 +833,20 @@ mod tests {
             assert!(is_out_of_memory(line), "{line}");
         }
         assert!(!is_out_of_memory("llama_model_load: error loading model: invalid magic"));
+    }
+
+    #[test]
+    fn asks_for_buffer_sizes_only_where_level_4_is_not_debug() {
+        let new = "-lv,   --verbosity N   Set the verbosity threshold. Values:\n   - 3: info\n   - 4: trace (more info)\n   - 5: debug\n";
+        assert_eq!(log_args(new), ["-lv", "4"]);
+        assert!(log_args("   - 3: info\n   - 4: debug\n").is_empty());
+        assert!(log_args("").is_empty());
+    }
+
+    #[test]
+    fn leaves_the_app_s_own_polling_out_of_the_log() {
+        assert!(is_own_poll("0.16.005.112 I srv  log_server_r: done request: GET /metrics 127.0.0.1 200"));
+        assert!(!is_own_poll("0.16.005.112 I srv  log_server_r: done request: POST /v1/chat/completions 127.0.0.1 200"));
     }
 
     #[test]

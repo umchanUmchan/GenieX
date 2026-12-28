@@ -162,6 +162,25 @@ function splitAnswer(content: string): string {
   return content.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/, "").trim();
 }
 
+const LOG_LIMIT = 5000;
+
+/** An engine prints hundreds of lines while it loads a model: they reach the screen in batches. */
+let pendingLogs: LogLine[] = [];
+let flushTimer: ReturnType<typeof setTimeout> | undefined;
+let logCount = 0;
+
+function queueLog(source: string, message: string) {
+  pendingLogs.push({ id: String(++logCount), ts: nowTime(), source, message });
+}
+
+function flushLogs() {
+  clearTimeout(flushTimer);
+  flushTimer = undefined;
+  const lines = pendingLogs;
+  pendingLogs = [];
+  useStudioStore.setState((s) => ({ logs: [...s.logs, ...lines].slice(-LOG_LIMIT) }));
+}
+
 export const useStudioStore = create<StudioState>((set, get) => ({
   target: "x64",
   backendMode: "live",
@@ -194,7 +213,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   init: async () => {
     if (!logListenerStarted) {
       logListenerStarted = true;
-      await listenRuntimeLog((source, message) => get().appendLog(source, message));
+      await listenRuntimeLog((source, message) => {
+        queueLog(source, message);
+        flushTimer ??= setTimeout(flushLogs, 100);
+      });
     }
     await get().refreshHardware();
     await get().refreshRuntime();
@@ -583,12 +605,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   },
 
   appendLog: (source, message) => {
-    set((s) => ({
-      logs: [
-        ...s.logs.slice(-300),
-        { id: `${Date.now()}-${Math.random()}`, ts: nowTime(), source, message },
-      ],
-    }));
+    queueLog(source, message);
+    flushLogs();
   },
 }));
 

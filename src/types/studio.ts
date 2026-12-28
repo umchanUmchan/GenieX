@@ -356,6 +356,32 @@ export interface ServeStatus {
   models: ServeModelState[];
 }
 
+/** One GPU or NPU as Windows measured it. `null` means that Windows does not report the value. */
+export interface AdapterUsage {
+  name: string;
+  kind: string;
+  util: EngineUtil;
+  dedicatedMb: number | null;
+  dedicatedTotalMb: number | null;
+  sharedMb: number | null;
+  engineMb: number | null;
+}
+
+/** Memory llama.cpp set aside on one device, in MiB. */
+export interface DeviceMemory {
+  name: string;
+  kind: "cpu" | "gpu" | "npu";
+  modelMb: number;
+  contextMb: number;
+  computeMb: number;
+}
+
+export interface EngineMemory {
+  devices: DeviceMemory[];
+  /** Layers on a GPU or NPU, and all layers of the model. */
+  layersOffloaded: [number, number] | null;
+}
+
 export interface TelemetrySample {
   tsMs: number;
   appRssMb: number;
@@ -363,9 +389,14 @@ export interface TelemetrySample {
   ramTotalGb: number;
   /** Whole-PC CPU use; null for the first sample. */
   cpuPercent: number | null;
-  engine: { pid: number; name: string; rssMb: number } | null;
+  /** `cpuPercent` is the engine's share of the whole PC's CPU; null for its first sample. */
+  engine: { pid: number; name: string; rssMb: number; cpuPercent: number | null } | null;
   gpu: EngineUtil;
   npu: EngineUtil;
+  adapters: AdapterUsage[];
+  /** From the engine's log; when it is null the note says why, if a model is loaded. */
+  engineMemory: EngineMemory | null;
+  engineMemoryNote: string | null;
   /** The x64 engine runs part of the model on the CPU because it did not fit on the card. */
   gpuSplit: boolean;
   throughput: Throughput | null;
@@ -432,6 +463,7 @@ export interface AdvancedOptions {
   hexMmFwht: number | null;
   hexFaSelect: number | null;
   hexagonDevices: number | null;
+  detailedLog: boolean;
 }
 
 export interface AdvancedView {

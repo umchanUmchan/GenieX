@@ -3,6 +3,7 @@
 //! Windows performance counters for GPU/NPU utilisation. Every source degrades on its
 //! own: a missing one is reported as unavailable with a reason, never as an error.
 
+pub mod memory;
 pub mod pdh;
 
 use serde::Serialize;
@@ -178,6 +179,25 @@ pub struct EngineProcess {
     pub pid: u32,
     pub name: String,
     pub rss_mb: f64,
+    /// Its share of the whole PC's CPU; `None` for its first sample.
+    pub cpu_percent: Option<f64>,
+}
+
+/// One GPU or NPU: its load, and the memory Windows measured. `None` means not reported.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdapterUsage {
+    pub name: String,
+    /// As in `DxCoreAdapterInfo`: "dGPU", "iGPU", "GPU" or "NPU / Compute".
+    pub kind: String,
+    pub util: EngineUtil,
+    /// The adapter's own memory in use by all programs, and its size.
+    pub dedicated_mb: Option<f64>,
+    pub dedicated_total_mb: Option<u64>,
+    /// Ordinary RAM the adapter uses.
+    pub shared_mb: Option<f64>,
+    /// What the engine process has on this adapter, own and shared together.
+    pub engine_mb: Option<f64>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -192,6 +212,10 @@ pub struct TelemetrySample {
     pub engine: Option<EngineProcess>,
     pub gpu: EngineUtil,
     pub npu: EngineUtil,
+    pub adapters: Vec<AdapterUsage>,
+    /// Memory per device from the engine's log, or in `engine_memory_note` why there is none.
+    pub engine_memory: Option<memory::EngineMemory>,
+    pub engine_memory_note: Option<String>,
     /// The x64 engine runs part of the model on the CPU because it did not fit on the card.
     pub gpu_split: bool,
     pub throughput: Option<Throughput>,
