@@ -774,6 +774,7 @@ mod tests {
             is_integrated_gpu: !discrete,
             dedicated_mb: None,
             luid: None,
+            driver_version: None,
         };
         assert_eq!(X64CompatAdapter::default_ngl(&[adapter("Intel(R) UHD Graphics", false)]), 0);
         assert_eq!(X64CompatAdapter::default_ngl(&[adapter("AMD Radeon(TM) Graphics", false)]), 0);

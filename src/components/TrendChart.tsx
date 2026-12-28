@@ -16,6 +16,7 @@ export function TrendChart({
   points,
   ceiling,
   format,
+  dots,
 }: {
   title: string;
   now: string;
@@ -24,13 +25,17 @@ export function TrendChart({
   /** Top of the scale; the highest value when it is not known. */
   ceiling?: number;
   format: (v: number) => string;
+  /** For separate events, such as replies: a dot each, drawn over this span of time. */
+  dots?: { from: number; to: number };
 }) {
   const [at, setAt] = useState<number | null>(null);
   const values = points.flatMap((p) => (p.v === null ? [] : [p.v]));
   const top = Math.max(ceiling ?? 0, ...(ceiling ? [] : values.map((v) => v * 1.15)), 1e-9);
-  const lines = trendLines(points, top);
-  const start = points[0]?.t ?? 0;
-  const span = Math.max((points[points.length - 1]?.t ?? 0) - start, 1);
+  const start = dots?.from ?? points[0]?.t ?? 0;
+  const span = Math.max((dots?.to ?? points[points.length - 1]?.t ?? 0) - start, 1);
+  const lines = dots
+    ? points.flatMap((p) => (p.v === null ? [] : [[{ x: (p.t - start) / span, y: 1 - p.v / top }]]))
+    : trendLines(points, top);
   const hover = at === null ? null : points[Math.min(at, points.length - 1)] ?? null;
 
   function nearest(fraction: number): number {
@@ -58,7 +63,7 @@ export function TrendChart({
         role="img"
         aria-label={`${title}, now ${now}`}
         tabIndex={values.length > 0 ? 0 : -1}
-        className="block rounded-[3px] bg-canvas border border-line"
+        className={`block rounded-[3px] bg-canvas border border-line ${dots ? "overflow-visible" : ""}`}
         onMouseMove={(e) => {
           const box = e.currentTarget.getBoundingClientRect();
           if (points.length > 0) setAt(nearest((e.clientX - box.left) / box.width));
@@ -77,12 +82,13 @@ export function TrendChart({
           <polyline
             key={i}
             // A single reading between two gaps would be invisible as a line of one point.
-            points={(l.length === 1 ? [l[0], { x: l[0].x + 0.004, y: l[0].y }] : l)
+            points={(l.length === 1 ? [l[0], { x: l[0].x + (dots ? 0 : 0.004), y: l[0].y }] : l)
               .map((p) => `${(p.x * W).toFixed(1)},${(2 + p.y * (H - 4)).toFixed(1)}`)
               .join(" ")}
             fill="none"
             stroke="var(--accent-npu)"
-            strokeWidth={2}
+            strokeWidth={dots ? 8 : 2}
+            strokeLinecap={dots ? "round" : undefined}
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
           />

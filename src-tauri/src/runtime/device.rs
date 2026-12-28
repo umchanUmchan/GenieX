@@ -99,6 +99,7 @@ mod tests {
             is_integrated_gpu: !discrete,
             dedicated_mb: None,
             luid: None,
+            driver_version: None,
         }
     }
 

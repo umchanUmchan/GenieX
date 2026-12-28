@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { AdapterUsage, LogLine } from "../types/studio";
-import { filterLogs, hideUserName, recordTable, resourceReport } from "./resourceReport";
-import { adapterMemory, adapterNames, formatMemory, trendLines, type RecordedSample } from "./telemetry";
+import type { AdapterUsage, HardwareInfo, LogLine, StreamChunk } from "../types/studio";
+import { pcSections } from "./pcInfo";
+import { filterLogs, hideUserName, recordTable, replyTable, resourceReport } from "./resourceReport";
+import { adapterMemory, adapterNames, formatMemory, replyRecord, trendLines, type RecordedSample, type ReplyRecord } from "./telemetry";
 
 const util = (percent: number | null) =>
   percent === null
@@ -16,6 +17,20 @@ const sample = (over: Partial<RecordedSample> = {}): RecordedSample => ({
   gpu: util(12), npu: util(null), adapters: [adapter({})], engineMemory: null, engineMemoryNote: null, gpuSplit: false,
   throughput: null, requestsProcessing: 0, kvCacheRatio: null, status: null, notes: [], ...over,
 });
+const last: StreamChunk = {
+  token: "", reasoning: "", done: true, ttftMs: 412, decodeTps: 11.94, promptTps: 86.2, engineBadge: "llama.cpp", totalTokens: 210,
+  promptTokens: 640, cachedTokens: 512, engineBuild: "b2566-252282aa", truncated: false, error: null,
+};
+const request = { source: "chat", target: "x64", model: "Qwen3-4B", device: "cpu", contextLength: 4096 } as const;
+const hardware: HardwareInfo = {
+  osName: "Windows", osVersion: "11 (26200)", osRelease: "25H2", arch: "x86_64", isWosArm64: false, pcModel: "Dell Inc. Precision 7560", biosVersion: "1.30.0",
+  cpuBrand: "Intel(R) Core(TM) i7-11850H", physicalCores: 8, logicalCores: 16, cpuMhz: 2496, cpuFeatures: ["AVX2", "AVX-512"], totalRamGb: 31.7, usedRamGb: 12,
+  geniexDetected: true, geniexPath: "C:\\Users\\pc\\geniex.exe", x64RuntimeDir: "C:\\Users\\pc\\AppData\\x", x64RuntimeReady: true,
+  adapters: [
+    { name: "Intel(R) UHD Graphics", kind: "iGPU", isHardware: true, supportsCompute: true, supportsGraphics: true, isDiscreteGpu: false, isIntegratedGpu: true, dedicatedMb: 128, driverVersion: "31.0.101.4502" },
+    { name: "Microsoft Basic Render Driver", kind: "Software", isHardware: false, supportsCompute: true, supportsGraphics: true, isDiscreteGpu: false, isIntegratedGpu: false },
+  ],
+};
 const line = (source: string, message: string): LogLine => ({ id: message, ts: "22:05:09", source, message });
 
 describe("adapter memory", () => {
@@ -51,16 +66,47 @@ describe("trend lines", () => {
   });
 });
 
+describe("reply speed", () => {
+  it("records a finished reply only", () => {
+    expect(replyRecord(request, 1000, 19_500, last)).toMatchObject({ tsMs: 19_500, totalMs: 18_500, prefillTps: 86.2, decodeTps: 11.94, promptTokens: 640, replyTokens: 210 });
+    expect(replyRecord(request, 0, 1, { ...last, done: false })).toBeNull();
+    expect(replyRecord(request, 0, 1, { ...last, error: "engine stopped" })).toBeNull();
+    expect(replyRecord(request, 0, 1, { ...last, totalTokens: 0 })).toBeNull();
+  });
+
+  it("lists speeds and token counts, n/a where the engine gave none", () => {
+    const t = new Date(2026, 11, 28, 22, 5, 9).getTime();
+    const rows = replyTable([replyRecord(request, t - 18_500, t, last), replyRecord(request, t, t, { ...last, promptTps: null, cachedTokens: null, truncated: true })] as ReplyRecord[]);
+    const cells = rows.map((r) => r.trim().split(/ {2,}/));
+    expect(cells[1]).toEqual(["22:05:09", "chat", "x64", "cpu", "llama.cpp b2566-252282aa", "Qwen3-4B", "4096", "412", "86.2", "11.9", "640", "512", "210", "18.5", "no"]);
+    expect(cells[2].slice(7)).toEqual(["412", "n/a", "11.9", "640", "n/a", "210", "0.0", "yes"]);
+  });
+});
+
+describe("PC details", () => {
+  it("lists the hardware without software adapters or missing values", () => {
+    const sections = pcSections({ ...hardware, biosVersion: null });
+    expect(sections.map((s) => s.title)).toEqual(["PC", "Processor", "iGPU"]);
+    expect(Object.fromEntries(sections[0].rows)).toEqual({ Model: "Dell Inc. Precision 7560", System: "Windows 11 (26200), 25H2, x64", RAM: "31.7 GB" });
+    expect(Object.fromEntries(sections[1].rows)).toMatchObject({ Cores: "8 cores, 16 threads", Clock: "2.50 GHz", Instructions: "AVX2, AVX-512" });
+    expect(Object.fromEntries(sections[2].rows)).toMatchObject({ Memory: "shares the RAM", Driver: "31.0.101.4502" });
+  });
+
+  it("never shows a folder, which can hold the account name", () => {
+    expect(JSON.stringify(pcSections(hardware))).not.toMatch(/Users/);
+  });
+});
+
 describe("resource report", () => {
   const report = (record: RecordedSample[], logs: LogLine[] = []) =>
-    resourceReport({ record, logs, hardware: null, version: "0.4.2", now: new Date(2026, 11, 28, 22, 6, 0).getTime() });
+    resourceReport({ record, replies: [], logs, hardware: null, version: "0.4.2", now: new Date(2026, 11, 28, 22, 6, 0).getTime() });
 
   it("lists every sample with n/a for what could not be measured", () => {
-    const rows = recordTable([sample(), sample({ cpuPercent: null, engine: null, adapters: [adapter({ util: util(null), sharedMb: null, dedicatedMb: null })] })]);
+    const rows = recordTable([sample({ throughput: { prefillTps: 80, decodeTps: 11.5, avgPrefillTps: 80, avgDecodeTps: 11 } }), sample({ cpuPercent: null, engine: null, adapters: [adapter({ util: util(null), sharedMb: null, dedicatedMb: null })] })]);
     const cells = rows.map((r) => r.trim().split(/ {2,}/));
-    expect(cells[0]).toEqual(["time", "target", "CPU %", "engine CPU %", "RAM GB", "engine RAM MB", "iGPU %", "iGPU mem MB", "iGPU engine MB", "tok/s"]);
-    expect(cells[1]).toEqual(["22:05:09", "x64", "51", "49", "13.4", "2900", "12", "964", "n/a", "-"]);
-    expect(cells[2]).toEqual(["22:05:09", "x64", "n/a", "n/a", "13.4", "n/a", "n/a", "n/a", "n/a", "-"]);
+    expect(cells[0]).toEqual(["time", "target", "CPU %", "engine CPU %", "RAM GB", "engine RAM MB", "iGPU %", "iGPU mem MB", "iGPU engine MB", "prefill tok/s", "decode tok/s"]);
+    expect(cells[1]).toEqual(["22:05:09", "x64", "51", "49", "13.4", "2900", "12", "964", "n/a", "80.0", "11.5"]);
+    expect(cells[2]).toEqual(["22:05:09", "x64", "n/a", "n/a", "13.4", "n/a", "n/a", "n/a", "n/a", "-", "-"]);
   });
 
   it("keeps the memory of a model that is no longer loaded, and why a load is unknown", () => {
@@ -78,7 +124,15 @@ describe("resource report", () => {
     const text = report([], [line("studio_boot", "started")]);
     expect(text).toContain("Nothing was recorded.");
     expect(text).toContain("No model was loaded.");
+    expect(text).toContain("No reply was finished.");
     expect(text.trimEnd().endsWith("[22:05:09] [studio_boot] started")).toBe(true);
+  });
+
+  it("has the PC and the speed of every reply", () => {
+    const text = resourceReport({ record: [], replies: [replyRecord(request, 0, 1, last)!], logs: [], hardware, version: "0.4.2", now: 0 });
+    expect(text).toContain("== AI speed, 1 replies ==");
+    expect(text).toMatch(/Driver: +31\.0\.101\.4502/);
+    expect(text).not.toMatch(/C:\\Users/);
   });
 
   it("leaves the Windows account name out", () => {

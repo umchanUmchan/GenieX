@@ -31,6 +31,7 @@ export interface DxCoreAdapterInfo {
   dedicatedMb?: number | null;
   /** `0xHIGH_0xLOW`, as in Windows `GPU Engine` counter instance names. */
   luid?: string | null;
+  driverVersion?: string | null;
 }
 
 export interface HardwareInfo {
@@ -38,8 +39,17 @@ export interface HardwareInfo {
   osVersion: string;
   arch: string;
   isWosArm64: boolean;
+  /** "25H2"; `osVersion` has the build number. */
+  osRelease: string | null;
+  /** Maker and model of the PC. */
+  pcModel: string | null;
+  biosVersion: string | null;
   cpuBrand: string;
+  physicalCores: number | null;
   logicalCores: number;
+  cpuMhz: number | null;
+  /** Instruction sets that matter for speed on the CPU, such as "AVX2". */
+  cpuFeatures: string[];
   totalRamGb: number;
   usedRamGb: number;
   adapters: DxCoreAdapterInfo[];
@@ -68,6 +78,11 @@ export interface StreamChunk {
   promptTps: number | null;
   engineBadge: string;
   totalTokens: number;
+  /** Last chunk only: the whole prompt, and the part of it the engine did not read again. */
+  promptTokens: number | null;
+  cachedTokens: number | null;
+  /** Last chunk only: the engine's build, such as "b2566-252282aa". */
+  engineBuild: string | null;
   /** Set on the last chunk when the reply ran out of room before it was finished. */
   truncated: boolean;
   error: string | null;

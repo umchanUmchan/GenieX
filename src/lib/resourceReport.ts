@@ -1,6 +1,8 @@
-// The text file the monitor window saves: hardware use over time and the whole log. Pure.
+// The text file the monitor window saves: the PC, the speed of every reply, hardware use over time
+// and the whole log. Pure.
 
 import type { HardwareInfo, LogLine } from "../types/studio";
+import { pcSections } from "./pcInfo";
 import {
   adapterMemory,
   adapterNames,
@@ -8,6 +10,7 @@ import {
   deviceTotalMb,
   formatMemory,
   type RecordedSample,
+  type ReplyRecord,
 } from "./telemetry";
 
 /** `C:\Users\Jane Doe\x` -> `C:\Users\<user>\x`: Windows account names stay out of saved files. */
@@ -27,15 +30,35 @@ function day(ms: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** Columns as wide as their longest cell, all but the first aligned to the right. */
-function table(rows: string[][]): string[] {
+/** Columns as wide as their longest cell; the first `left` are text, the others align to the right. */
+function table(rows: string[][], left = 1): string[] {
   const widths = rows[0].map((_, i) => Math.max(...rows.map((r) => r[i].length)));
-  return rows.map((r) => r.map((c, i) => (i === 0 ? c.padEnd(widths[i]) : c.padStart(widths[i]))).join("  "));
+  return rows.map((r) => r.map((c, i) => (i < left ? c.padEnd(widths[i]) : c.padStart(widths[i]))).join("  ").trimEnd());
 }
 
 const NA = "n/a";
 const percent = (v: number | null | undefined) => (v === null || v === undefined ? NA : v.toFixed(0));
 const mb = (v: number | null | undefined) => (v === null || v === undefined ? NA : v.toFixed(0));
+
+const tps = (v: number | null | undefined, none = NA) => (v ? v.toFixed(1) : none);
+
+export function replyTable(replies: ReplyRecord[]): string[] {
+  const count = (v: number | null) => (v === null ? NA : String(v));
+  return table(
+    [
+      [
+        "time", "from", "target", "device", "engine", "model",
+        "context", "first token ms", "prefill tok/s", "decode tok/s", "prompt tokens", "cached", "reply tokens", "total s", "cut off",
+      ],
+      ...replies.map((r) => [
+        clock(r.tsMs), r.source, r.target, r.device, [r.engine, r.engineBuild].filter(Boolean).join(" "), r.model,
+        String(r.contextLength), count(r.ttftMs), tps(r.prefillTps), tps(r.decodeTps),
+        count(r.promptTokens), count(r.cachedTokens), String(r.replyTokens), (r.totalMs / 1000).toFixed(1), r.truncated ? "yes" : "no",
+      ]),
+    ],
+    6,
+  );
+}
 
 export function recordTable(record: RecordedSample[]): string[] {
   const adapters = record.find((s) => s.adapters.length > 0)?.adapters ?? [];
@@ -43,7 +66,7 @@ export function recordTable(record: RecordedSample[]): string[] {
   const head = [
     "time", "target", "CPU %", "engine CPU %", "RAM GB", "engine RAM MB",
     ...names.flatMap((n) => [`${n} %`, `${n} mem MB`, `${n} engine MB`]),
-    "tok/s",
+    "prefill tok/s", "decode tok/s",
   ];
   const rows = record.map((s) => [
     clock(s.tsMs),
@@ -57,7 +80,8 @@ export function recordTable(record: RecordedSample[]): string[] {
       if (!a) return [NA, NA, NA];
       return [a.util.available ? percent(a.util.percent) : NA, mb(adapterMemory(a).usedMb), mb(a.engineMb)];
     }),
-    s.throughput?.decodeTps ? s.throughput.decodeTps.toFixed(1) : "-",
+    tps(s.throughput?.prefillTps, "-"),
+    tps(s.throughput?.decodeTps, "-"),
   ]);
   return table([head, ...rows]);
 }
@@ -98,24 +122,36 @@ function unmeasured(record: RecordedSample[]): string[] {
 
 export function resourceReport(input: {
   record: RecordedSample[];
+  replies: ReplyRecord[];
   logs: LogLine[];
   hardware: HardwareInfo | null;
   version: string | null;
   now: number;
 }): string {
-  const { record, logs, hardware, version, now } = input;
+  const { record, replies, logs, hardware, version, now } = input;
   const last = record[record.length - 1];
   const section = (title: string, lines: string[]) => ["", `== ${title} ==`, ...lines];
   const adapters = last?.adapters ?? [];
   const names = adapterNames(adapters);
   const lines = [
     `GenieX Studio${version ? ` ${version}` : ""} resource report, ${day(now)} ${clock(now)}`,
-    ...section("PC", [
-      ...(hardware
-        ? [`${hardware.osName} (${hardware.arch})`, `${hardware.cpuBrand}, ${hardware.logicalCores} threads`, `RAM ${hardware.totalRamGb} GB`]
-        : ["not probed"]),
-      ...adapters.map((a, i) => `${names[i]}: ${a.name}, memory in use ${formatMemory(adapterMemory(a))}`),
-    ]),
+    ...(hardware
+      ? pcSections(hardware).flatMap((s) => section(s.title, table(s.rows.map(([k, v]) => [`${k}:`, v]), 2)))
+      : section("PC", ["not probed"])),
+    ...(adapters.length > 0
+      ? section("Memory in use now", adapters.map((a, i) => `${names[i]} (${a.name}): ${formatMemory(adapterMemory(a))}`))
+      : []),
+    ...section(
+      `AI speed, ${replies.length} replies`,
+      replies.length === 0
+        ? ["No reply was finished."]
+        : [
+            "Prefill is how fast the engine reads the prompt, decode how fast it writes the reply, both in tokens per second.",
+            "\"first token\" does not count loading the model, \"total\" does. \"cached\" prompt tokens were still in memory and not read again; prefill does not count them.",
+            "",
+            ...replyTable(replies),
+          ],
+    ),
     ...section("Model memory by device, from the engine's log", memoryLines(record)),
     ...section(
       `Hardware use, ${record.length} samples${record.length > 0 ? ` from ${day(record[0].tsMs)} ${clock(record[0].tsMs)}` : ""}`,

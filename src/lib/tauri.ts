@@ -46,7 +46,13 @@ const BROWSER_FALLBACK_HW: HardwareInfo = {
   arch: "x86_64",
   isWosArm64: false,
   cpuBrand: "Browser Preview Mode (Run via pnpm tauri dev for live DXCore)",
+  osRelease: null,
+  pcModel: null,
+  biosVersion: null,
+  physicalCores: 8,
   logicalCores: 16,
+  cpuMhz: null,
+  cpuFeatures: [],
   totalRamGb: 31.7,
   usedRamGb: 10.2,
   adapters: [
@@ -132,7 +138,7 @@ export async function streamMockChat(
   if (!isTauri()) {
     const text = `[Browser Preview] "${params.prompt}" — run "pnpm tauri dev" to stream via Rust IPC Channel.`;
     const words = text.split(" ");
-    const base = { reasoning: "", promptTps: null, error: null, truncated: false, engineBadge: "Browser Preview Mock" };
+    const base = { reasoning: "", promptTps: null, error: null, truncated: false, promptTokens: null, cachedTokens: null, engineBuild: null, engineBadge: "Browser Preview Mock" };
     for (let i = 0; i < words.length; i++) {
       await new Promise((r) => setTimeout(r, 30));
       onChunk({

@@ -420,6 +420,7 @@ mod tests {
             is_integrated_gpu: kind == "iGPU",
             dedicated_mb: Some(dedicated_mb),
             luid: Some(luid.into()),
+            driver_version: None,
         }
     }
 

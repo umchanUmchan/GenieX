@@ -24,6 +24,7 @@ import { loadSettings, saveSettings, settingsChanged } from "../lib/settings";
 import { requestDevice } from "../lib/device";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
+import { replyRecorder } from "./useTelemetryStore";
 import type {
   BackendMode,
   ChatRequestPayload,
@@ -550,8 +551,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           enableThink: state.enableThink,
           device: requestDevice(state, target, activeModelId),
         };
+        const record = replyRecorder({ source: "chat", target, model: activeModelId, device: request.device, contextLength: request.nCtx });
         await streamChat(target, request, (chunk) => {
           apply(chunk);
+          record(chunk);
           if (chunk.done && chunk.error) {
             get().appendLog("orchestrator", `Stream failed: ${chunk.error}`);
             if (chunk.error.startsWith("RUNTIME_MISSING") && get().uiMode === "expert") set({ setupOpen: true });
@@ -573,6 +576,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         promptTps: null,
         engineBadge: "Error",
         totalTokens: 0,
+        promptTokens: null,
+        cachedTokens: null,
+        engineBuild: null,
         truncated: false,
         error: String(err),
       });
