@@ -130,7 +130,7 @@ export async function streamMockChat(
   if (!isTauri()) {
     const text = `[Browser Preview] "${params.prompt}" — run "pnpm tauri dev" to stream via Rust IPC Channel.`;
     const words = text.split(" ");
-    const base = { reasoning: "", promptTps: null, error: null, engineBadge: "Browser Preview Mock" };
+    const base = { reasoning: "", promptTps: null, error: null, truncated: false, engineBadge: "Browser Preview Mock" };
     for (let i = 0; i < words.length; i++) {
       await new Promise((r) => setTimeout(r, 30));
       onChunk({

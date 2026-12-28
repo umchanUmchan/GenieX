@@ -1,7 +1,44 @@
 import type { ChatTurn, HistoryMessage } from "../types/studio";
 
-/** Messages replayed to the model on each turn (older ones are dropped to protect nctx). */
+/** Messages replayed to the model on each turn, if they also fit in the context. */
 export const MAX_HISTORY_MESSAGES = 12;
+
+/** Measured with Qwen3-VL-2B: about 510 tokens for 960x551 and 1600 for 1280x1280. */
+const IMAGE_TOKENS = 1000;
+
+/**
+ * A rough token count, on the high side. Measured with the Qwen3 tokenizer, a token is 3.2 bytes
+ * or more in Korean, English, code, Japanese, Chinese and Russian, but every digit is one.
+ */
+export function textTokens(text: string): number {
+  const digits = text.match(/\d/g)?.length ?? 0;
+  return Math.ceil((new TextEncoder().encode(text).length - digits) / 3) + digits;
+}
+
+/**
+ * The newest exchanges that fit in `room` tokens. The last one may take `lastRoom`, and if it is
+ * longer still only the end of its reply is kept, so that "go on" has something to go on from.
+ * Starts with a question: some chat templates reject a chat that starts with a reply.
+ */
+function newestThatFit(turns: ChatTurn[], room: number, lastRoom: number): ChatTurn[] {
+  let start = turns.length;
+  let used = 0;
+  for (let i = turns.length - 1; i >= 0; i--) {
+    used += textTokens(turns[i].content);
+    if (used > (start === turns.length ? lastRoom : room)) break;
+    if (turns[i].role === "user") start = i;
+  }
+  if (start < turns.length) return turns.slice(start);
+
+  const [question, reply] = turns.slice(-2);
+  if (question?.role !== "user" || !reply) return [];
+  const left = lastRoom - textTokens(question.content);
+  if (left <= 0) return [];
+  // Cut by code points: half a surrogate pair makes the IPC call fail.
+  const chars = Array.from(reply.content);
+  const keep = Math.floor((chars.length * left) / textTokens(reply.content));
+  return keep > 0 ? [question, { ...reply, content: chars.slice(-keep).join("") }] : [];
+}
 
 /**
  * Sent ahead of every chat with a model that takes pictures. Without it Qwen3-VL-4B often went on
@@ -20,24 +57,40 @@ export const INSTRUCTION: HistoryMessage = {
  * repeating its earlier replies instead of looking at the picture. Follow-up questions send the
  * latest picture again, as a model asked without it makes the answer up.
  *
+ * Half of the context is left for the new reply; the oldest messages go first. An engine refuses
+ * a request longer than its context, so without this a long chat could not go on at all.
+ *
  * @param hasImage the new message carries pictures itself
  * @param vision `false` when the model cannot take pictures: then the chat is replayed as text
+ * @param prompt the new message
+ * @param nCtx the context length of the engine, in tokens
  */
-export function chatHistory(turns: ChatTurn[], hasImage: boolean, vision: boolean | null | undefined): HistoryMessage[] {
+export function chatHistory(
+  turns: ChatTurn[],
+  hasImage: boolean,
+  vision: boolean | null | undefined,
+  prompt: string,
+  nCtx: number,
+): HistoryMessage[] {
   if (hasImage) return [INSTRUCTION];
-  // Errors and empty replies are skipped.
-  const usable = turns.filter((t) => !t.error && t.content.trim());
+  // Errors and empty replies are skipped, and so is a message that was too long to be read.
+  const usable = turns.filter(
+    (t, i) => !t.error && t.content.trim() && !turns[i + 1]?.error?.startsWith("CONTEXT_FULL"),
+  );
+  const room = nCtx / 2 - textTokens(prompt);
+  const lastRoom = room + nCtx / 4;
   const text = (t: ChatTurn): HistoryMessage => ({ role: t.role, content: t.content });
 
   const at = vision === false ? -1 : usable.map((t) => Boolean(t.images?.length)).lastIndexOf(true);
   if (at === -1) {
-    const replay = usable.slice(-MAX_HISTORY_MESSAGES).map(text);
+    const replay = newestThatFit(usable.slice(-MAX_HISTORY_MESSAGES), room, lastRoom).map(text);
     return vision ? [INSTRUCTION, ...replay] : replay;
   }
 
   // The picture and its reply always stay; the oldest turns after them go first.
   const pinned = usable.slice(at, at + 2);
-  const later = usable.slice(at + 2).slice(-(MAX_HISTORY_MESSAGES - 2));
+  const taken = pinned.reduce((n, t) => n + textTokens(t.content) + (t.images?.length ?? 0) * IMAGE_TOKENS, 0);
+  const later = newestThatFit(usable.slice(at + 2).slice(-(MAX_HISTORY_MESSAGES - 2)), room - taken, lastRoom - taken);
   const replay = [...pinned, ...later].map((t) => (t.images?.length ? { ...text(t), images: t.images } : text(t)));
   return [INSTRUCTION, ...replay];
 }

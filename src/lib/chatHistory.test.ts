@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ChatTurn } from "../types/studio";
-import { chatHistory, MAX_HISTORY_MESSAGES, INSTRUCTION } from "./chatHistory";
+import { chatHistory as history, MAX_HISTORY_MESSAGES, INSTRUCTION, textTokens } from "./chatHistory";
 
 let n = 0;
 const user = (content: string, images?: string[]): ChatTurn => ({ id: `t${n++}`, role: "user", content, images });
 const ai = (content: string, error?: string): ChatTurn => ({ id: `t${n++}`, role: "assistant", content, error });
+const chatHistory = (turns: ChatTurn[], hasImage: boolean, vision: boolean | null, prompt = "", nCtx = 4096) =>
+  history(turns, hasImage, vision, prompt, nCtx);
 const IMG = "data:image/jpeg;base64,AAAA";
 const IMG2 = "data:image/jpeg;base64,BBBB";
 
@@ -47,5 +49,52 @@ describe("chat history", () => {
     const h = chatHistory([user("hi"), ai("hello"), user("look", [IMG]), ai("a cat")], false, false);
     expect(h).toHaveLength(4);
     expect(h.some((m) => m.images || m.role === "system")).toBe(false);
+  });
+});
+
+describe("a chat longer than the context", () => {
+  const LONG = "바다를 지키는 방법을 자세히 설명합니다. ".repeat(50);
+  const size = (h: { content: string }[]) => h.reduce((n, m) => n + textTokens(m.content), 0);
+
+  it("counts at least the tokens the Qwen3 tokenizer made of the same text", () => {
+    expect(textTokens("바다는 지구 표면의 약 70퍼센트를 덮고 있으며 수많은 생물이 살아가는 터전이다. ".repeat(20))).toBeGreaterThanOrEqual(681);
+    expect(textTokens("20261228 1047 3.14159 99871, ".repeat(40))).toBeGreaterThan(1160 / 2);
+  });
+
+  it("drops the oldest exchanges, leaves half of the context free and starts with a question", () => {
+    const chat = Array.from({ length: 12 }, (_, i) => (i % 2 ? ai(`${i} ${LONG}`) : user(`u${i}`)));
+    const h = chatHistory(chat, false, false, "다음 질문");
+    expect(h.length).toBeGreaterThanOrEqual(2);
+    expect(h.length).toBeLessThan(12);
+    expect(h[0].role).toBe("user");
+    expect(h[h.length - 1].content).toBe(chat[11].content);
+    expect(size(h)).toBeLessThanOrEqual(2048);
+    expect(chatHistory(chat, false, false, "다음 질문", 8192).length).toBeGreaterThan(h.length);
+  });
+
+  it("makes room for a long new message", () => {
+    const chat = [user("a"), ai(LONG), user("b"), ai("short")];
+    expect(chatHistory(chat, false, false, "c")).toHaveLength(4);
+    expect(chatHistory(chat, false, false, LONG.repeat(2)).map((m) => m.content)).toEqual(["b", "short"]);
+    expect(chatHistory(chat, false, false, LONG.repeat(5))).toEqual([]);
+  });
+
+  it("keeps the question and the end of a last reply that filled the context", () => {
+    const h = chatHistory([user("old"), ai("old reply"), user("write"), ai(`${LONG.repeat(6)}\u{1F600}the end`)], false, false, "go on");
+    expect(h.map((m) => m.role)).toEqual(["user", "assistant"]);
+    expect(h[0].content).toBe("write");
+    expect(h[1].content.endsWith("\u{1F600}the end")).toBe(true);
+    expect(size(h)).toBeLessThanOrEqual(3072);
+  });
+
+  it("does not send again a message that was too long to be read", () => {
+    const chat = [user("a"), ai("b"), user(LONG.repeat(20)), ai("", "CONTEXT_FULL: too long")];
+    expect(chatHistory(chat, false, false, "c").map((m) => m.content)).toEqual(["a", "b"]);
+  });
+
+  it("keeps the picture when the chat after it is too long", () => {
+    const h = chatHistory([user("look", [IMG]), ai("a cat"), user("u1"), ai(LONG.repeat(2)), user("u2"), ai("short")], false, true, "c");
+    expect(h.map((m) => m.content)).toEqual([INSTRUCTION.content, "look", "a cat", "u2", "short"]);
+    expect(h[1].images).toEqual([IMG]);
   });
 });

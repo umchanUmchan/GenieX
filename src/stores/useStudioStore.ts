@@ -417,7 +417,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             : undefined);
 
     // Taken before the new turn is added.
-    const history = chatHistory(state.turns, hasImage, state.caps?.vision);
+    const history = chatHistory(state.turns, hasImage, state.caps?.vision, clean, state.contextLength);
 
     // Mark as streaming before the first await, so a double Enter cannot send twice.
     const userId = newId("u");
@@ -462,7 +462,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
     get().appendLog(
       "ipc_channel",
-      `POST ${backendMode === "mock" ? "mock" : "live"} stream target=${target} model=${activeModelId}`,
+      `POST ${backendMode === "mock" ? "mock" : "live"} stream target=${target} model=${activeModelId} history=${history.length}`,
     );
 
     let looped = false;
@@ -483,6 +483,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
                 decodeTps: chunk.decodeTps ?? t.decodeTps,
                 totalTokens: chunk.totalTokens || t.totalTokens,
                 error: chunk.error ?? t.error,
+                truncated: chunk.truncated || t.truncated,
               }
             : t,
         ),
@@ -541,6 +542,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         promptTps: null,
         engineBadge: "Error",
         totalTokens: 0,
+        truncated: false,
         error: String(err),
       });
       get().appendLog("ipc_channel", `Stream error: ${String(err)}`);

@@ -93,6 +93,7 @@ describe("beginner wording", () => {
     for (const t of [ko, en]) {
       expect(chatErrorText("OUT_OF_MEMORY: This model is too large.", t)).toBe(t.outOfMemory);
       expect(chatErrorText("RUNTIME_MISSING: llama-server.exe not found", t)).toBe(t.engineMissing);
+      expect(chatErrorText("CONTEXT_FULL: 8025 tokens, limit 4096", t)).toBe(t.contextFull);
       expect(chatErrorText("odd failure", t)).toBe(t.answerFailed + "odd failure");
     }
   });
