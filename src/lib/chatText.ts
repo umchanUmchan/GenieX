@@ -1,6 +1,6 @@
-import type { UiMode } from "../types/studio";
+import type { Language, UiMode } from "../types/studio";
 
-/** Wording of the chat view: English for the workbench, plain Korean for the beginner screen. */
+/** Wording of the chat view: technical for the workbench, plain Korean or English for the beginner screen. */
 const EN = {
   dropHint: "Drop images or audio to attach",
   dropWrong: "Drop images (png/jpg/webp) or audio (.wav/.mp3/.flac).",
@@ -77,6 +77,44 @@ const KO: ChatText = {
   openSetup: "설정 열기",
 };
 
-export function chatText(mode: UiMode): ChatText {
-  return mode === "beginner" ? KO : EN;
+const PLAIN_EN: ChatText = {
+  dropHint: "Drop a photo or audio file here to attach it",
+  dropWrong: "Only photos (png, jpg, webp) and audio (wav, mp3, flac) can be attached.",
+  imageLimit: (n) => `You can attach up to ${n} photos, so the rest were left out.`,
+  cannotRead: (name) => `Could not read ${name}.`,
+  decoding: "Reading the audio...",
+  transcribing: "Turning speech into text...",
+  micDenied: "The microphone is not available. Allow this app in Windows Settings > Privacy & security > Microphone.",
+  micNone: "No microphone is connected.",
+  micFailed: (e) => `Could not start recording. Reason: ${e}`,
+  micName: "Voice recording",
+  capturing: "Capturing the screen...",
+  captureFailed: (e) => `Could not capture the screen. Reason: ${e}`,
+  askAudio: "Listen to this audio and answer.",
+  askImage: "Describe this photo.",
+  looped: "Stopped because the same words kept repeating. Try asking in a slightly different way.",
+  waiting: "Preparing the answer. The first one can take a little longer while the model opens.",
+  reasoning: "Show how it thought",
+  linkCopied: " (address copied)",
+  copyLink: "Copy address",
+  remove: "Remove",
+  placeholder: "Ask anything (Enter: send, Shift+Enter: new line)",
+  image: "Photo",
+  imageTitle: "Attach photos",
+  screen: "Screen",
+  screenTitle: "Capture part of the screen and attach it (this window hides for a moment)",
+  audioFile: "Audio file",
+  audioTitle: "Attach a wav, mp3 or flac file",
+  mic: "Speak",
+  micTitle: "Speak into the microphone instead of typing",
+  micStop: "Stop speaking",
+  micStopTitle: "Stop recording",
+  stop: "Stop",
+  send: "Send",
+  openSetup: "Open Settings",
+};
+
+export function chatText(mode: UiMode, language: Language): ChatText {
+  if (mode === "expert") return EN;
+  return language === "ko" ? KO : PLAIN_EN;
 }

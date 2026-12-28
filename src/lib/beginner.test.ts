@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import catalog from "../../src-tauri/models.catalog.json";
 import type { CatalogEntry, ModelCatalogEntry, RuntimeStatus, StoreSnapshot } from "../types/studio";
-import { attachmentLabelKo, modelPicks, modelTitle, noticeKo, setupStage, stageKo } from "./beginner";
+import { attachmentLabelText, modelPicks, modelTitle, noticeText, setupStage, stageText, updateErrorText } from "./beginner";
+import { beginnerText } from "./beginnerText";
+import { chatText } from "./chatText";
 import { attachmentLabel } from "./audioRouter";
 
 const runtime = (x64: boolean, geniex: boolean) => ({ x64: { ready: x64 }, geniex: { detected: geniex } }) as RuntimeStatus;
@@ -47,19 +49,55 @@ describe("model picks", () => {
   });
 });
 
-describe("Korean wording", () => {
+const ko = beginnerText("ko");
+const en = beginnerText("en");
+
+/** Every text of a wording table, with the functions called on a sample. */
+function texts(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (typeof value === "function") return [String(value("1"))];
+  return Object.values(value as object).flatMap(texts);
+}
+
+describe("beginner wording", () => {
+  it("has no Korean on the English screen except the name of the language row", () => {
+    const { language, ...rest } = en;
+    expect(language).toContain("언어");
+    expect([...texts(rest), ...texts(chatText("beginner", "en"))].filter((s) => /[가-힣]/.test(s))).toEqual([]);
+  });
+  it("keeps the workbench in English in either language", () => {
+    expect(chatText("expert", "ko")).toBe(chatText("expert", "en"));
+    expect(chatText("beginner", "ko").send).toBe("보내기");
+    expect(chatText("beginner", "en").send).toBe("Send");
+  });
+  it("names pages and buttons in the hints as they are labelled", () => {
+    for (const [t, c] of [[ko, chatText("beginner", "ko")], [en, chatText("beginner", "en")]] as const) {
+      expect(t.voiceReady).toContain(c.mic);
+      expect(t.imageBlocked).toContain(t.textAndPhotos);
+      expect(t.voiceNeeded).toContain(t.voice);
+      expect(t.engineMissing).toContain(t.newChat);
+    }
+  });
   it("names the model in use", () => {
     expect(modelTitle([model], "ai-hub-models/Qwen3-4B")).toBe("Qwen3-4B");
     expect(modelTitle([], "unsloth/Some-Model")).toBe("Some-Model");
   });
   it("translates the labels the router writes", () => {
-    expect(attachmentLabelKo(attachmentLabel({ images: 2, audio: { route: "native", seconds: 3.14 } })!)).toBe("사진 2장 + 음성 3.1초");
-    expect(attachmentLabelKo(attachmentLabel({ images: 0, audio: { route: "stt", seconds: 12 } })!)).toBe("음성 12초");
+    const both = attachmentLabel({ images: 2, audio: { route: "native", seconds: 3.14 } })!;
+    expect(attachmentLabelText(both, ko)).toBe("사진 2장 + 음성 3.1초");
+    expect(attachmentLabelText(both, en)).toBe("2 photos + 3.1 s of audio");
+    expect(attachmentLabelText(attachmentLabel({ images: 0, audio: { route: "stt", seconds: 12 } })!, ko)).toBe("음성 12초");
+    expect(attachmentLabelText(attachmentLabel({ images: 1, audio: null })!, en)).toBe("1 photo");
   });
   it("keeps the cause of an unknown failure", () => {
-    expect(noticeKo({ ok: false, text: "disk full" })).toContain("disk full");
-    expect(noticeKo({ ok: true, code: "cancelled", text: "x: cancelled" })).not.toContain("cancelled");
-    expect(stageKo("download", 40)).toBe("내려받는 중 40%");
-    expect(stageKo("something-new", null)).toBe("진행 중");
+    for (const t of [ko, en]) {
+      expect(noticeText({ ok: false, text: "disk full" }, t)).toContain("disk full");
+      expect(noticeText({ ok: true, code: "cancelled", text: "x: cancelled" }, t)).not.toContain("x:");
+      expect(updateErrorText("odd failure", t)).toContain("odd failure");
+      expect(updateErrorText("the file is not signed", t)).toBe(t.updateUnsigned);
+    }
+    expect(stageText("download", 40, ko)).toBe("내려받는 중 40%");
+    expect(stageText("download", 40, en)).toBe("Downloading 40%");
+    expect(stageText("something-new", null, ko)).toBe("진행 중");
   });
 });

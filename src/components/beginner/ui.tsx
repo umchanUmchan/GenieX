@@ -1,6 +1,7 @@
 import { LoaderCircle } from "lucide-react";
-import { stageKo } from "../../lib/beginner";
+import { stageText } from "../../lib/beginner";
 import { useInstallStore, type InstallKind } from "../../stores/useInstallStore";
+import { useBeginnerText } from "./useBeginnerText";
 
 const base =
   "min-h-9 px-3.5 py-1.5 rounded-[6px] text-[13.5px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed";
@@ -8,7 +9,9 @@ export const bigPrimary = `${base} bg-[#E31837] hover:bg-[#c91530] text-white fo
 export const bigPlain = `${base} border border-[#343A4D] bg-[#181B23] hover:bg-[#232734] text-[#E5E7EB]`;
 export const card = "border border-[#232734] rounded-[8px] bg-[#12141A] p-4";
 
-export function Progress({ stage, pct, en }: { stage: string; pct: number | null; en?: boolean }) {
+/** `raw` shows the stage as the workbench names it. */
+export function Progress({ stage, pct, raw }: { stage: string; pct: number | null; raw?: boolean }) {
+  const t = useBeginnerText();
   return (
     <div className="space-y-1.5" role="status">
       <div className="h-1.5 bg-[#232734] rounded-full overflow-hidden">
@@ -19,7 +22,7 @@ export function Progress({ stage, pct, en }: { stage: string; pct: number | null
       </div>
       <div className="text-[13px] text-[#8B92A5] flex items-center gap-1.5">
         <LoaderCircle className="w-3.5 h-3.5 animate-spin" strokeWidth={1.6} />
-        {en ? `${stage}${pct === null ? "" : ` ${pct}%`}` : stageKo(stage, pct)}
+        {raw ? `${stage}${pct === null ? "" : ` ${pct}%`}` : stageText(stage, pct, t)}
       </div>
     </div>
   );
@@ -27,6 +30,7 @@ export function Progress({ stage, pct, en }: { stage: string; pct: number | null
 
 /** Download button of a helper program, with its progress and its last error. */
 export function InstallButton({ kind, label }: { kind: InstallKind; label: string }) {
+  const t = useBeginnerText();
   const { busy, stage, pct, error, install } = useInstallStore();
   if (busy === kind) return <Progress stage={stage} pct={pct} />;
   return (
@@ -35,9 +39,7 @@ export function InstallButton({ kind, label }: { kind: InstallKind; label: strin
         {label}
       </button>
       {error?.kind === kind && (
-        <p className="text-[13px] text-[#FBBF24] break-words">
-          설치하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 원인: {error.text}
-        </p>
+        <p className="text-[13px] text-[#FBBF24] break-words">{t.installFailed(error.text)}</p>
       )}
     </div>
   );

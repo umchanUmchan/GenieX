@@ -16,6 +16,7 @@ import { StatusBar } from "./components/StatusBar";
 import { TitleBar } from "./components/TitleBar";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { useTelemetryPolling } from "./lib/useTelemetryPolling";
+import { useEngineUpdateStore } from "./stores/useEngineUpdateStore";
 import { useStudioStore } from "./stores/useStudioStore";
 import { useUpdateStore } from "./stores/useUpdateStore";
 import type { WorkbenchTab } from "./types/studio";
@@ -28,7 +29,7 @@ const TABS: { id: WorkbenchTab; label: string }[] = [
 ];
 
 export function App() {
-  const { activeTab, setActiveTab, init, openPane, closePane, uiMode } = useStudioStore();
+  const { activeTab, setActiveTab, init, openPane, closePane, uiMode, language } = useStudioStore();
   const beginner = uiMode === "beginner";
 
   useEffect(() => {
@@ -38,8 +39,15 @@ export function App() {
     const { loadVersion, check } = useUpdateStore.getState();
     void loadVersion();
     // A development build has nothing to update.
-    if (!import.meta.env.DEV && useStudioStore.getState().autoUpdateCheck) void check(true);
+    if (!import.meta.env.DEV && useStudioStore.getState().autoUpdateCheck) {
+      void check(true);
+      void useEngineUpdateStore.getState().check(true);
+    }
   }, []);
+  // Tells screen readers and the font fallback which language the screen is in.
+  useEffect(() => {
+    document.documentElement.lang = beginner ? language : "en";
+  }, [beginner, language]);
   useTelemetryPolling();
 
   // With Tauri's drop handler off, a file or link dropped outside a drop zone would make the

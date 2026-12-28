@@ -46,7 +46,7 @@ pub async fn update_check(app: AppHandle, state: State<'_, AppState>) -> Result<
     Ok(info)
 }
 
-fn idle(state: &AppState) -> Result<(), String> {
+pub(crate) fn idle(state: &AppState) -> Result<(), String> {
     let chatting = !state.cancel.lock().unwrap().is_empty();
     if chatting || state.bench.try_lock().is_err() {
         return Err(BUSY.to_string());

@@ -2,10 +2,11 @@
  * User preferences kept between launches (localStorage of the app's webview).
  * Only the fields listed here are ever written: never tokens, PINs, prompts or addresses.
  */
-import type { PowerMode, UiMode } from "../types/studio";
+import type { Language, PowerMode, UiMode } from "../types/studio";
 
 export interface SavedSettings {
   uiMode: UiMode;
+  language: Language;
   powerMode: PowerMode;
   temperature: number;
   contextLength: number;
@@ -19,8 +20,14 @@ export interface SavedSettings {
   activeModelLane: string;
 }
 
+/** Korean on a Korean Windows, English everywhere else. */
+export function systemLanguage(locale = typeof navigator === "undefined" ? "" : navigator.language): Language {
+  return /^ko\b/i.test(locale ?? "") ? "ko" : "en";
+}
+
 export const DEFAULT_SETTINGS: SavedSettings = {
   uiMode: "beginner",
+  language: systemLanguage(),
   powerMode: "balanced",
   temperature: 0.6,
   contextLength: 4096,
@@ -50,6 +57,7 @@ const between = (lo: number, hi: number) => (v: unknown) => typeof v === "number
 
 const VALID: { [K in keyof SavedSettings]: (v: unknown) => boolean } = {
   uiMode: (v) => v === "beginner" || v === "expert",
+  language: (v) => v === "ko" || v === "en",
   powerMode: (v) => v === "burst" || v === "balanced" || v === "efficiency",
   temperature: between(0, 1),
   contextLength: (v) => between(1024, 8192)(v) && (v as number) % 1024 === 0,

@@ -98,6 +98,16 @@ impl GeniexLocalAdapter {
         Ok(restarted)
     }
 
+    /// Stops `geniex serve` and keeps it from starting again while the returned guard is held.
+    pub async fn pause(&self) -> tokio::sync::MutexGuard<'_, Option<Child>> {
+        let mut slot = self.running.lock().await;
+        if let Some(mut child) = slot.take() {
+            stop_child(&mut child).await;
+        }
+        *self.warmed_model.lock().await = None;
+        slot
+    }
+
     /// Startup: restores the saved options without touching any process.
     pub fn load_advanced(&self, opts: super::advanced::AdvancedOptions) {
         if super::advanced::build(&opts).is_ok() {

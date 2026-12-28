@@ -2,6 +2,8 @@ export type TargetMode = "wos" | "remote" | "x64";
 
 /** "beginner" is the short Korean screen; "expert" is the full workbench. */
 export type UiMode = "beginner" | "expert";
+/** Language of the beginner screen; the workbench is English only. */
+export type Language = "ko" | "en";
 
 /** "settings" is a page of the beginner screen only. */
 export type WorkbenchTab = "chat" | "arena" | "models" | "cloud" | "settings";
@@ -114,6 +116,20 @@ export interface UpdateInfo {
   version: string;
   currentVersion: string;
   notes: string;
+}
+
+/** A program the app uses but does not contain. */
+export interface PartVersion {
+  current: string;
+  latest: string | null;
+  newer: boolean;
+  error: string | null;
+}
+
+/** null when the part is not installed. */
+export interface EngineVersions {
+  geniex: PartVersion | null;
+  aihub: PartVersion | null;
 }
 
 export interface SessionRow {

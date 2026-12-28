@@ -1,12 +1,14 @@
 import { ScrollText } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ttsAvailable } from "../../lib/tts";
-import { updateErrorKo } from "../../lib/beginner";
+import { updateErrorText } from "../../lib/beginner";
+import { useEngineUpdateStore } from "../../stores/useEngineUpdateStore";
 import { useStudioStore } from "../../stores/useStudioStore";
 import { useUpdateStore } from "../../stores/useUpdateStore";
-import type { PowerMode } from "../../types/studio";
+import type { Language, PowerMode } from "../../types/studio";
 import { LicensesModal } from "../LicensesModal";
 import { bigPlain, bigPrimary, card, InstallButton, Progress } from "./ui";
+import { useBeginnerText } from "./useBeginnerText";
 
 function Row({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
@@ -39,94 +41,139 @@ function Choice<T>({ label, value, options, onPick }: { label: string; value: T;
   );
 }
 
-const ON_OFF = [
-  { v: false, label: "끄기" },
-  { v: true, label: "켜기" },
-];
-const STYLES = [
-  { v: 0.2, label: "정확하게" },
-  { v: 0.6, label: "보통" },
-  { v: 0.9, label: "창의적으로" },
-];
-const POWER: { v: PowerMode; label: string }[] = [
-  { v: "efficiency", label: "절전" },
-  { v: "balanced", label: "보통" },
-  { v: "burst", label: "빠르게" },
+/** Each language in its own words, so it can be found from the other one. */
+const LANGUAGES: { v: Language; label: string }[] = [
+  { v: "ko", label: "한국어" },
+  { v: "en", label: "English" },
 ];
 
+function useOnOff() {
+  const t = useBeginnerText();
+  return [
+    { v: false, label: t.off },
+    { v: true, label: t.on },
+  ];
+}
+
 function UpdateRow() {
+  const t = useBeginnerText();
+  const onOff = useOnOff();
   const auto = useStudioStore((s) => s.autoUpdateCheck);
   const setAuto = useStudioStore((s) => s.setAutoUpdateCheck);
   const streaming = useStudioStore((s) => s.isStreaming);
   const { current, phase, available, upToDate, stage, pct, error, check, install } = useUpdateStore();
+  const engine = useEngineUpdateStore();
+  const busy = phase !== "idle" || engine.phase !== "idle";
   const state =
     phase === "checking"
-      ? "새 버전이 있는지 확인하고 있습니다."
+      ? t.updateChecking
       : available
-        ? `새 버전 ${available.version}이 나왔습니다. 설치하는 동안 앱이 닫혔다가 다시 열립니다.`
+        ? `${t.updateFound(available.version)} ${t.updateRestart}`
         : upToDate
-          ? "최신 버전을 쓰고 있습니다."
-          : "새 버전이 있는지 확인할 수 있습니다.";
+          ? t.updateLatest
+          : t.updateIdle;
   return (
     <>
-      <Row title={`앱 업데이트${current ? ` (지금 버전 ${current})` : ""}`} note={error ? updateErrorKo(error) : state}>
+      <Row title={`${t.update}${current ? t.updateVersion(current) : ""}`} note={error ? updateErrorText(error, t) : state}>
         {phase === "installing" ? (
           <div className="w-[200px]">
             <Progress stage={stage} pct={pct} />
           </div>
         ) : available ? (
-          <button className={bigPrimary} disabled={streaming || phase !== "idle"} onClick={() => void install()}>
-            지금 설치
+          <button className={bigPrimary} disabled={streaming || busy} onClick={() => void install()}>
+            {t.installNow}
           </button>
         ) : (
-          <button className={bigPlain} disabled={phase !== "idle"} onClick={() => void check()}>
-            업데이트 확인
+          <button className={bigPlain} disabled={busy} onClick={() => void Promise.all([check(), engine.check()])}>
+            {t.updateCheck}
           </button>
         )}
       </Row>
-      <Row title="새 버전 알림" note="앱을 켤 때 GitHub에서 새 버전이 있는지만 확인합니다. 설치는 버튼을 눌러야 시작됩니다.">
-        <Choice label="새 버전 알림" value={auto} options={ON_OFF} onPick={setAuto} />
+      {engine.geniex && (
+        <Row
+          title={`${t.engine}${engine.geniex.current ? t.updateVersion(engine.geniex.current) : ""}`}
+          note={
+            engine.error
+              ? updateErrorText(engine.error, t)
+              : engine.geniex.newer
+                ? `${t.updateFound(engine.geniex.latest!)} ${t.engineNote}`
+                : engine.geniex.latest
+                  ? t.updateLatest
+                  : t.updateIdle
+          }
+        >
+          {engine.phase === "installing" ? (
+            <div className="w-[200px]">
+              <Progress stage={engine.stage} pct={null} />
+            </div>
+          ) : (
+            engine.geniex.newer && (
+              <button className={bigPrimary} disabled={streaming || busy} onClick={() => void engine.updateGeniex()}>
+                {t.updateNow}
+              </button>
+            )
+          )}
+        </Row>
+      )}
+      <Row title={t.updateNotify} note={t.updateNotifyNote}>
+        <Choice label={t.updateNotify} value={auto} options={onOff} onPick={setAuto} />
       </Row>
     </>
   );
 }
 
 export function BeginnerSettings() {
-  const { ttsEnabled, setTtsEnabled, enableThink, setEnableThink, temperature, setTemperature, powerMode, setPowerMode, stt } =
+  const { ttsEnabled, setTtsEnabled, enableThink, setEnableThink, temperature, setTemperature, powerMode, setPowerMode, stt, language, setLanguage } =
     useStudioStore();
+  const t = useBeginnerText();
+  const onOff = useOnOff();
   const [licenses, setLicenses] = useState(false);
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-5">
       <div className="max-w-[720px] mx-auto space-y-2.5">
-        <h2 className="mb-3 text-[16px] font-semibold">설정</h2>
-        <Row
-          title="말로 입력하기"
-          note={
-            stt?.ready
-              ? "준비됐습니다. 대화 화면에서 '말하기'를 누르세요."
-              : "음성을 글로 바꾸는 프로그램을 설치합니다. 내려받는 크기는 150MB 정도이며, 음성은 이 PC 안에서 처리됩니다."
-          }
-        >
-          {!stt?.ready && <InstallButton kind="voice" label="설치하기" />}
+        <h2 className="mb-3 text-[16px] font-semibold">{t.settings}</h2>
+        <Row title={t.language} note={t.languageNote}>
+          <Choice label={t.language} value={language} options={LANGUAGES} onPick={setLanguage} />
         </Row>
-        <Row title="답변 읽어 주기" note={ttsAvailable() ? "답변이 끝나면 Windows 음성으로 읽어 줍니다." : "이 PC에서는 사용할 수 없습니다."}>
-          {ttsAvailable() && <Choice label="답변 읽어 주기" value={ttsEnabled} options={ON_OFF} onPick={setTtsEnabled} />}
+        <Row title={t.voice} note={stt?.ready ? t.voiceReady : t.voiceNote}>
+          {!stt?.ready && <InstallButton kind="voice" label={t.install} />}
         </Row>
-        <Row title="깊게 생각하기" note="답하기 전에 생각하는 과정을 거칩니다. 더 오래 걸리며, 지원하는 모델에서만 작동합니다.">
-          <Choice label="깊게 생각하기" value={enableThink} options={ON_OFF} onPick={setEnableThink} />
+        <Row title={t.readAloud} note={ttsAvailable() ? t.readAloudNote : t.unavailable}>
+          {ttsAvailable() && <Choice label={t.readAloud} value={ttsEnabled} options={onOff} onPick={setTtsEnabled} />}
         </Row>
-        <Row title="답변 방식" note="창의적일수록 같은 질문에도 답이 다양해집니다.">
-          <Choice label="답변 방식" value={temperature} options={STYLES} onPick={setTemperature} />
+        <Row title={t.think} note={t.thinkNote}>
+          <Choice label={t.think} value={enableThink} options={onOff} onPick={setEnableThink} />
         </Row>
-        <Row title="속도와 전력" note="빠르게 할수록 배터리를 더 씁니다.">
-          <Choice label="속도와 전력" value={powerMode} options={POWER} onPick={setPowerMode} />
+        <Row title={t.style} note={t.styleNote}>
+          <Choice
+            label={t.style}
+            value={temperature}
+            options={[
+              { v: 0.2, label: t.styles.precise },
+              { v: 0.6, label: t.styles.normal },
+              { v: 0.9, label: t.styles.creative },
+            ]}
+            onPick={setTemperature}
+          />
+        </Row>
+        <Row title={t.power} note={t.powerNote}>
+          <Choice<PowerMode>
+            label={t.power}
+            value={powerMode}
+            options={[
+              { v: "efficiency", label: t.powers.efficiency },
+              { v: "balanced", label: t.powers.balanced },
+              { v: "burst", label: t.powers.burst },
+            ]}
+            onPick={setPowerMode}
+          />
         </Row>
         <UpdateRow />
         <div className="pt-2">
           <button className={bigPlain} onClick={() => setLicenses(true)}>
             <ScrollText className="w-4 h-4" strokeWidth={1.6} />
-            라이선스 정보 (영어)
+            {t.licenses}
           </button>
         </div>
       </div>

@@ -36,6 +36,7 @@ import type {
   StreamChunk,
   TargetMode,
   UpdateInfo,
+  EngineVersions,
 } from "../types/studio";
 
 const BROWSER_FALLBACK_HW: HardwareInfo = {
@@ -206,6 +207,20 @@ export async function updateInstall(onProgress: (p: InstallProgress) => void): P
   const channel = new Channel<InstallProgress>();
   channel.onmessage = onProgress;
   await invoke("update_install", { onProgress: channel });
+}
+
+/** Installed and newest versions of the GenieX CLI and the AI Hub package. */
+export async function engineVersions(): Promise<EngineVersions> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<EngineVersions>("engine_versions");
+}
+
+/** Runs the official `geniex update`; resolves to the installed version. */
+export async function geniexUpdate(onProgress: (p: InstallProgress) => void): Promise<string> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  const channel = new Channel<InstallProgress>();
+  channel.onmessage = onProgress;
+  return invoke<string>("geniex_update", { onProgress: channel });
 }
 
 export async function appVersion(): Promise<string> {

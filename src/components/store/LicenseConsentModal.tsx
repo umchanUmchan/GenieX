@@ -10,7 +10,7 @@ import { btn, btnPrimary } from "./ui";
 export function LicenseConsentModal() {
   const consent = useModelStore((s) => s.consent);
   const answer = useModelStore((s) => s.answerConsent);
-  const ko = useStudioStore((s) => s.uiMode === "beginner");
+  const ko = useStudioStore((s) => s.uiMode === "beginner" && s.language === "ko");
   const [read, setRead] = useState(false);
   if (!consent) return null;
   const info = licenseFor(consent.entry);
