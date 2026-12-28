@@ -5,13 +5,14 @@ import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import { blobToWav16k, MicRecorder } from "../lib/audio";
 import { attachmentLabel, formatSeconds, imageBlockReason, routeAudio } from "../lib/audioRouter";
-import { attachmentLabelKo } from "../lib/beginner";
+import { attachmentLabelText } from "../lib/beginner";
 import { chatText } from "../lib/chatText";
 import { imageToDataUrl } from "../lib/image";
 import { captureScreen, sttTranscribe } from "../lib/tauri";
 import { useStudioStore } from "../stores/useStudioStore";
 import type { Screenshot } from "../types/studio";
 import { BeginnerGuide } from "./beginner/BeginnerGuide";
+import { useBeginnerText } from "./beginner/useBeginnerText";
 import { useSetupStage } from "./beginner/useSetupStage";
 import { ScreenCaptureOverlay } from "./ScreenCaptureOverlay";
 
@@ -58,7 +59,7 @@ const AUDIO_EXT = /\.(wav|mp3|flac)$/i;
 /** A link in a reply never navigates the app window: it only copies its address. */
 function CopyLink({ href, children }: { href: string; children?: ReactNode }) {
   const [copied, setCopied] = useState(false);
-  const t = chatText(useStudioStore((s) => s.uiMode));
+  const t = chatText(useStudioStore((s) => s.uiMode), useStudioStore((s) => s.language));
   return (
     <button
       type="button"
@@ -97,10 +98,12 @@ export function ChatPlayground() {
     activeTab,
     activeSessionId,
     uiMode,
+    language,
     setActiveTab,
   } = useStudioStore();
   const simple = uiMode === "beginner";
-  const t = chatText(uiMode);
+  const t = chatText(uiMode, language);
+  const bt = useBeginnerText();
   const stage = useSetupStage();
   const openSetup = () => (simple ? setActiveTab("settings") : setSetupOpen(true));
   const [input, setInput] = useState("");
@@ -128,7 +131,7 @@ export function ChatPlayground() {
   const live = backendMode === "live";
   const imageReason = live ? imageBlockReason(caps) : null;
   const imageBlock =
-    imageReason && simple ? "지금 모델은 사진을 볼 수 없습니다. 모델 화면에서 '글과 사진' 모델을 골라 주세요." : imageReason;
+    imageReason && simple ? bt.imageBlocked : imageReason;
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useLayoutEffect(() => {
@@ -188,7 +191,7 @@ export function ChatPlayground() {
       const prepared = await blobToWav16k(blob);
       const route = routeAudio(caps, stt);
       if (route.kind === "blocked") {
-        setNotice(simple ? "음성을 쓰려면 먼저 설정에서 '말로 입력하기'를 설치해 주세요." : route.reason);
+        setNotice(simple ? bt.voiceNeeded : route.reason);
         setSetupHint(true);
         appendLog("audio_router", `blocked: ${route.reason}`);
         return;
@@ -398,7 +401,7 @@ export function ChatPlayground() {
                 >
                   {simple
                     ? turn.role === "user"
-                      ? `나${turn.attachmentLabel ? ` · ${attachmentLabelKo(turn.attachmentLabel)}` : ""}`
+                      ? `${bt.me}${turn.attachmentLabel ? ` · ${attachmentLabelText(turn.attachmentLabel, bt)}` : ""}`
                       : "AI"
                     : turn.role === "user"
                     ? `USER${turn.attachmentLabel ? ` · ${turn.attachmentLabel}` : ""}`
@@ -449,8 +452,8 @@ export function ChatPlayground() {
                 <div className="text-[12.5px] text-[#FBBF24] whitespace-pre-wrap break-words">
                   {simple &&
                     (turn.error.startsWith("RUNTIME_MISSING")
-                      ? "AI 실행 프로그램을 찾지 못했습니다. '새 대화'를 누르면 준비 방법이 나옵니다."
-                      : "답변을 끝까지 만들지 못했습니다. 다시 시도해 주세요.\n원인: ")}
+                      ? bt.engineMissing
+                      : bt.answerFailed)}
                   {!(simple && turn.error.startsWith("RUNTIME_MISSING")) && turn.error.replace(/^[A-Z_]+: /, "")}
                   {!simple && turn.error.startsWith("RUNTIME_MISSING") && (
                     <button
@@ -494,8 +497,8 @@ export function ChatPlayground() {
                   {audio.name} · {formatSeconds(audio.seconds)} ·{" "}
                   {simple
                     ? audio.route === "native"
-                      ? "음성 첨부"
-                      : "글로 바꿨습니다"
+                      ? bt.audioAttached
+                      : bt.audioAsText
                     : audio.route === "native"
                       ? "native input_audio"
                       : "STT-assisted (whisper.cpp)"}
@@ -552,7 +555,7 @@ export function ChatPlayground() {
                 void handleSend();
               }
             }}
-            placeholder={simple && stage !== "ready" ? "준비가 끝나면 여기에 질문을 쓸 수 있습니다" : t.placeholder}
+            placeholder={simple && stage !== "ready" ? bt.notReady : t.placeholder}
             className={`w-full bg-transparent outline-none resize-none ${simple ? "text-[14.5px]" : "text-[13px]"} text-[#E5E7EB] placeholder:text-[#8B92A5]/60`}
           />
 

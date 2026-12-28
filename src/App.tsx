@@ -28,7 +28,7 @@ const TABS: { id: WorkbenchTab; label: string }[] = [
 ];
 
 export function App() {
-  const { activeTab, setActiveTab, init, openPane, closePane, uiMode } = useStudioStore();
+  const { activeTab, setActiveTab, init, openPane, closePane, uiMode, language } = useStudioStore();
   const beginner = uiMode === "beginner";
 
   useEffect(() => {
@@ -40,6 +40,10 @@ export function App() {
     // A development build has nothing to update.
     if (!import.meta.env.DEV && useStudioStore.getState().autoUpdateCheck) void check(true);
   }, []);
+  // Tells screen readers and the font fallback which language the screen is in.
+  useEffect(() => {
+    document.documentElement.lang = beginner ? language : "en";
+  }, [beginner, language]);
   useTelemetryPolling();
 
   // With Tauri's drop handler off, a file or link dropped outside a drop zone would make the

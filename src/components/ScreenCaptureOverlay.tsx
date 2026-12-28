@@ -12,7 +12,8 @@ interface Props {
 
 /** Full-window overlay: drag a region of the captured screen, or take the whole screen. */
 export function ScreenCaptureOverlay({ shot, onCancel, onPick }: Props) {
-  const ko = useStudioStore((s) => s.uiMode === "beginner");
+  const ko = useStudioStore((s) => s.uiMode === "beginner" && s.language === "ko");
+  const simple = useStudioStore((s) => s.uiMode === "beginner");
   const imgRef = useRef<HTMLImageElement>(null);
   const [sel, setSel] = useState<Rect | null>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
@@ -56,7 +57,7 @@ export function ScreenCaptureOverlay({ shot, onCancel, onPick }: Props) {
         <span className="flex items-center gap-2 font-semibold text-[#E5E7EB]">
           <Crop className="w-3.5 h-3.5" strokeWidth={1.6} />
           {ko ? "첨부할 부분을 마우스로 끌어 고르세요" : "Drag to select a region"}
-          {!ko && (
+          {!simple && (
             <span className="font-normal text-[#8B92A5] font-mono-tabular">
               {shot.width}x{shot.height}, resized to at most 1536 px on attach
             </span>

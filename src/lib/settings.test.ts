@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, settingsChanged } from "./settings";
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, settingsChanged, systemLanguage } from "./settings";
 
 function memory(initial?: string) {
   const data = new Map<string, string>();
@@ -9,6 +9,21 @@ function memory(initial?: string) {
   };
   return { store, raw: () => [...data.values()].join("") };
 }
+
+describe("language", () => {
+  it("is Korean only on a Korean system until the user picks one", () => {
+    expect(["ko", "ko-KR", "KO-kr"].map(systemLanguage)).toEqual(["ko", "ko", "ko"]);
+    expect(["en-US", "ja-JP", "kok-IN", ""].map(systemLanguage)).toEqual(["en", "en", "en", "en"]);
+  });
+  it("keeps the picked language and ignores an unknown one", () => {
+    const { store } = memory();
+    for (const language of ["ko", "en"] as const) {
+      saveSettings({ ...DEFAULT_SETTINGS, language }, store);
+      expect(loadSettings(store).language).toBe(language);
+    }
+    expect(loadSettings(memory(JSON.stringify({ language: "fr" })).store).language).toBe(DEFAULT_SETTINGS.language);
+  });
+});
 
 describe("saved settings", () => {
   it("restores what was saved", () => {

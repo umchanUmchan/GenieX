@@ -1,13 +1,15 @@
 import { Check, Download, X } from "lucide-react";
 import { useEffect } from "react";
-import { modelPicks, noticeKo } from "../../lib/beginner";
+import { modelPicks, noticeText } from "../../lib/beginner";
 import { modelsForTarget, replacementModel } from "../../lib/storeLogic";
 import { useModelStore } from "../../stores/useModelStore";
 import { useStudioStore } from "../../stores/useStudioStore";
 import { LicenseConsentModal } from "../store/LicenseConsentModal";
 import { bigPlain, bigPrimary, card, Progress } from "./ui";
+import { useBeginnerText } from "./useBeginnerText";
 
 export function BeginnerModels() {
+  const t = useBeginnerText();
   const { models, target, activeModelId, selectModel, catalogLoaded, isStreaming } = useStudioStore();
   const { snapshot, snapshotError, transfer, notice, refresh, obtain, cancelTransfer, dismissNotice } = useModelStore();
 
@@ -27,14 +29,14 @@ export function BeginnerModels() {
             role="status"
             className={`${card} !py-2.5 flex items-start gap-2 text-[13.5px] ${notice.ok ? "text-[#34D399]" : "text-[#FBBF24]"}`}
           >
-            <span className="flex-1 min-w-0 break-words">{noticeKo(notice)}</span>
-            <button aria-label="알림 닫기" onClick={dismissNotice} className="cursor-pointer w-6 h-6 grid place-items-center">
+            <span className="flex-1 min-w-0 break-words">{noticeText(notice, t)}</span>
+            <button aria-label={t.closeNotice} onClick={dismissNotice} className="cursor-pointer w-6 h-6 grid place-items-center">
               <X className="w-4 h-4" strokeWidth={1.6} />
             </button>
           </div>
         )}
         {readError && (
-          <p className="text-[13.5px] text-[#FBBF24] break-words">모델 목록을 읽지 못했습니다. 원인: {readError}</p>
+          <p className="text-[13.5px] text-[#FBBF24] break-words">{t.modelsUnreadable(readError)}</p>
         )}
         {transfer && (
           <div className={`${card} flex items-center gap-4`}>
@@ -42,16 +44,16 @@ export function BeginnerModels() {
               <Progress stage={transfer.stage} pct={transfer.pct} />
             </div>
             <button className={bigPlain} onClick={() => void cancelTransfer()}>
-              취소
+              {t.cancel}
             </button>
           </div>
         )}
 
         <section className="space-y-2.5">
-          <h2 className="text-[16px] font-semibold">내 모델</h2>
+          <h2 className="text-[16px] font-semibold">{t.myModels}</h2>
           {mine.length === 0 && (
             <p className="text-[13.5px] text-[#8B92A5]">
-              {catalogLoaded ? "아직 받은 모델이 없습니다. 아래에서 하나를 받아 주세요." : "확인하는 중입니다..."}
+              {catalogLoaded ? t.noModels : t.checkingModels}
             </p>
           )}
           {mine.map((m) => {
@@ -64,18 +66,18 @@ export function BeginnerModels() {
                     {m.displayName}
                   </div>
                   <div className="text-[13px] text-[#8B92A5]">
-                    {m.capabilities.includes("Vision") ? "글과 사진" : "글"} · {m.estRamGb.toFixed(1)} GB
-                    {m.lane.includes("NPU") ? " · NPU 사용" : ""}
+                    {m.capabilities.includes("Vision") ? t.textAndPhotos : t.textOnly} · {m.estRamGb.toFixed(1)} GB
+                    {m.lane.includes("NPU") ? ` · ${t.usesNpu}` : ""}
                   </div>
                 </div>
                 {active ? (
                   <span className="text-[13.5px] text-[#34D399] flex items-center gap-1.5 shrink-0">
                     <Check className="w-4 h-4" strokeWidth={1.8} />
-                    사용 중
+                    {t.inUse}
                   </span>
                 ) : (
                   <button className={bigPlain} disabled={isStreaming} onClick={() => selectModel(m)}>
-                    사용하기
+                    {t.use}
                   </button>
                 )}
               </div>
@@ -85,17 +87,17 @@ export function BeginnerModels() {
 
         {picks.length > 0 && (
           <section className="space-y-2.5">
-            <h2 className="text-[16px] font-semibold">새 모델 받기</h2>
+            <h2 className="text-[16px] font-semibold">{t.getModels}</h2>
             {picks.map((p, i) => (
               <div key={p.entry.id} className={`${card} flex items-center gap-3`}>
                 <div className="flex-1 min-w-0">
                   <div className="text-[14.5px] font-semibold flex flex-wrap items-center gap-x-2">
-                    {p.title}
+                    {t.picks[p.kind].title}
                     {i === 0 && mine.length === 0 && (
-                      <span className="text-[12px] font-normal px-1.5 rounded border border-[#38BDF8]/40 text-[#38BDF8]">추천</span>
+                      <span className="text-[12px] font-normal px-1.5 rounded border border-[#38BDF8]/40 text-[#38BDF8]">{t.recommended}</span>
                     )}
                   </div>
-                  <div className="text-[13px] text-[#8B92A5]">{p.why}</div>
+                  <div className="text-[13px] text-[#8B92A5]">{t.picks[p.kind].why}</div>
                   <div className="text-[12.5px] text-[#8B92A5]">{p.entry.name}</div>
                 </div>
                 <button
@@ -104,13 +106,11 @@ export function BeginnerModels() {
                   onClick={() => void obtain(p.entry, p.entry.defaultQuant ?? "")}
                 >
                   <Download className="w-4 h-4" strokeWidth={1.6} />
-                  받기
+                  {t.get}
                 </button>
               </div>
             ))}
-            <p className="text-[13px] text-[#8B92A5]">
-              크기는 수백 MB에서 몇 GB입니다. 더 많은 모델과 모델 삭제는 전문가 모드에 있습니다.
-            </p>
+            <p className="text-[13px] text-[#8B92A5]">{t.modelsNote}</p>
           </section>
         )}
       </div>

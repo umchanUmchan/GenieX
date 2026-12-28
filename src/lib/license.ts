@@ -44,7 +44,7 @@ export function consentLines(entry: Pick<CatalogEntry, "name" | "publisher">, in
   return lines;
 }
 
-/** The same facts as `consentLines`, for the beginner screen. */
+/** The same facts as `consentLines`, for the Korean beginner screen. */
 export function consentLinesKo(entry: Pick<CatalogEntry, "name" | "publisher">, info: LicenseInfo): string[] {
   const lines = [
     `"${entry.name}" 모델은 ${entry.publisher}에서 배포합니다. GenieX Studio에는 모델 파일이 들어 있지 않으며, 사용자가 요청할 때 배포처에서 내려받습니다.`,

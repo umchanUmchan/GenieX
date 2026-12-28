@@ -3,26 +3,28 @@ import { useState } from "react";
 import { useStudioStore } from "../../stores/useStudioStore";
 import type { WorkbenchTab } from "../../types/studio";
 import { bigPlain } from "./ui";
+import { useBeginnerText } from "./useBeginnerText";
 
-const PAGES: { id: WorkbenchTab; label: string; Icon: typeof MessageSquare }[] = [
-  { id: "chat", label: "대화", Icon: MessageSquare },
-  { id: "models", label: "모델", Icon: Box },
-  { id: "settings", label: "설정", Icon: Settings },
+const PAGES: { id: WorkbenchTab; label: "chat" | "models" | "settings"; Icon: typeof MessageSquare }[] = [
+  { id: "chat", label: "chat", Icon: MessageSquare },
+  { id: "models", label: "models", Icon: Box },
+  { id: "settings", label: "settings", Icon: Settings },
 ];
 
 export function BeginnerSidebar() {
+  const t = useBeginnerText();
   const { activeTab, setActiveTab, openPane, sessions, activeSessionId, openSession, deleteSession, newSession, isStreaming } =
     useStudioStore();
   const [confirming, setConfirming] = useState<string | null>(null);
 
   return (
     <aside
-      aria-label="메뉴"
+      aria-label={t.menu}
       className={`${
         openPane === "explorer" ? "flex fixed left-0 top-12 bottom-0 z-40 shadow-2xl md:static md:shadow-none" : "hidden md:flex"
       } w-[232px] shrink-0 bg-[#12141A] border-r border-[#232734] flex-col min-h-0`}
     >
-      <nav aria-label="화면 선택" className="p-2 space-y-1">
+      <nav aria-label={t.pages} className="p-2 space-y-1">
         {PAGES.map(({ id, label, Icon }) => (
           <button
             key={id}
@@ -33,7 +35,7 @@ export function BeginnerSidebar() {
             }`}
           >
             <Icon className="w-4 h-4" strokeWidth={1.6} />
-            {label}
+            {t[label]}
           </button>
         ))}
       </nav>
@@ -41,16 +43,16 @@ export function BeginnerSidebar() {
       <div className="px-2 pb-2 pt-1 border-t border-[#232734] flex-1 min-h-0 flex flex-col">
         <button className={`${bigPlain} w-full my-2 shrink-0`} disabled={isStreaming} onClick={newSession}>
           <Plus className="w-4 h-4" strokeWidth={1.6} />
-          새 대화
+          {t.newChat}
         </button>
-        <div className="px-2 py-1 text-[12.5px] text-[#8B92A5]">지난 대화</div>
+        <div className="px-2 py-1 text-[12.5px] text-[#8B92A5]">{t.history}</div>
         <div className="flex-1 overflow-y-auto space-y-0.5">
-          {sessions.length === 0 && <div className="px-2 py-1 text-[13px] text-[#8B92A5]">아직 없습니다</div>}
+          {sessions.length === 0 && <div className="px-2 py-1 text-[13px] text-[#8B92A5]">{t.noHistory}</div>}
           {sessions.map((s) => {
             const locked = isStreaming && s.id === activeSessionId;
             return confirming === s.id ? (
               <div key={s.id} className="px-2 py-1.5 rounded-[6px] bg-[#181B23] text-[13px] flex items-center gap-2">
-                <span className="flex-1">삭제할까요?</span>
+                <span className="flex-1">{t.confirmDelete}</span>
                 <button
                   className="text-[#F87171] hover:underline cursor-pointer"
                   onClick={() => {
@@ -58,10 +60,10 @@ export function BeginnerSidebar() {
                     void deleteSession(s.id);
                   }}
                 >
-                  삭제
+                  {t.remove}
                 </button>
                 <button className="text-[#8B92A5] hover:text-[#E5E7EB] cursor-pointer" onClick={() => setConfirming(null)}>
-                  취소
+                  {t.cancel}
                 </button>
               </div>
             ) : (
@@ -78,8 +80,8 @@ export function BeginnerSidebar() {
                   {s.title}
                 </button>
                 <button
-                  aria-label={`${s.title} 삭제`}
-                  title="삭제"
+                  aria-label={t.removeChat(s.title)}
+                  title={t.remove}
                   disabled={locked}
                   onClick={() => setConfirming(s.id)}
                   className="w-8 h-8 grid place-items-center text-[#8B92A5] hover:text-[#F87171] cursor-pointer disabled:opacity-45"

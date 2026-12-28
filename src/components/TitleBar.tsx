@@ -22,7 +22,9 @@ export function TitleBar() {
     setBackendMode,
     isStreaming,
     setUiMode,
+    language,
   } = useStudioStore();
+  const easyMode = language === "ko" ? "쉬운 모드" : "Easy mode";
   const latest = useTelemetryStore((t) => t.latest);
   const eng = engineState(latest);
   const engColor =
@@ -37,12 +39,12 @@ export function TitleBar() {
         <button
           onClick={() => setUiMode("beginner")}
           disabled={isStreaming}
-          title={isStreaming ? "Available when the current run ends" : "Switch to the simple Korean screen"}
-          aria-label="쉬운 모드"
+          title={isStreaming ? "Available when the current run ends" : "Switch to the simple screen"}
+          aria-label={easyMode}
           className="shrink-0 text-[11px] px-1.5 py-0.5 rounded bg-[#181B23] hover:bg-[#232734] border border-[#232734] text-[#38BDF8] whitespace-nowrap flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
         >
           <Sprout className="w-3 h-3" strokeWidth={1.6} />
-          <span className="hidden md:inline">쉬운 모드</span>
+          <span className="hidden md:inline">{easyMode}</span>
         </button>
         {hardware && (
           <span className="hidden lg:inline font-mono-tabular text-[11px] text-[#8B92A5] truncate">
