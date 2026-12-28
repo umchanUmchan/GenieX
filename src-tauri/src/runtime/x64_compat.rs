@@ -17,6 +17,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::process::{Child, Command};
@@ -46,6 +47,15 @@ struct Running {
     port: u16,
     model_path: PathBuf,
     n_ctx: u32,
+    /// Started without `-ngl` because the whole model did not fit in graphics memory.
+    split: bool,
+}
+
+/// Lines llama.cpp prints when a model or its buffers do not fit in graphics memory or RAM.
+fn is_out_of_memory(line: &str) -> bool {
+    ["ErrorOutOfDeviceMemory", "ErrorOutOfHostMemory", "unable to allocate", "failed to allocate"]
+        .iter()
+        .any(|m| line.contains(m))
 }
 
 pub struct X64CompatAdapter {
@@ -131,6 +141,23 @@ impl X64CompatAdapter {
             }
         }
         args
+    }
+
+    /// The offload arguments to start llama-server with, tried in order. `-ngl 99` switches
+    /// llama.cpp's own fitting off, so a model larger than the graphics memory exits while
+    /// loading. Without `-ngl` it keeps on the card the layers that fit and runs the rest on
+    /// the CPU.
+    fn offload_plans(ngl: i32, projector: bool) -> Vec<Vec<String>> {
+        let mut plans = vec![Self::offload_args(ngl, projector)];
+        if ngl > 0 {
+            plans.push(Vec::new());
+        }
+        plans
+    }
+
+    /// True when the running model is split between the graphics card and the CPU.
+    pub async fn gpu_split(&self) -> bool {
+        self.running.lock().await.as_ref().is_some_and(|r| r.split)
     }
 
     async fn stop_locked(&self, slot: &mut Option<Running>) {
@@ -477,47 +504,83 @@ impl InferenceBackend for X64CompatAdapter {
             self.stop_locked(&mut slot).await;
         }
 
-        let port = free_port()?;
         let ngl = Self::default_ngl(&hardware::enumerate_dxcore_adapters());
         let mmproj = self.mmproj_for(&model_path);
-        let mut cmd = Command::new(&exe);
-        cmd.current_dir(&self.runtime_dir)
-            .arg("-m")
-            .arg(&model_path)
-            .args(["--host", "127.0.0.1", "--port", &port.to_string()])
-            .args(["-c", &req.n_ctx.to_string()])
-            .args(Self::offload_args(ngl, mmproj.is_some()))
-            .arg("--metrics");
-        if let Some(mmproj) = mmproj {
+        if let Some(mmproj) = &mmproj {
             (self.log)("llama-server", &format!("using projector {}", mmproj.display()));
-            cmd.arg("--mmproj").arg(mmproj);
         }
+        let out_of_memory = Arc::new(AtomicBool::new(false));
+        let log: LogSink = {
+            let (log, seen) = (self.log.clone(), out_of_memory.clone());
+            Arc::new(move |source, line| {
+                if is_out_of_memory(line) {
+                    seen.store(true, Ordering::Relaxed);
+                }
+                log(source, line);
+            })
+        };
 
-        (self.log)(
-            "llama-server",
-            &format!(
-                "starting {} on 127.0.0.1:{port} (ctx={}, ngl={ngl}{})",
-                model_path.file_name().unwrap_or_default().to_string_lossy(),
-                req.n_ctx,
-                if ngl == 0 { ", CPU-safe: no discrete GPU" } else { "" }
-            ),
-        );
-        let mut child = spawn_managed(cmd, "llama-server", self.log.clone())?;
-        let health = format!("http://127.0.0.1:{port}/health");
-        if let Err(e) =
-            wait_http_ready(&self.client, &health, &mut child, Duration::from_secs(180), false).await
-        {
-            stop_child(&mut child).await;
-            return Err(format!("llama-server did not become ready: {e}"));
+        let mut failure = String::new();
+        for (attempt, offload) in Self::offload_plans(ngl, mmproj.is_some()).into_iter().enumerate() {
+            let split = attempt > 0;
+            out_of_memory.store(false, Ordering::Relaxed);
+            let port = free_port()?;
+            let mut cmd = Command::new(&exe);
+            cmd.current_dir(&self.runtime_dir)
+                .arg("-m")
+                .arg(&model_path)
+                .args(["--host", "127.0.0.1", "--port", &port.to_string()])
+                .args(["-c", &req.n_ctx.to_string()])
+                .args(&offload)
+                .arg("--metrics");
+            if let Some(mmproj) = &mmproj {
+                cmd.arg("--mmproj").arg(mmproj);
+            }
+
+            (self.log)(
+                "llama-server",
+                &format!(
+                    "starting {} on 127.0.0.1:{port} (ctx={}, {})",
+                    model_path.file_name().unwrap_or_default().to_string_lossy(),
+                    req.n_ctx,
+                    match (split, ngl) {
+                        (true, _) => "layers split between GPU and CPU to fit".to_string(),
+                        (false, 0) => "ngl=0, CPU-safe: no discrete GPU".to_string(),
+                        (false, _) => format!("ngl={ngl}"),
+                    }
+                ),
+            );
+            let mut child = spawn_managed(cmd, "llama-server", log.clone())?;
+            let health = format!("http://127.0.0.1:{port}/health");
+            match wait_http_ready(&self.client, &health, &mut child, Duration::from_secs(180), false).await {
+                Ok(()) => {
+                    (self.log)("llama-server", "ready");
+                    *slot = Some(Running {
+                        child,
+                        port,
+                        model_path,
+                        n_ctx: req.n_ctx,
+                        split,
+                    });
+                    return Ok(());
+                }
+                Err(e) => {
+                    stop_child(&mut child).await;
+                    // A server that is still alive after the whole wait is not retried.
+                    let exited = e.starts_with("process exited early");
+                    failure = e;
+                    if !exited {
+                        break;
+                    }
+                }
+            }
         }
-        (self.log)("llama-server", "ready");
-        *slot = Some(Running {
-            child,
-            port,
-            model_path,
-            n_ctx: req.n_ctx,
-        });
-        Ok(())
+        // The last lines of a process that has just exited may still be in the pipe.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        if out_of_memory.load(Ordering::Relaxed) {
+            return Err("OUT_OF_MEMORY: This model is too large for the memory of this PC. Choose a smaller model.".into());
+        }
+        Err(format!("llama-server did not become ready: {failure}"))
     }
 
     async fn stream_chat(
@@ -635,6 +698,27 @@ mod tests {
             ["-ngl", "0", "--device", "none", "--no-mmproj-offload"]
         );
         assert_eq!(X64CompatAdapter::offload_args(99, true), ["-ngl", "99"]);
+    }
+
+    #[test]
+    fn a_graphics_card_gets_a_second_try_that_lets_llama_cpp_fit_the_model() {
+        let plans = X64CompatAdapter::offload_plans(99, true);
+        assert_eq!(plans.len(), 2);
+        assert_eq!(plans[0], ["-ngl", "99"]);
+        assert!(plans[1].is_empty());
+        // CPU mode has nothing to fall back to, and must never drop `--device none`.
+        assert_eq!(X64CompatAdapter::offload_plans(0, true), [X64CompatAdapter::offload_args(0, true)]);
+    }
+
+    #[test]
+    fn recognises_llama_cpp_out_of_memory_lines() {
+        for line in [
+            "ggml_vulkan: vk::Device::allocateMemory: ErrorOutOfDeviceMemory",
+            "llama_model_load: error loading model: unable to allocate Vulkan0 buffer",
+        ] {
+            assert!(is_out_of_memory(line), "{line}");
+        }
+        assert!(!is_out_of_memory("llama_model_load: error loading model: invalid magic"));
     }
 
     #[test]

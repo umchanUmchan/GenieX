@@ -356,6 +356,8 @@ export interface TelemetrySample {
   engine: { pid: number; name: string; rssMb: number } | null;
   gpu: EngineUtil;
   npu: EngineUtil;
+  /** The x64 engine runs part of the model on the CPU because it did not fit on the card. */
+  gpuSplit: boolean;
   throughput: Throughput | null;
   requestsProcessing: number | null;
   kvCacheRatio: number | null;

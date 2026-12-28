@@ -48,13 +48,19 @@ export function adapterLabel(a: Pick<DxCoreAdapterInfo, "kind" | "isDiscreteGpu"
   return a.isDiscreteGpu && a.dedicatedMb ? `${a.kind} · ${formatMb(a.dedicatedMb)}` : a.kind;
 }
 
-/** What the Inspector says about layer offload. In x64 CPU mode no layer leaves the CPU. */
-export function layerOffload(target: TargetMode, hasDiscreteGpu: boolean): { label: string; percent: number } {
+/**
+ * What the Inspector says about layer offload. In x64 CPU mode no layer leaves the CPU. The share
+ * is unknown (`null`) for a model that did not fit on the card and runs on both.
+ */
+export function layerOffload(
+  target: TargetMode,
+  hasDiscreteGpu: boolean,
+  gpuSplit = false,
+): { label: string; percent: number | null } {
   if (target === "wos") return { label: "GenieX (HTP / hybrid)", percent: 100 };
   if (target === "remote") return { label: "Remote GenieX (PIN)", percent: 100 };
-  return hasDiscreteGpu
-    ? { label: "x64 Vulkan (GPU offload)", percent: 100 }
-    : { label: "x64 CPU-safe (iGPU off)", percent: 0 };
+  if (!hasDiscreteGpu) return { label: "x64 CPU-safe (iGPU off)", percent: 0 };
+  return gpuSplit ? { label: "x64 Vulkan (GPU + CPU)", percent: null } : { label: "x64 Vulkan (GPU offload)", percent: 100 };
 }
 
 export function formatTps(v: number | null | undefined): string {

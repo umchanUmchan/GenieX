@@ -192,6 +192,8 @@ pub struct TelemetrySample {
     pub engine: Option<EngineProcess>,
     pub gpu: EngineUtil,
     pub npu: EngineUtil,
+    /// The x64 engine runs part of the model on the CPU because it did not fit on the card.
+    pub gpu_split: bool,
     pub throughput: Option<Throughput>,
     pub requests_processing: Option<f64>,
     pub kv_cache_ratio: Option<f64>,

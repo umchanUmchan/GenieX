@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import catalog from "../../src-tauri/models.catalog.json";
 import type { CatalogEntry, ModelCatalogEntry, RuntimeStatus, StoreSnapshot } from "../types/studio";
-import { attachmentLabelText, modelPicks, modelTitle, noticeText, setupStage, stageText, updateErrorText } from "./beginner";
+import { attachmentLabelText, chatErrorText, modelPicks, modelTitle, noticeText, setupStage, stageText, updateErrorText } from "./beginner";
 import { beginnerText } from "./beginnerText";
 import { chatText } from "./chatText";
 import { attachmentLabel } from "./audioRouter";
@@ -88,6 +88,13 @@ describe("beginner wording", () => {
     expect(attachmentLabelText(both, en)).toBe("2 photos + 3.1 s of audio");
     expect(attachmentLabelText(attachmentLabel({ images: 0, audio: { route: "stt", seconds: 12 } })!, ko)).toBe("음성 12초");
     expect(attachmentLabelText(attachmentLabel({ images: 1, audio: null })!, en)).toBe("1 photo");
+  });
+  it("says plainly when a model is too large, without the technical reason", () => {
+    for (const t of [ko, en]) {
+      expect(chatErrorText("OUT_OF_MEMORY: This model is too large.", t)).toBe(t.outOfMemory);
+      expect(chatErrorText("RUNTIME_MISSING: llama-server.exe not found", t)).toBe(t.engineMissing);
+      expect(chatErrorText("odd failure", t)).toBe(t.answerFailed + "odd failure");
+    }
   });
   it("keeps the cause of an unknown failure", () => {
     for (const t of [ko, en]) {
