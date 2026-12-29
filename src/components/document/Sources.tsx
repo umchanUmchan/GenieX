@@ -1,7 +1,7 @@
 import { FileText, TriangleAlert, X } from "lucide-react";
 import { createContext, useEffect, useRef, useState } from "react";
 import type { ChatText } from "../../lib/chatText";
-import { evidence, passageText, sentences } from "../../lib/document";
+import { evidence, passageText, sentences, withoutCitations } from "../../lib/document";
 import { documentOpen } from "../../lib/tauri";
 import type { AnswerSources } from "../../types/studio";
 
@@ -32,7 +32,9 @@ export function SourceNotes({ t, sources, answer, open, onOpen }: { t: ChatText;
   const notes = [
     sources.leftOut && t.sourceLeftOut(sources.leftOut),
     sources.readPercent && t.sourcePart(sources.readPercent),
-    sources.basis !== "missing" && /\d/.test(answer.replace(/\[\d+\]/g, "")) && t.sourceCheck,
+    sources.unfound?.length
+      ? t.sourceUnfound(sources.unfound.join(" / "))
+      : sources.basis !== "missing" && /\d/.test(withoutCitations(answer)) && t.sourceCheck,
   ].filter((n): n is string => Boolean(n));
   return (
     <div className="mt-2.5 space-y-1.5 text-[12.5px]">
@@ -81,13 +83,17 @@ export function SourcePanel({
 }) {
   const [failed, setFailed] = useState(false);
   const chosen = useRef<HTMLElement>(null);
-  useEffect(() => chosen.current?.scrollIntoView({ block: "nearest" }), [selected, sources]);
+  // The braces matter: newer WebView2 versions return a promise here, which React would take for a
+  // clean-up function and take the whole window down.
+  useEffect(() => {
+    void chosen.current?.scrollIntoView({ block: "nearest" });
+  }, [selected, sources]);
   useEffect(() => setFailed(false), [sources]);
 
   return (
     <aside
       aria-label={t.sources}
-      className="absolute inset-y-0 right-0 z-20 w-[min(340px,100%)] shadow-xl @[760px]:static @[760px]:shadow-none shrink-0 flex flex-col bg-pane border-l border-line"
+      className="absolute inset-y-0 right-0 z-20 w-[min(360px,100%)] shadow-xl @[760px]:static @[760px]:shadow-none shrink-0 flex flex-col bg-pane border-l border-line"
     >
       <div className="flex items-center gap-2 px-4 py-2.5 border-b border-line">
         <span className="font-semibold text-[14px] shrink-0">{t.sources}</span>
@@ -98,7 +104,7 @@ export function SourcePanel({
           <X className="w-4 h-4" strokeWidth={1.6} />
         </button>
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 [word-break:keep-all]">
         {sources.basis === "similar" && <p className="mb-3 text-[12.5px] text-muted">{t.sourceSimilar}</p>}
         {sources.passages.map((p, i) => {
           const at = evidence(p, answer);

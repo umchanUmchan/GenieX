@@ -206,7 +206,8 @@ export function ChatPlayground() {
     if (scrollRef.current && stickRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [turns, activeTab]);
+    // The box below grows and shrinks with the document in it.
+  }, [turns, activeTab, doc, attach.reading, attach.problem]);
 
   // This view stays mounted while hidden: refresh on return, and turn the mic off on leaving
   // (its Stop button is out of sight).

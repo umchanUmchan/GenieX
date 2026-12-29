@@ -26,9 +26,10 @@ export function useAttachDocument(t: ChatText) {
     const mine = ++ticket.current;
     setProblem(null);
     setReading(file.name);
-    let code: DocErrorCode | null = "broken";
+    const path = "path" in file ? file.path : undefined;
+    // A file read by its path fails before it is opened only when it is gone.
+    let code: DocErrorCode | null = path === undefined ? "broken" : "missing";
     try {
-      const path = "path" in file ? file.path : undefined;
       let result;
       if (path !== undefined) result = await documentReadPath(path, password);
       else if ((file as File).size > MAX_BYTES) result = { document: null, error: "tooBig" as const };

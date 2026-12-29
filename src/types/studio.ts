@@ -137,6 +137,7 @@ export type DocErrorCode =
   | "tooBig"
   | "unsupported"
   | "broken"
+  | "missing"
   | "tooSlow";
 
 /** A piece of a document short enough to show a model next to others. */
@@ -170,6 +171,8 @@ export interface AnswerSources {
   readPercent?: number;
   /** A sentence meant for an AI, not for the reader. It was not shown to the model. */
   leftOut?: string;
+  /** Figures in the reply that the document does not have as they are written. */
+  unfound?: string[];
 }
 
 export interface LogLine {

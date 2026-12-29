@@ -82,12 +82,17 @@ export function toPassages(blocks: DocBlock[]): Passage[] {
       }
       continue;
     }
-    // "(단위: 만 원)" belongs to the table under it.
-    const caption = text.length && text[text.length - 1].length <= 40 ? text.pop()! : "";
-    flush();
+    // The few sentences above a table say what it is about, and "(단위: 만 원)" is needed with
+    // every part of it.
+    const caption = text.length && text[text.length - 1].length <= 40 ? text[text.length - 1] : "";
+    let intro = text.join("\n");
     const [header, ...rows] = b.rows;
+    text = [];
     let some: string[][] = [];
-    const add = () => out.push({ head, text: caption, rows: [header, ...some], page: b.page });
+    const add = () => {
+      out.push({ head, text: intro, rows: [header, ...some], page: b.page });
+      intro = caption;
+    };
     for (const row of rows) {
       if (some.length && [header, ...some, row].map(rowText).join("\n").length > TABLE_CHARS) {
         add();
@@ -378,6 +383,9 @@ export function citations(answer: string, count: number): number[] {
   return [...new Set(all)].filter((n) => n >= 1 && n <= count);
 }
 
+/** Figures of two digits or more, as they compare: "15,400,000원" is 15400000. */
+const figures = (text: string) => terms(text).filter((t) => /^\d.*\d$/.test(t));
+
 const NOT_FOUND = /^[\s*"“]*(문서에(는|서)?\s?(\S+\s){0,3}(없습니다|찾을 수 없)|(this is )?not in the document)/i;
 
 /** How much of `claim` is in `text`. Figures say more than words. */
@@ -410,9 +418,26 @@ export function answerSources(request: DocumentRequest, answer: string): AnswerS
     const near = all.filter((n) => score[shown[n - 1]] > 0).sort((a, b) => score[shown[b - 1]] - score[shown[a - 1]]);
     return { name, basis: "missing", passages: near.slice(0, 1).map(at), ...extra };
   }
+  const inDocument = new Set(figures([doc.title, request.question, ...doc.passages.map((p) => `${p.head}\n${passageText(p)}`)].join("\n")));
+  const strange = [...withoutCitations(answer).matchAll(/\d[\d,.]*\d/g)].map(([f]) => f);
+  const unfound = [...new Set(strange)].filter((f) => figures(f).some((x) => !inDocument.has(x))).slice(0, 5);
+  const more = { ...extra, ...(unfound.length ? { unfound } : {}) };
+
   const cited = citations(answer, shown.length);
-  if (cited.length) return { name, basis: "cited", passages: cited.map(at), ...extra };
-  return { name, basis: "similar", passages: best(answer, 2).map(at), ...extra };
+  if (!cited.length) return { name, basis: "similar", passages: best(answer, 2).map(at), ...more };
+  const passages = cited.map((n) => {
+    // Small models sometimes write the number of the passage next to the right one. The figures
+    // show it: when the named passage has none of them, the one that has them takes its place.
+    const claim = claimFor(answer, n);
+    const wanted = figures(claim);
+    const has = (m: number) => {
+      const there = new Set(figures(passageText(at(m))));
+      return wanted.some((f) => there.has(f));
+    };
+    const right = wanted.length && !has(n) ? best(claim, shown.length).find((m) => has(m)) : undefined;
+    return { ...at(right ?? n), n };
+  });
+  return { name, basis: "cited", passages, ...more };
 }
 
 /** The lines of a reply that name passage `n`; the whole reply when none does. */
@@ -426,7 +451,7 @@ export function evidence(passage: Passage & { n: number }, answer: string): { ro
   const claim = new Set(terms(claimFor(answer, passage.n)));
   const closest = (texts: string[], from: number) => {
     let best = -1;
-    let most = 1;
+    let most = 2;
     texts.forEach((text, i) => {
       const s = i < from ? 0 : overlap(claim, text);
       if (s > most) [best, most] = [i, s];

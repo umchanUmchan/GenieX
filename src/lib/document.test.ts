@@ -157,6 +157,16 @@ describe("what an answer rests on", () => {
     expect(linkCitations(answer, s)).toBe("중도금은 15,400,000원입니다. [1](#source-1)\n하루 1,000분의 1.5를 냅니다. [2](#source-2)");
   });
 
+  it("shows the passage with the figures when the reply names its neighbour", () => {
+    const s = answerSources(r, `중도금은 15,400,000원입니다. [${late}]`);
+    expect(s.passages[0]).toMatchObject({ head: "제3조 (계약 금액과 지급)", n: late });
+  });
+
+  it("points out figures that the document does not have", () => {
+    expect(answerSources(r, "중도금은 15,400,000원, 잔금은 99,000,000원입니다. [1]").unfound).toEqual(["99,000,000"]);
+    expect(answerSources(r, "1. 총 38500000원\n2. 10일 이내 [2]").unfound).toBeUndefined();
+  });
+
   it("looks for the closest passage when the reply names none", () => {
     const s = answerSources(r, "중도금은 15,400,000원입니다.");
     expect(s.basis).toBe("similar");
