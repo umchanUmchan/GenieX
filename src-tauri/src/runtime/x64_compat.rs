@@ -40,6 +40,10 @@ const BATCH_TOKENS: &str = "512";
 /// Without it, that is 8 GB. Set in the environment because a build that does not know the
 /// setting ignores it there, but would not start with an unknown argument.
 const KEPT_CHATS_ENV: &str = "LLAMA_ARG_CACHE_RAM";
+/// How strongly, and over how many of the last tokens, words already used are held back in replies
+/// to pictures by the model below. See `repeats_on_pictures`.
+const REPEAT_PENALTY: f64 = 1.1;
+const REPEAT_WINDOW: u32 = 256;
 const DOWNLOAD_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 /// Longest silence accepted from a download server. There is no total timeout: files are large.
 const DOWNLOAD_STALL_TIMEOUT: Duration = Duration::from_secs(60);
@@ -274,6 +278,10 @@ impl X64CompatAdapter {
             "chat_template_kwargs".into(),
             json!({ "enable_thinking": req.enable_think }),
         );
+        if req.image_count() > 0 && repeats_on_pictures(&req.model) {
+            body.insert("repeat_penalty".into(), json!(REPEAT_PENALTY));
+            body.insert("repeat_last_n".into(), json!(REPEAT_WINDOW));
+        }
         body
     }
 
@@ -487,6 +495,13 @@ pub fn first_release_with<T>(
     Err(last_err
         .map(|e| format!("{e} (looked through the most recent releases)"))
         .unwrap_or_else(|| "GitHub returned no releases".to_string()))
+}
+
+/// Qwen3-VL-2B often gets stuck on a phrase when it describes a picture in Korean: 21 of 162 replies,
+/// and 2 of 162 with the penalty, which did not make its answers worse. Qwen3.5-4B never got stuck
+/// and made a few more mistakes with it, so only the model that was seen to need it gets it.
+fn repeats_on_pictures(model: &str) -> bool {
+    model.to_ascii_lowercase().contains("qwen3-vl-2b")
 }
 
 /// The vision/audio projector that belongs to `model`: one named after the
@@ -843,6 +858,25 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    #[test]
+    fn holds_repeats_back_only_for_pictures_with_the_model_that_gets_stuck() {
+        let body = |model: &str, extra: Value| {
+            let mut v = json!({ "model": model, "prompt": "hi" });
+            v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            X64CompatAdapter::chat_body(&serde_json::from_value(v).unwrap())
+        };
+        let small = "local-gguf/Qwen3-VL-2B-Instruct-Q4_0.gguf";
+        let picture = json!({ "images": ["data:image/png;base64,AAAA"] });
+        // A follow-up question sends the picture again as part of the chat so far.
+        let follow_up = json!({ "history": [{ "role": "user", "content": "a", "images": ["data:image/png;base64,AAAA"] }] });
+        for asked in [picture.clone(), follow_up] {
+            let b = body(small, asked);
+            assert_eq!((&b["repeat_penalty"], &b["repeat_last_n"]), (&json!(1.1), &json!(256)));
+        }
+        assert!(body(small, json!({})).get("repeat_penalty").is_none());
+        assert!(body("local-gguf/Qwen3.5-4B-Q4_0.gguf", picture).get("repeat_penalty").is_none());
     }
 
     #[test]
