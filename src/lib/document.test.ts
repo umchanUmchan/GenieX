@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AttachedDocument, ChatTurn, DocBlock } from "../types/studio";
 import { chatText } from "./chatText";
+import { textTokens } from "./chatHistory";
 import {
   answerSources,
   attachDocument,
@@ -246,6 +247,22 @@ describe("what an answer rests on", () => {
 it("reads and removes passage numbers in the ways models write them", () => {
   expect(citations("가 [2], 나 [1, 3] 다 [문단 2] [7]", 5)).toEqual([2, 1, 3]);
   expect(withoutCitations("금액은 5원입니다 [1]. 배열 a[i]와 [링크](x)는 그대로 [2, 3]")).toBe("금액은 5원입니다. 배열 a[i]와 [링크](x)는 그대로");
+});
+
+it("reads other passages of a long document when a question is asked again", () => {
+  const blocks = Array.from({ length: 40 }, (_, i) => [heading(`제${i + 1}조`), text(`${i === 3 ? "주차" : "경조사"} 규정 ${i} ${"가나다라 ".repeat(40)}`)]).flat();
+  const doc = attachDocument("규정.pdf", { pages: 20, blocks, chars: 9000, hiddenChars: 0, incomplete: false, unreadPages: [] });
+  const shown = (tries: number, nCtx = 4096) => documentRequest(doc, "주차는 되나요?", [], nCtx, tries).shown;
+  const first = shown(0);
+  expect(first).toContain(3);
+  const [second, third] = [shown(1), shown(2)];
+  for (const s of [second, third]) expect(s).toEqual(expect.arrayContaining(first));
+  const added = second.filter((i) => !first.includes(i));
+  expect(added.length).toBeGreaterThan(0);
+  expect(third.length).toBeGreaterThan(first.length);
+  expect(third.some((i) => added.includes(i))).toBe(false);
+  // However often it is asked, there is room left for the reply.
+  for (const tries of [1, 5, 99]) expect(textTokens(documentRequest(doc, "주차는 되나요?", [], 4096, tries).prompt)).toBeLessThan(4096 * 0.55);
 });
 
 it("warns about models under 3B only", () => {

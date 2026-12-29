@@ -317,13 +317,18 @@ function overview(passages: Passage[], room: number): number[] {
   return picked.sort((a, b) => a - b);
 }
 
+/** How well each passage matches a question. */
+function relevance(passages: Passage[], question: string, before: string): number[] {
+  // "그럼 잔금은요?" says little by itself, so the question before it counts a little too.
+  const now = scores(passages, question.replace(FILLER, " "));
+  const earlier = scores(passages, before.replace(FILLER, " "));
+  return now.map((s, i) => s + earlier[i] * 0.3);
+}
+
 function pick(doc: AttachedDocument, question: string, before: string, task: DocumentTask, nCtx: number): number[] {
   const { passages } = doc;
   if (task !== "summary") {
-    // "그럼 잔금은요?" says little by itself, so the question before it counts a little too.
-    const now = scores(passages, question.replace(FILLER, " "));
-    const earlier = scores(passages, before.replace(FILLER, " "));
-    const total = now.map((s, i) => s + earlier[i] * 0.3);
+    const total = relevance(passages, question, before);
     if (total.some((s) => s > 0)) {
       let room = Math.min(ASK_TOKENS, nCtx / 4);
       const best = total.map((_, i) => i).filter((i) => total[i] > 0).sort((a, b) => total[b] - total[a] || a - b);
@@ -341,19 +346,46 @@ function pick(doc: AttachedDocument, question: string, before: string, task: Doc
   return overview(passages, nCtx * 0.35);
 }
 
+/**
+ * For a question that is asked again: the passages it had, and others it has not had yet. The words
+ * of a question can miss the right one ("할머니" is "조부모" in the document), and with the same
+ * passages the model gave the same reply every time.
+ */
+function pickMore(doc: AttachedDocument, first: number[], score: number[], nCtx: number, tries: number): number[] {
+  const { passages } = doc;
+  const room = nCtx * 0.45 - first.reduce((sum, i) => sum + cost(passages[i]), 0);
+  let left = passages.map((_, i) => i).filter((i) => !first.includes(i));
+  for (;;) {
+    let free = room;
+    const found = left.filter((i) => score[i] > 0).sort((a, b) => score[b] - score[a] || a - b);
+    const more = found.filter((i) => {
+      const c = cost(passages[i]);
+      if (c > free) return false;
+      free -= c;
+      return true;
+    });
+    const others = left.filter((i) => !found.includes(i));
+    more.push(...overview(others.map((i) => passages[i]), free).map((n) => others[n]));
+    if (--tries <= 0 || !more.length || more.length === left.length) return [...first, ...more].sort((a, b) => a - b);
+    left = left.filter((i) => !more.includes(i));
+  }
+}
+
 /** A document this short goes along whole. */
 function fits(doc: AttachedDocument, nCtx: number): boolean {
   const room = nCtx * 0.35;
   return doc.chars / 3 < room && doc.passages.reduce((sum, p) => sum + cost(p), 0) <= room;
 }
 
-export function documentRequest(doc: AttachedDocument, question: string, turns: ChatTurn[], nCtx: number): DocumentRequest {
+/** @param tries replies the question has had already */
+export function documentRequest(doc: AttachedDocument, question: string, turns: ChatTurn[], nCtx: number, tries = 0): DocumentRequest {
   const t = wording(question);
   const task = taskOf(question);
   const leftOut: string[] = [];
   const whole = fits(doc, nCtx);
   const before = turns.filter((x) => x.role === "user").pop()?.content ?? "";
-  const shown = whole ? doc.passages.map((_, i) => i) : pick(doc, question, before, task, nCtx);
+  let shown = whole ? doc.passages.map((_, i) => i) : pick(doc, question, before, task, nCtx);
+  if (!whole && tries && task !== "summary") shown = pickMore(doc, shown, relevance(doc.passages, question, before), nCtx, tries);
   const body = `${t.open}\n${numbered(doc, shown, leftOut)}\n${t.close}`;
   const intro = t.system(doc.title.replace(/["\n]/g, " "));
   const asked = `${t.question}${question}\n\n${t.rules[task]}`;

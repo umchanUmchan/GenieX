@@ -496,12 +496,13 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const last = opts?.again ? lastQuestion(state.turns) : null;
     // What was said before the question.
     const past = last ? state.turns.slice(0, last.at) : state.turns;
+    const tries = state.turns.slice(past.length).filter((t) => t.role === "assistant" && t.content.trim()).length;
 
     // A question with a picture or a recording is about that, not about the document. One that is
     // asked again is still about what it was about, whatever is attached by now.
     const about =
       state.document && !hasImage && !audios.length && (!last || last.document?.name === state.document.name)
-        ? documentRequest(state.document, clean, past, state.contextLength)
+        ? documentRequest(state.document, clean, past, state.contextLength, tries)
         : null;
 
     const attachmentLabel =
