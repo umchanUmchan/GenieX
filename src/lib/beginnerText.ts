@@ -82,7 +82,7 @@ const KO = {
     photos: { title: "사진 이해", why: "사진이나 화면을 보여 주고 물어볼 수 있습니다." },
     light: { title: "가벼운 모델", why: "크기가 작습니다. 대신 답변이 단순할 수 있습니다." },
     tiny: { title: "가벼운 모델", why: "크기가 아주 작습니다. 대신 답변이 단순할 수 있습니다." },
-    strong: { title: "더 큰 모델", why: "어려운 질문에 더 잘 답합니다. 대신 답이 느리고 용량이 큽니다." },
+    strong: { title: "더 큰 모델", why: "답이 마음에 들지 않을 때 써 볼 만합니다. 대신 느리고 용량이 큽니다." },
   },
   notices: {
     downloaded: "모델을 받았습니다. 이제 대화할 수 있습니다.",
@@ -238,7 +238,7 @@ const EN: BeginnerText = {
     photos: { title: "Understands photos", why: "Show it a photo or your screen and ask about it." },
     light: { title: "Light model", why: "A smaller download, but the answers can be simpler." },
     tiny: { title: "Light model", why: "A very small download, but the answers can be simpler." },
-    strong: { title: "Larger model", why: "Better at hard questions, but slower and a big download." },
+    strong: { title: "Larger model", why: "Worth a try when the answers are not good enough. It is slower and a big download." },
   },
   notices: {
     downloaded: "The model is ready. You can start chatting.",
