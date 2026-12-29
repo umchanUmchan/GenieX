@@ -96,6 +96,8 @@ export interface ChatTurn {
   attachmentLabel?: string;
   /** Pictures of a user turn (Data URLs). Kept in memory only: a reopened chat has none. */
   images?: string[];
+  /** Recordings the model heard itself, as sent. In memory only, like the pictures. */
+  audios?: string[];
   engineBadge?: string;
   ttftMs?: number;
   decodeTps?: number;

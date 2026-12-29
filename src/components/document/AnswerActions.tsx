@@ -1,5 +1,5 @@
 import { Check, Copy, Download, Mail } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { ChatText } from "../../lib/chatText";
 import { withoutCitations } from "../../lib/document";
 import { fileNameFor, toBlocks, toMailHtml, toPlainText } from "../../lib/richText";
@@ -10,7 +10,19 @@ import type { AnswerSources } from "../../types/studio";
 type Action = "copy" | "mail" | "word";
 
 /** Under a finished reply: take it along to a mail or a Word file. */
-export function AnswerActions({ t, answer, sources, question }: { t: ChatText; answer: string; sources?: AnswerSources; question: string }) {
+export function AnswerActions({
+  t,
+  answer,
+  sources,
+  question,
+  children,
+}: {
+  t: ChatText;
+  answer: string;
+  sources?: AnswerSources;
+  question: string;
+  children?: ReactNode;
+}) {
   const [done, setDone] = useState<Action | null>(null);
   const [failed, setFailed] = useState<Action | null>(null);
   /** The dialog for the Word file is open. */
@@ -80,6 +92,7 @@ export function AnswerActions({ t, answer, sources, question }: { t: ChatText; a
           {failed === "word" ? t.saveWordFailed : t.copyFailed}
         </span>
       )}
+      {children}
     </div>
   );
 }

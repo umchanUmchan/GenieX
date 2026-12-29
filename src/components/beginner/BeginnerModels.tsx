@@ -10,7 +10,7 @@ import { useBeginnerText } from "./useBeginnerText";
 
 export function BeginnerModels() {
   const t = useBeginnerText();
-  const { models, target, activeModelId, selectModel, catalogLoaded, isStreaming } = useStudioStore();
+  const { models, target, activeModelId, selectModel, catalogLoaded, isStreaming, hardware } = useStudioStore();
   const { snapshot, snapshotError, transfer, notice, refresh, obtain, cancelTransfer, dismissNotice } = useModelStore();
 
   useEffect(() => {
@@ -18,7 +18,7 @@ export function BeginnerModels() {
   }, [refresh]);
 
   const mine = modelsForTarget(models, target);
-  const picks = snapshot ? modelPicks(snapshot, target) : [];
+  const picks = snapshot ? modelPicks(snapshot, target, hardware?.totalRamGb ?? null) : [];
   const readError = snapshotError ?? snapshot?.geniexError;
 
   return (

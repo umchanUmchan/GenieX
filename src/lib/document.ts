@@ -12,6 +12,7 @@ import type {
   Passage,
 } from "../types/studio";
 import { chatHistory, textTokens } from "./chatHistory";
+import { modelBillions } from "./storeLogic";
 
 export const DOCUMENT_FILE = /\.(docx?|pdf|hwpx?|txt|md)$/i;
 
@@ -528,8 +529,6 @@ export function linkCitations(answer: string, sources: AnswerSources): string {
 
 /** Models under 3B made answers up or missed them in the same trial (0.6B found 12 of 32, 4B 29). */
 export function isSmallModel(id: string): boolean {
-  const name = id.slice(id.lastIndexOf("/") + 1);
-  if (/[-_ ]\d+m(?![a-z])/i.test(name)) return true;
-  const size = name.match(/[-_ ](\d+(?:[._]\d+)?)b(?![a-z])/i);
-  return size ? Number(size[1].replace("_", ".")) < 3 : false;
+  const billions = modelBillions(id);
+  return billions !== null && billions < 3;
 }

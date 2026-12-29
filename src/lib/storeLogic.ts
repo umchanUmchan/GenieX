@@ -172,6 +172,17 @@ export function entryView(
   };
 }
 
+/** The billions of parameters a model's name gives ("Qwen3-4B-Q4_0"), or null. */
+export function modelBillions(id: string): number | null {
+  const size = id.slice(id.lastIndexOf("/") + 1).match(/[-_ ](\d+(?:[._]\d+)?)([bm])(?![a-z])/i);
+  return size ? Number(size[1].replace("_", ".")) / (/m/i.test(size[2]) ? 1000 : 1) : null;
+}
+
+/** Whether a model file of this size leaves Windows and other programs enough room. */
+export function fitsMemory(sizeGb: number, ramGb: number | null): boolean {
+  return ramGb === null || sizeGb + 2 <= ramGb * 0.8;
+}
+
 /** 0-100 for a progress event, or null when the size is unknown. */
 export function progressPercent(p: InstallProgress): number | null {
   if (p.total === null || p.total <= 0) return null;

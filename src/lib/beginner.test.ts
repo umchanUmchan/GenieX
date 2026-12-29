@@ -35,17 +35,26 @@ describe("setup stage", () => {
 
 describe("model picks", () => {
   it("offers three open models of the catalog on each platform", () => {
-    for (const s of [modelPicks(snap({}), "wos"), modelPicks(snap({ platform: "x64", geniexFound: false, geniexModels: null }), "x64")]) {
+    for (const s of [modelPicks(snap({}), "wos", 32), modelPicks(snap({ platform: "x64", geniexFound: false, geniexModels: null }), "x64", 32)]) {
       expect(s).toHaveLength(3);
       expect(s.every((p) => !p.entry.gated)).toBe(true);
     }
   });
   it("leaves out what is installed or cannot be obtained", () => {
-    const installed = modelPicks(snap({ geniexModels: [{ name: "qualcomm/Qwen3-4B-Instruct-2507" }] }), "wos");
+    const installed = modelPicks(snap({ geniexModels: [{ name: "qualcomm/Qwen3-4B-Instruct-2507" }] }), "wos", 7.7);
     expect(installed.map((p) => p.entry.id)).not.toContain("aihub:qwen3_4b_instruct_2507");
     expect(installed).toHaveLength(2);
-    expect(modelPicks(snap({ geniexFound: false, geniexModels: null }), "wos")).toEqual([]);
-    expect(modelPicks(snap({}), "remote")).toEqual([]);
+    expect(modelPicks(snap({ geniexFound: false, geniexModels: null }), "wos", 32)).toEqual([]);
+    expect(modelPicks(snap({}), "remote", 32)).toEqual([]);
+  });
+  it("offers the strong model only next to a usual one, on a PC that can hold it", () => {
+    const strong = (name: string, ramGb: number | null) =>
+      modelPicks(snap({ geniexModels: [{ name }] }), "wos", ramGb).some((p) => p.kind === "strong");
+    expect(strong("qualcomm/Qwen3-4B-Instruct-2507", 15.7)).toBe(true);
+    expect(strong("qualcomm/Qwen3-4B-Instruct-2507", 7.7)).toBe(false);
+    expect(strong("qualcomm/Qwen3-4B-Instruct-2507", null)).toBe(false);
+    expect(strong("qualcomm/Qwen3-1.7B", 32)).toBe(false);
+    expect(strong("qualcomm/Qwen3-8B", 32)).toBe(false);
   });
 });
 
