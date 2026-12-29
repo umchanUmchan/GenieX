@@ -233,8 +233,8 @@ const KO = {
   question: "질문: ",
   rules: {
     ask:
-      "위 문단에 적힌 내용만으로 짧게 답하세요.\n- 답 끝에 근거로 쓴 문단 번호를 [1]처럼 붙이세요.\n" +
-      '- 숫자, 날짜, 조건은 문단에 적힌 그대로 옮기세요.\n- 문단에 답이 없으면 추측하지 말고 "문서에 없습니다."라고만 답하세요.',
+      "위 문단에 적힌 내용만으로 짧게 답하세요.\n- 답 끝에 그 내용이 있는 문단의 번호만 [1]처럼 붙이세요.\n" +
+      '- 질문과 관련된 금액, 날짜, 조건은 빠뜨리지 말고 문단에 적힌 그대로 쓰세요.\n- 문단에 답이 없으면 추측하지 말고 "문서에 없습니다."라고만 답하세요.',
     summary:
       "중요한 내용을 다섯 줄 안팎의 목록으로 쓰세요.\n- 각 줄 끝에 근거로 쓴 문단 번호를 [1]처럼 붙이세요.\n" +
       "- 숫자와 날짜는 문단에 적힌 그대로 옮기고, 문단에 없는 내용은 쓰지 마세요.",
@@ -252,8 +252,8 @@ const EN: typeof KO = {
   question: "Question: ",
   rules: {
     ask:
-      "Answer briefly, only from the passages above.\n- End the answer with the number of the passage it rests on, like [1].\n" +
-      '- Copy numbers, dates and conditions exactly.\n- If the passages do not have the answer, do not guess: reply only "Not in the document."',
+      "Answer briefly, only from the passages above.\n- End the answer with only the number of the passage it is in, like [1].\n" +
+      '- Include the amounts, dates and conditions that matter, exactly as written.\n- If the passages do not have the answer, do not guess: reply only "Not in the document."',
     summary:
       "List the main points in about five lines.\n- End each line with the number of the passage it rests on, like [1].\n" +
       "- Copy numbers and dates exactly, and add nothing that is not in the passages.",
