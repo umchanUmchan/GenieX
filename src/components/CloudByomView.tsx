@@ -197,7 +197,7 @@ export function CloudByomView() {
             Turn your own model into a file for the Snapdragon NPU. Your API token stays in the Windows Credential Manager.
           </p>
         </div>
-        <label className="flex items-center gap-2 text-[12px] text-muted cursor-pointer" title={ko ? "화면을 보여 줄 때 작업 ID와 이름, 파일 이름, 저장 경로를 가립니다" : "Hide job ids, names, file names and folders while others see your screen"}>
+        <label className="flex items-center gap-2 text-[12px] text-muted cursor-pointer" title={ko ? "화면을 보여 줄 때 작업 ID와 이름, 파일 이름, 저장 경로, 토큰 끝자리를 가립니다" : "Hide job ids, names, file names, folders and the end of the token while others see your screen"}>
           <EyeOff className="w-3.5 h-3.5" strokeWidth={1.6} />
           {ko ? "이름 가리기" : "Hide names"}
           <input type="checkbox" checked={hideNames} onChange={(e) => setHideNames(e.target.checked)} className="accent-brand" />
@@ -242,7 +242,7 @@ export function CloudByomView() {
             <span className="w-[20px] font-mono-tabular text-muted">2</span>
             <span className="text-fg w-[190px]">API token</span>
             <span className={`font-mono-tabular text-[11px] w-[88px] ${status?.tokenSaved ? "text-ok" : "text-muted"}`}>
-              {status?.tokenSaved ? `saved ${status.tokenHint ?? ""}` : "not saved"}
+              {status?.tokenSaved ? maskSentence(`saved ${status.tokenHint ?? ""}`) : "not saved"}
             </span>
             <input
               type="password"

@@ -92,7 +92,7 @@ describe("a larger model", () => {
     geniexError: null,
   });
   const find = (models: ModelCatalogEntry[], active: ModelCatalogEntry, patch = {}) =>
-    biggerModel({ models, activeModelId: active.id, target: "x64", ramGb: 31.7, snapshot: snapshot(models), vision: false, ...patch });
+    biggerModel({ models, activeModelId: active.id, target: "x64", ramGb: 31.7, snapshot: snapshot(models), vision: false, document: false, ...patch });
 
   it("is the next step up of those on this PC", () => {
     expect(find([m4, m14, coder, m8], m4)).toEqual({ kind: "ready", model: m8 });
@@ -117,6 +117,19 @@ describe("a larger model", () => {
     expect(find([m4], m4, { snapshot: null })).toEqual({ kind: "checking" });
     expect(find([m4, m8], m8)).toEqual({ kind: "none" });
     expect(find([m4, m8], m4, { target: "remote" })).toEqual({ kind: "none" });
+  });
+
+  it("is of the same series when the question is about a document", () => {
+    const gemma = gguf("Gemma-4-E4B-it", 9.7);
+    const doc = { document: true };
+    expect(find([m4, gemma], m4)).toEqual({ kind: "ready", model: gemma });
+    expect(find([m4, gemma, m14], m4, doc)).toEqual({ kind: "ready", model: m14 });
+    expect(find([m4, gemma], m4, doc)).toEqual({ kind: "get", name: "Qwen3 8B" });
+    expect(find([m4, m8, gemma], m8, doc)).toEqual({ kind: "unlike" });
+    expect(find([m4, m8], m8, doc)).toEqual({ kind: "none" });
+    expect(find([vl2, m4], vl2, doc)).toEqual({ kind: "ready", model: m4 });
+    // A name without a size does not tell its series.
+    expect(find([gguf("my-model", 2.4), m8], gguf("my-model", 2.4), doc)).toEqual({ kind: "unlike" });
   });
 
   it("goes by the file size when the name says nothing", () => {

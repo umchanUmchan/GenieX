@@ -35,6 +35,8 @@ const NAME_SLOTS: [before: string, after: string][] = [
 
 // A colon, quote or line end cannot be part of a Windows path, so the reason after a path stays.
 const WINDOWS_PATH = /(?:\b[A-Za-z]:[\\/]|\\\\|\.{1,2}[\\/])[^:"<>|?*\r\n]*/g;
+/** The last characters of the API token, shown to tell one token from another. */
+const TOKEN_END = /(\bsaved \(?)…\S{4}/g;
 /** With the folders in front of it, when written as a relative path. */
 const MODEL_FILE = /(?:[^\s\\/:"'()<>]+[\\/])*[^\s\\/:"'()<>]+\.(?:onnx|data|encodings|pt2|pth|pt|dlc|bin|zip|so)\b/gi;
 /**
@@ -55,7 +57,7 @@ export function maskMessage(text: string, known: string[] = []): string {
     // What is around the name is the app's own wording, with example file names to keep.
     if (to >= 0) return `${text.slice(0, from + before.length)}(name hidden)${text.slice(to)}`;
   }
-  let out = text.replace(WINDOWS_PATH, "(path hidden)");
+  let out = text.replace(WINDOWS_PATH, "(path hidden)").replace(TOKEN_END, "$1…****");
   // Longest first, so a name is not cut up by a shorter one inside it.
   for (const name of [...new Set(known)].filter((n) => n.length >= 3).sort((a, b) => b.length - a.length)) {
     out = out.split(name).join(maskText(name));

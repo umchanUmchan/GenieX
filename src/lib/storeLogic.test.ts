@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   modelBillions,
+  modelFamily,
   bestDecodeByContext,
   canonicalModelName,
   chipsetLabel,
@@ -195,6 +196,10 @@ describe("helpers", () => {
   it("reads the size of a model from its name", () => {
     const names = ["local-gguf/Qwen3-4B-Q4_0", "qualcomm/Qwen3-1.7B", "unsloth/gemma-3-270m-it", "google/gemma-4-26B-A4B-it", "my-model"];
     expect(names.map(modelBillions)).toEqual([4, 1.7, 0.27, 26, null]);
+    const same = ["local-gguf/Qwen3-4B-Q4_0", "qualcomm/Qwen3-4B-Instruct-2507", "Qwen/Qwen3-8B-GGUF:Q4_0", "Qwen3 8B", "Qwen3-VL-2B-Instruct-Q4_0"];
+    expect(same.map(modelFamily)).toEqual(same.map(() => "qwen3"));
+    const others = ["Gemma-4-E4B-it", "Qwen3.5-4B-Q4_K_M", "Qwen2.5-Coder-7B", "Qwen3_1.7B", "my-model"];
+    expect(others.map(modelFamily)).toEqual(["gemma-4", "qwen3.5", "qwen2.5-coder", "qwen3", null]);
   });
   it("treats a row without precisions as present", () => {
     expect(geniexHasQuant({ name: "a" }, "Q4_0")).toBe(true);

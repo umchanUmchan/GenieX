@@ -2,7 +2,7 @@
 import type { ChatTurn, ModelCatalogEntry, StoreSnapshot, TargetMode } from "../types/studio";
 import { modelPicks } from "./beginner";
 import { lastAt } from "./replies";
-import { fitsMemory, modelBillions, modelsForTarget, replacementModel } from "./storeLogic";
+import { fitsMemory, modelBillions, modelFamily, modelsForTarget, replacementModel } from "./storeLogic";
 
 /**
  * A model answers the same question in the same way when nothing is left to chance, and answers
@@ -46,6 +46,8 @@ export type BiggerModel =
   /** Not on this PC yet: the Models screen offers it. */
   | { kind: "get"; name: string }
   | { kind: "checking" }
+  /** There are larger ones, but of another series, and the question is about a document. */
+  | { kind: "unlike" }
   | { kind: "none" };
 
 /** From about 4B to 8B: less of a step hardly changes the answers. */
@@ -60,6 +62,7 @@ export function biggerModel(s: {
   /** Null until it was read. */
   snapshot: StoreSnapshot | null;
   vision: boolean;
+  document: boolean;
 }): BiggerModel {
   // What a remote host has, and how much memory, is not known here.
   if (s.target === "remote") return { kind: "none" };
@@ -68,14 +71,21 @@ export function biggerModel(s: {
   // The size of a Q4_0 file says it too, when the name does not.
   const billions = (m: ModelCatalogEntry) => modelBillions(m.id) ?? m.estRamGb / 0.6;
   const least = STEP * (current ? billions(current) : (modelBillions(s.activeModelId) ?? Infinity));
-  const model = mine
+  // Larger is not better at documents by itself: Gemma 4 E4B got 19 of 30 answers right where
+  // Qwen3 4B got 28, and mostly said that what was there was not.
+  const family = modelFamily(s.activeModelId);
+  const suits = (name: string) => !s.document || (family !== null && modelFamily(name) === family);
+  const larger = mine
     .filter((m) => billions(m) >= least && fitsMemory(m.estRamGb, s.ramGb))
     .filter((m) => !/coder/i.test(m.id) && (!s.vision || m.capabilities.includes("Vision")))
-    .sort((a, b) => billions(a) - billions(b) || a.estRamGb - b.estRamGb)[0];
+    .sort((a, b) => billions(a) - billions(b) || a.estRamGb - b.estRamGb);
+  const model = larger.find((m) => suits(m.id));
   if (model) return { kind: "ready", model };
   if (!s.snapshot) return { kind: "checking" };
-  const pick = modelPicks(s.snapshot, s.target, s.ramGb).find(
+  const picks = modelPicks(s.snapshot, s.target, s.ramGb).filter(
     ({ entry }) => entry.paramsB >= least && (!s.vision || entry.capabilities.includes("image")),
   );
-  return pick ? { kind: "get", name: pick.entry.name } : { kind: "none" };
+  const pick = picks.find(({ entry }) => suits(entry.name));
+  if (pick) return { kind: "get", name: pick.entry.name };
+  return { kind: larger.length || picks.length ? "unlike" : "none" };
 }

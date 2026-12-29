@@ -119,7 +119,7 @@ describe("asking again", () => {
     useStudioStore.setState({ activeModelId: "small", activeModelLane: "x64" });
     mockChat.mockImplementation(async (_p, onChunk) => onChunk(chunk({ token: "answer", done: true })));
     await studio().sendPrompt("hello");
-    expect(await studio().askAgain(model("large"))).toBe(true);
+    expect(await studio().askAgain(model("large"))).toBeNull();
     expect(mockChat.mock.calls[1][0]).toMatchObject({ modelId: "large", prompt: "hello" });
     expect(studio().activeModelId).toBe("large");
   });
@@ -129,8 +129,14 @@ describe("asking again", () => {
     mockChat.mockImplementationOnce(async (_p, onChunk) => onChunk(chunk({ token: "answer", done: true })));
     await studio().sendPrompt("hello");
     mockChat.mockImplementationOnce(async (_p, onChunk) => onChunk(chunk({ done: true, error: "OUT_OF_MEMORY: x" })));
-    expect(await studio().askAgain(model("large"))).toBe(false);
+    expect(await studio().askAgain(model("large"))).toBe("failed");
     expect(studio()).toMatchObject({ activeModelId: "small", isStreaming: false });
+    mockChat.mockImplementationOnce(async (_p, onChunk) => {
+      await studio().stopStreaming();
+      onChunk(chunk({ done: true }));
+    });
+    expect(await studio().askAgain(model("large"))).toBe("stopped");
+    expect(studio().activeModelId).toBe("small");
   });
 
   it("does nothing in an empty chat or during a reply", async () => {

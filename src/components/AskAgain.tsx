@@ -31,7 +31,8 @@ export function AskAgain({
   const last = lastQuestion(turns, imageBlock !== null);
   const heard = Boolean(last?.turn.audios?.length) || last?.lost === "audio";
   const vision = Boolean(last?.images.length) || last?.lost === "image";
-  const found = biggerModel({ models, activeModelId, target, ramGb: hardware?.totalRamGb ?? null, snapshot, vision });
+  const document = Boolean(last?.document);
+  const found = biggerModel({ models, activeModelId, target, ramGb: hardware?.totalRamGb ?? null, snapshot, vision, document });
   const look = open && found.kind !== "ready";
 
   useEffect(() => {
@@ -61,7 +62,7 @@ export function AskAgain({
       title: bigger.kind === "get" ? w.getTitle : w.title,
       note: bigger.kind === "ready" ? w.note(bigger.model.displayName) : bigger.kind === "get" ? w.get(bigger.name) : w[bigger.kind],
       icon: Layers,
-      off: bigger.kind === "checking" || bigger.kind === "none",
+      off: bigger.kind !== "ready" && bigger.kind !== "get",
       go: () => (bigger.kind === "ready" ? onChoose("bigger", bigger.model) : setActiveTab("models")),
     },
     { ...t.wrongNew, icon: MessageSquarePlus, off: false, go: () => onChoose("new") },

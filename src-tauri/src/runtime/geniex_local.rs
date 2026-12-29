@@ -17,6 +17,8 @@ use crate::telemetry::memory::{EngineMemory, MemoryTracker};
 use crate::telemetry::ServeStatus;
 use async_trait::async_trait;
 use serde_json::{json, Value};
+use std::borrow::Cow;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -91,6 +93,32 @@ pub struct GeniexLocalAdapter {
     /// Device of the last request; a `geniex serve` started for Remote Host keeps it.
     device: std::sync::Mutex<ComputeDevice>,
     memory: MemoryTracker,
+    last_chat: LastChat,
+}
+
+/// GenieX CLI 0.14.0 fails ("Multimodal generation failed", -201201) when it gets the same chat with
+/// a picture in an earlier message twice in a row, whatever the seed, and goes on failing until it
+/// gets another one. A space at the end of the question is enough to make it another one.
+#[derive(Default)]
+pub struct LastChat(std::sync::Mutex<u64>);
+
+impl LastChat {
+    /// `req` as it can be sent after the request before it.
+    pub fn unlike<'a>(&self, req: &'a ChatRequest) -> Cow<'a, ChatRequest> {
+        let id = |prompt: &str| {
+            let mut h = DefaultHasher::new();
+            (&req.model, &req.history, prompt).hash(&mut h);
+            h.finish()
+        };
+        let mut last = self.0.lock().unwrap();
+        let before = std::mem::replace(&mut *last, id(&req.prompt));
+        if before != *last || req.history.iter().all(|m| m.images.is_empty()) {
+            return Cow::Borrowed(req);
+        }
+        let prompt = format!("{} ", req.prompt);
+        *last = id(&prompt);
+        Cow::Owned(ChatRequest { prompt, ..req.clone() })
+    }
 }
 
 /// Request body for any `geniex serve` endpoint (local or remote).
@@ -114,6 +142,7 @@ impl GeniexLocalAdapter {
             advanced: std::sync::Mutex::new(Default::default()),
             device: std::sync::Mutex::new(ComputeDevice::Auto),
             memory: MemoryTracker::default(),
+            last_chat: LastChat::default(),
         }
     }
 
@@ -395,7 +424,7 @@ impl InferenceBackend for GeniexLocalAdapter {
             &self.client,
             &format!("{}/v1/chat/completions", Self::base()),
             None,
-            geniex_body(req),
+            geniex_body(&self.last_chat.unlike(req)),
             badge_for(req.device),
             sink,
             cancel,
@@ -484,6 +513,26 @@ mod tests {
         assert!(a.engine_memory(None).await.is_none());
         assert!(a.engine_memory(Some(&status("qairt"))).await.unwrap().unwrap_err().contains("AI Hub"));
         assert!(a.engine_memory(Some(&status("llama_cpp"))).await.unwrap().unwrap_err().contains("another program"));
+    }
+
+    #[test]
+    fn a_picture_chat_is_never_sent_twice_in_a_row() {
+        let chat = |prompt: &str, images: Value| -> ChatRequest {
+            serde_json::from_value(json!({
+                "model": "m", "prompt": prompt,
+                "history": [{ "role": "user", "content": "look", "images": images }, { "role": "assistant", "content": "a cat" }]
+            }))
+            .unwrap()
+        };
+        let last = LastChat::default();
+        let sent = |req: &ChatRequest| last.unlike(req).prompt.clone();
+        let photo = chat("left?", json!(["data:image/png;base64,AAAA"]));
+        assert_eq!([sent(&photo), sent(&photo), sent(&photo)], ["left?", "left? ", "left?"]);
+        assert_eq!(sent(&chat("right?", json!(["data:image/png;base64,AAAA"]))), "right?");
+        assert_eq!(sent(&photo), "left?");
+        // Without a picture the engine takes the same chat again.
+        let text = chat("left?", json!([]));
+        assert_eq!([sent(&text), sent(&text)], ["left?", "left?"]);
     }
 
     #[test]

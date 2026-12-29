@@ -210,6 +210,11 @@ describe("what an answer rests on", () => {
       expect(answerSources(ask("보험은 누가 들어?"), a).basis, a).toBe("missing");
     }
     expect(answerSources(ask("해지는?"), "14일 뒤 해지합니다. [1] 위약금은 문서에 없습니다.").basis).toBe("cited");
+    // A passage number after it is a slip.
+    for (const a of ["문서에 없습니다. [1]", "문서에는 보험에 대한 내용이 없습니다 [1].", "**Not in the document.** [1]"]) {
+      expect(answerSources(ask("보험은 누가 들어?"), a).basis, a).toBe("missing");
+    }
+    expect(answerSources(ask("위약금 있어?"), "문서에 위약금이 없습니다. [1]").basis).toBe("cited");
   });
 
   it("knows a reply that found nothing", () => {

@@ -451,6 +451,9 @@ const figures = (text: string) => terms(text).filter((t) => /^\d.*\d$/.test(t));
 
 const NOT_FOUND = /^[\s*"“]*(문서에(는|서)?\s?(\S+\s){0,3}(없습니다|찾을 수 없)|(this is )?not in the document)|(문서에 없습니다|not in the document)[\s."”*]*$/i;
 
+/** Nothing but that. A small model can put the number of a passage after it, which means nothing then. */
+const ONLY_NOT_FOUND = /^[\s*"“]*(문서에(는|서)?\s((\S+\s){0,2}(내용|정보|언급)[이가은는]\s)?(없습니다|찾을 수 없습니다)|(this is )?not in the document)[\s."”*]*$/i;
+
 /** How much of `claim` is in `text`. Figures say more than words. */
 function overlap(claim: Set<string>, text: string): number {
   return [...new Set(terms(text))].reduce((sum, t) => sum + (claim.has(t) ? (/^\d/.test(t) && t.length > 1 ? 4 : 1) : 0), 0);
@@ -481,7 +484,8 @@ export function answerSources(request: DocumentRequest, answer: string): AnswerS
     return all.filter((n) => score[n - 1] > 0).sort((a, b) => score[b - 1] - score[a - 1]).slice(0, most);
   };
 
-  if (task === "ask" && NOT_FOUND.test(answer) && !citations(answer, shown.length).length) {
+  const none = NOT_FOUND.test(answer) && !citations(answer, shown.length).length;
+  if (task === "ask" && (none || ONLY_NOT_FOUND.test(withoutCitations(answer)))) {
     const score = scores(doc.passages, request.question.replace(FILLER, " "));
     const near = all.filter((n) => score[shown[n - 1]] > 0).sort((a, b) => score[shown[b - 1]] - score[shown[a - 1]]);
     // Passages are found by their words, which are others in another language. A document that goes

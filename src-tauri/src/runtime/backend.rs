@@ -142,6 +142,11 @@ impl ChatRequest {
         body.insert("messages".into(), self.openai_messages_with(audio));
         body.insert("stream".into(), json!(true));
         body.insert("temperature".into(), json!(self.temperature));
+        // Models from Qualcomm AI Hub come with a fixed seed, so without one of its own a question
+        // that is asked again got the same reply, letter for letter.
+        if self.temperature > 0.0 {
+            body.insert("seed".into(), json!(rand::random::<u32>() >> 1));
+        }
         if let Some(n) = self.max_tokens.filter(|n| *n > 0) {
             body.insert("max_tokens".into(), json!(n));
         }
@@ -201,6 +206,17 @@ mod tests {
         assert_eq!(r.openai_body_with(AudioStyle::DataUrl)["max_tokens"], 64);
         r.max_tokens = Some(0);
         assert!(r.openai_body_with(AudioStyle::LlamaServer).get("max_tokens").is_none());
+    }
+
+    #[test]
+    fn a_seed_goes_along_only_when_chance_plays_a_part() {
+        let mut r = req();
+        r.temperature = 0.4;
+        let seeds: Vec<u64> = (0..4).map(|_| r.openai_body()["seed"].as_u64().unwrap()).collect();
+        assert!(seeds.iter().any(|s| *s != seeds[0]), "{seeds:?}");
+        assert!(seeds.iter().all(|s| *s <= i32::MAX as u64), "{seeds:?}");
+        r.temperature = 0.0;
+        assert!(r.openai_body().get("seed").is_none());
     }
 
     #[test]

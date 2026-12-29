@@ -139,9 +139,9 @@ interface StudioState {
   ) => Promise<void>;
   /**
    * Answers the last question again, with a larger model if one is given. Chats go on with that
-   * model, unless it gives no answer: then the one before comes back and the result is false.
+   * model, unless it gives no answer: then the one before comes back and the result says why.
    */
-  askAgain: (bigger?: ModelCatalogEntry) => Promise<boolean>;
+  askAgain: (bigger?: ModelCatalogEntry) => Promise<"failed" | "stopped" | null>;
   stopStreaming: () => Promise<void>;
   setDocument: (document: AttachedDocument | null) => void;
   appendLog: (source: string, message: string) => void;
@@ -720,7 +720,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const { turns, isStreaming, activeModelId, activeModelLane, document } = get();
     const last = lastQuestion(turns);
     // Without the document the reply would be made up.
-    if (!last || isStreaming || (last.document && last.document.name !== document?.name)) return true;
+    if (!last || isStreaming || (last.document && last.document.name !== document?.name)) return null;
     if (bigger) {
       get().selectModel(bigger);
       // Whether pictures go along depends on what the new model can take.
@@ -733,10 +733,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       again: true,
     });
     const { turns: now, activeModelId: used } = get();
-    if (!bigger || used !== bigger.id || now[now.length - 1]?.content.trim()) return true;
+    if (!bigger || used !== bigger.id || now[now.length - 1]?.content.trim()) return null;
     set({ activeModelId, activeModelLane });
     get().appendLog("registry", `No answer from "${bigger.id}": back to "${activeModelId}"`);
-    return false;
+    return stopPressed ? "stopped" : "failed";
   },
 
   appendLog: (source, message) => {

@@ -150,7 +150,10 @@ export function ChatPlayground() {
   const [notice, setNoticeText] = useState<string | null>(null);
   /** The notice can be solved in the setup screen, so offer the way there. */
   const [setupHint, setSetupHint] = useState(false);
+  /** The chat the notice belongs to. */
+  const noticeChat = useRef<string | null>(null);
   const setNotice = (text: string | null) => {
+    noticeChat.current = useStudioStore.getState().activeSessionId;
     setNoticeText(text);
     setSetupHint(false);
   };
@@ -192,7 +195,12 @@ export function ChatPlayground() {
   useEffect(() => {
     cancelReadRef.current();
     setTookOff(false);
+    if (noticeChat.current !== activeSessionId) setNotice(null);
   }, [activeSessionId]);
+
+  useEffect(() => {
+    if (doc) setNoticeText((text) => (text === t.wrongAttach.document ? null : text));
+  }, [doc, t]);
 
   // The sources of a new reply (or of the chat just opened) come up by themselves where they do
   // not cover the chat.
@@ -403,7 +411,8 @@ export function ChatPlayground() {
     if (choice !== "new" && !lost) {
       stickRef.current = true;
       const before = useStudioStore.getState();
-      if (!(await askAgain(bigger))) setNotice(t.wrongModelBack(modelTitle(before.models, before.activeModelId)));
+      const back = await askAgain(bigger);
+      if (back) setNotice(t.wrongModelBack[back](modelTitle(before.models, before.activeModelId)));
       return;
     }
 
