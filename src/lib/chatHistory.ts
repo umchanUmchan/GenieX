@@ -6,6 +6,9 @@ export const MAX_HISTORY_MESSAGES = 12;
 /** Measured with Qwen3-VL-2B: about 510 tokens for 960x551 and 1600 for 1280x1280. */
 const IMAGE_TOKENS = 1000;
 
+/** Kept of the reply to a picture even when a long new message takes the room. */
+const MIN_REPLY_TOKENS = 100;
+
 /**
  * A rough token count, on the high side. Measured with the Qwen3 tokenizer, a token is 3.2 bytes
  * or more in Korean, English, code, Japanese, Chinese and Russian, but every digit is one.
@@ -13,6 +16,16 @@ const IMAGE_TOKENS = 1000;
 export function textTokens(text: string): number {
   const digits = text.match(/\d/g)?.length ?? 0;
   return Math.ceil((new TextEncoder().encode(text).length - digits) / 3) + digits;
+}
+
+/** The end of a reply, at most `room` tokens of it. */
+function endOf(reply: ChatTurn, room: number): ChatTurn {
+  const tokens = textTokens(reply.content);
+  if (tokens <= room) return reply;
+  // Cut by code points: half a surrogate pair makes the IPC call fail.
+  const chars = Array.from(reply.content);
+  const keep = Math.floor((chars.length * room) / tokens);
+  return { ...reply, content: keep > 0 ? chars.slice(-keep).join("") : "" };
 }
 
 /**
@@ -32,12 +45,8 @@ function newestThatFit(turns: ChatTurn[], room: number, lastRoom: number): ChatT
 
   const [question, reply] = turns.slice(-2);
   if (question?.role !== "user" || !reply) return [];
-  const left = lastRoom - textTokens(question.content);
-  if (left <= 0) return [];
-  // Cut by code points: half a surrogate pair makes the IPC call fail.
-  const chars = Array.from(reply.content);
-  const keep = Math.floor((chars.length * left) / textTokens(reply.content));
-  return keep > 0 ? [question, { ...reply, content: chars.slice(-keep).join("") }] : [];
+  const end = endOf(reply, lastRoom - textTokens(question.content));
+  return end.content ? [question, end] : [];
 }
 
 /**
@@ -87,10 +96,19 @@ export function chatHistory(
     return vision ? [INSTRUCTION, ...replay] : replay;
   }
 
-  // The picture and its reply always stay; the oldest turns after them go first.
-  const pinned = usable.slice(at, at + 2);
-  const taken = pinned.reduce((n, t) => n + textTokens(t.content) + (t.images?.length ?? 0) * IMAGE_TOKENS, 0);
-  const later = newestThatFit(usable.slice(at + 2).slice(-(MAX_HISTORY_MESSAGES - 2)), room - taken, lastRoom - taken);
+  // The picture always stays, with its reply; the oldest turns after them go first. A reply that
+  // filled the context keeps only its end, and leaves half of the room to a newer exchange.
+  const cost = (t: ChatTurn) => textTokens(t.content) + (t.images?.length ?? 0) * IMAGE_TOKENS;
+  const [picture, reply] = usable.slice(at, at + 2);
+  const after = usable.slice(at + 2).slice(-(MAX_HISTORY_MESSAGES - 2));
+  const free = lastRoom - cost(picture);
+  const pinned = [picture];
+  if (reply) {
+    const replyRoom = Math.max(after.length ? free / 2 : free, MIN_REPLY_TOKENS);
+    pinned.push(reply.role === "assistant" ? endOf(reply, replyRoom) : reply);
+  }
+  const taken = pinned.reduce((sum, t) => sum + cost(t), 0);
+  const later = newestThatFit(after, room - taken, lastRoom - taken);
   const replay = [...pinned, ...later].map((t) => (t.images?.length ? { ...text(t), images: t.images } : text(t)));
   return [INSTRUCTION, ...replay];
 }
