@@ -187,7 +187,10 @@ export function InspectorPane() {
           </select>
         </div>
         <label className="flex justify-between items-center cursor-pointer">
-          <span className="text-muted">Thinking (enable_think)</span>
+          <span className="text-muted">
+            Thinking (enable_think)
+            <span className="block text-[11px]">Not used in chats with a picture</span>
+          </span>
           <input
             type="checkbox"
             checked={enableThink}

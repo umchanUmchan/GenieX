@@ -14,6 +14,8 @@ export interface LicenseInfo {
 
 const KNOWN: { match: RegExp; name: string; url: string; restricted: boolean }[] = [
   { match: /llama/i, name: "Llama Community License", url: "https://www.llama.com/llama3_2/license/", restricted: true },
+  // Gemma 4 is the first Gemma under Apache-2.0; "gemma-3-4b" must not match.
+  { match: /gemma[-_ ]?4(?![0-9b])/i, name: "Apache-2.0", url: "https://www.apache.org/licenses/LICENSE-2.0", restricted: false },
   { match: /gemma/i, name: "Gemma Terms of Use", url: "https://ai.google.dev/gemma/terms", restricted: true },
   { match: /qwen/i, name: "Apache-2.0 (most Qwen models; check the card for Qwen-licensed sizes)", url: "https://www.apache.org/licenses/LICENSE-2.0", restricted: false },
   { match: /whisper/i, name: "MIT (OpenAI Whisper weights)", url: "https://github.com/openai/whisper/blob/main/LICENSE", restricted: false },

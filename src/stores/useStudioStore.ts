@@ -21,7 +21,7 @@ import {
 } from "../lib/tauri";
 import { isTauri } from "@tauri-apps/api/core";
 import { installedModels, modelsForTarget, replacementModel } from "../lib/storeLogic";
-import { loadSettings, saveSettings, settingsChanged } from "../lib/settings";
+import { loadSettings, saveSettings, settingsChanged, thinkIsSaved } from "../lib/settings";
 import { requestDevice } from "../lib/device";
 import { answerSources, documentHistory, documentRequest, quoteFor, withoutCitations } from "../lib/document";
 import { loopCut } from "../lib/replyLoop";
@@ -169,9 +169,9 @@ function unpackReply(stored: string): { content: string; error?: string } {
   return { content: stored };
 }
 
-/** The visible answer of a reply (reasoning traces removed), for text-to-speech. */
+/** The visible answer of a reply (reasoning traces removed). */
 function splitAnswer(content: string): string {
-  return content.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/, "").trim();
+  return content.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/, "").replace(/<think>[\s\S]*$/i, "").trim();
 }
 
 /** Written by an older or newer version perhaps: anything unexpected counts as no sources. */
@@ -202,6 +202,9 @@ function flushLogs() {
   pendingLogs = [];
   useStudioStore.setState((s) => ({ logs: [...s.logs, ...lines].slice(-LOG_LIMIT) }));
 }
+
+/** Set by the user, now or before this start. Read before anything is saved in this run. */
+let thinkChosen = thinkIsSaved();
 
 export const useStudioStore = create<StudioState>((set, get) => ({
   target: "x64",
@@ -267,6 +270,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       set((s) => ({
         hardware: hw,
         target: s.hardware ? s.target : autoTarget,
+        enableThink: s.hardware || thinkChosen ? s.enableThink : hw.isWosArm64,
       }));
       get().appendLog(
         "hardware_probe",
@@ -382,7 +386,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setLanguage: (language) => set({ language }),
   setTheme: (theme) => set({ theme }),
   setContextLength: (contextLength) => set({ contextLength }),
-  setEnableThink: (enableThink) => set({ enableThink }),
+  setEnableThink: (enableThink) => {
+    thinkChosen = true;
+    set({ enableThink });
+  },
   setSetupOpen: (setupOpen) => set({ setupOpen }),
   toggleDrawer: () => set((s) => ({ drawerCollapsed: !s.drawerCollapsed })),
   togglePane: (pane) => set((s) => ({ openPane: s.openPane === pane ? null : pane })),
@@ -613,6 +620,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           enableThink: state.enableThink && !about,
           device: requestDevice(state, target, activeModelId),
         };
+        // Qwen3.5 4B thought for 24 s to 6 min about a picture on a CPU, once until there was no
+        // room left for an answer, and was no more often right. Later questions send the picture too.
+        if (hasImage || history.some((m) => m.images?.length)) request.enableThink = false;
         sent = request;
         const record = replyRecorder({ source: "chat", target, model: activeModelId, device: request.device, contextLength: request.nCtx });
         await streamChat(target, request, (chunk) => {
@@ -628,6 +638,14 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             );
           }
         });
+      }
+      const ended = get().turns.find((t) => t.id === assistantId);
+      const thought = ended?.reasoning?.trim() || ended?.content.includes("<think>");
+      if (ended && thought && !ended.error && !stopPressed && !splitAnswer(ended.content)) {
+        // Kept as an error, so that it is still said when the chat is opened again. There is
+        // nothing to go on from, so it is not called cut off.
+        const error = 'NO_ANSWER: The reply ended while the model was still thinking. Turn off "Thinking (enable_think)" in the Inspector and ask again.';
+        set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, error, truncated: undefined } : t)) }));
       }
     } catch (err) {
       apply({

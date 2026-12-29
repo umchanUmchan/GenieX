@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Curated entries. Every repo/model name below appears in the GenieX or AI Hub documentation. Sizes are not listed: the store shows real sizes after a download. The live Qualcomm AI Hub catalog (qai_hub_models_cli) and `geniex model list` are merged on top when available.",
+  "note": "Curated entries. Every repo/model name below appears in the GenieX or AI Hub documentation, except Qwen3.5 4B, which was picked by testing the app on an x64 PC. Sizes are not listed: the store shows real sizes after a download. The live Qualcomm AI Hub catalog (qai_hub_models_cli) and `geniex model list` are merged on top when available.",
   "entries": [
     {
       "id": "aihub:qwen3_4b_instruct_2507",
@@ -164,6 +164,20 @@
       "note": ""
     },
     {
+      "id": "gguf:unsloth/Qwen3.5-4B-GGUF",
+      "name": "Qwen3.5 4B",
+      "publisher": "Qwen / Unsloth",
+      "source": "hf-gguf",
+      "kind": "vlm",
+      "repo": "unsloth/Qwen3.5-4B-GGUF",
+      "quants": ["Q4_0", "Q4_K_M", "Q8_0"],
+      "defaultQuant": "Q4_0",
+      "mmproj": true,
+      "paramsB": 4,
+      "capabilities": ["text", "image", "reasoning"],
+      "note": "More often right than Qwen3 VL 2B about pictures in Korean, but it can still be wrong about what is in the picture and about sums. First answer on an 8-core laptop CPU: about 10 seconds for a small picture, 30 to 40 for a phone photo or a document. Not tested on Snapdragon."
+    },
+    {
       "id": "gguf:unsloth/Qwen3-VL-2B-Instruct-GGUF",
       "name": "Qwen3 VL 2B Instruct",
       "publisher": "Qwen / Unsloth",
@@ -175,7 +189,7 @@
       "mmproj": true,
       "paramsB": 2,
       "capabilities": ["text", "image"],
-      "note": "Downloads the vision projector (mmproj) together with the model."
+      "note": "Small and fast, but often wrong about pictures in Korean. Needs less memory than Qwen3.5 4B."
     },
     {
       "id": "gguf:google/gemma-4-E2B-it-qat-q4_0-gguf",
@@ -187,10 +201,9 @@
       "quants": ["Q4_0"],
       "defaultQuant": "Q4_0",
       "mmproj": true,
-      "gated": true,
       "paramsB": 2,
       "capabilities": ["text", "image", "audio"],
-      "note": "Gated repo: accept the license on huggingface.co and set HF_TOKEN. The only catalog model with audio input; llama.cpp only."
+      "note": "The only catalog model with audio input; llama.cpp only."
     },
     {
       "id": "gguf:google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
@@ -202,10 +215,9 @@
       "quants": ["Q4_0"],
       "defaultQuant": "Q4_0",
       "mmproj": true,
-      "gated": true,
       "paramsB": 26,
       "capabilities": ["text", "image"],
-      "note": "Mixture-of-experts with about 4B active parameters. Gated repo; large download."
+      "note": "Mixture-of-experts with about 4B active parameters. Large download (more than 14 GB)."
     }
   ]
 }

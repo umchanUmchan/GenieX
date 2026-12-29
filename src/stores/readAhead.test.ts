@@ -40,6 +40,19 @@ it("reads what the next question will be sent with, also when old messages drop 
   expect(engine.asked[8].history[0].content).toBe("question 2");
 });
 
+it("does not think first in a chat with a picture, and keeps the setting for the others", async () => {
+  useStudioStore.setState({ enableThink: true });
+  await send("text only");
+  await useStudioStore.getState().sendPrompt("what is this?", { images: ["data:image/png;base64,AA=="] });
+  await send("where does it live?");
+  expect(engine.asked.map((r) => r.enableThink)).toEqual([true, false, false]);
+  expect(engine.read.map((r) => r.enableThink)).toEqual([true, false, false]);
+  expect(useStudioStore.getState().enableThink).toBe(true);
+  useStudioStore.setState({ turns: [] });
+  await send("a new chat");
+  expect(engine.asked[3].enableThink).toBe(true);
+});
+
 it("leaves the PC alone after Stop, after an error and in efficiency mode", async () => {
   engine.during = () => useStudioStore.getState().stopStreaming();
   await send("stopped");

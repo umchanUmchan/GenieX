@@ -56,6 +56,7 @@ const KO = {
   deviceMemory: "모델이 고른 장치의 메모리에 다 들어가지 않습니다. 설정에서 '실행 장치'를 '자동'으로 바꾸거나 더 작은 모델을 골라 주세요.",
   deviceFailed: "고른 장치에서 모델을 실행하지 못했습니다. 설정에서 '실행 장치'를 '자동'으로 바꿔 주세요.",
   contextFull: "보낸 내용이 너무 길어서 모델이 한 번에 읽을 수 없습니다. 내용을 줄이거나 여러 번에 나눠서 보내 주세요.",
+  onlyThought: "생각만 하다가 끝나서 답이 없습니다. 설정에서 '깊게 생각하기'를 끄고 다시 물어보세요.",
   audioAttached: "음성 첨부",
   audioAsText: "글로 바꿨습니다",
   notReady: "준비가 끝나면 여기에 질문을 쓸 수 있습니다",
@@ -80,6 +81,14 @@ const KO = {
   picks: {
     daily: { title: "일상 대화", why: "질문, 글쓰기, 요약에 두루 쓰기 좋습니다." },
     photos: { title: "사진 이해", why: "사진이나 화면을 보여 주고 물어볼 수 있습니다." },
+    photosPc: {
+      title: "사진 이해",
+      why: "사진이나 화면을 보여 주고 물어볼 수 있습니다. 외장 GPU가 없으면 첫 답까지 작은 사진은 10초, 휴대폰 사진이나 문서는 30~40초쯤 걸립니다. 사진 속 대상이나 숫자 계산은 틀릴 수 있습니다.",
+    },
+    photosLight: {
+      title: "사진 이해 (작은 모델)",
+      why: "메모리가 적은 이 PC에 맞춘 모델입니다. 사진에 대해 틀린 답을 자주 하므로 중요한 내용은 직접 확인해 주세요.",
+    },
     light: { title: "가벼운 모델", why: "크기가 작습니다. 대신 답변이 단순할 수 있습니다." },
     tiny: { title: "가벼운 모델", why: "크기가 아주 작습니다. 대신 답변이 단순할 수 있습니다." },
   },
@@ -116,7 +125,7 @@ const KO = {
   readAloudNote: "답변이 끝나면 Windows 음성으로 읽어 줍니다.",
   unavailable: "이 PC에서는 사용할 수 없습니다.",
   think: "깊게 생각하기",
-  thinkNote: "답하기 전에 생각하는 과정을 거칩니다. 더 오래 걸리며, 지원하는 모델에서만 작동합니다.",
+  thinkNote: "답하기 전에 생각하는 과정을 거칩니다. 더 오래 걸리며, 지원하는 모델에서만 작동합니다. 사진이 있는 대화에서는 켜 두어도 쓰지 않습니다.",
   style: "답변 방식",
   styleNote: "창의적일수록 같은 질문에도 답이 다양해집니다.",
   styles: { precise: "정확하게", normal: "보통", creative: "창의적으로" },
@@ -212,6 +221,7 @@ const EN: BeginnerText = {
   deviceMemory: "The model does not fit in the memory of the device you picked. In Settings, set \"Run on\" to \"Auto\", or choose a smaller model.",
   deviceFailed: "The model could not run on the device you picked. In Settings, set \"Run on\" to \"Auto\".",
   contextFull: "This message is too long for the model to read at once. Shorten it, or send it in several parts.",
+  onlyThought: "It ended while still thinking, so there is no answer. In Settings, turn off \"Think longer\" and ask again.",
   audioAttached: "audio attached",
   audioAsText: "turned into text",
   notReady: "You can type here when setup is finished",
@@ -235,6 +245,14 @@ const EN: BeginnerText = {
   picks: {
     daily: { title: "Everyday chat", why: "Good for questions, writing and summaries." },
     photos: { title: "Understands photos", why: "Show it a photo or your screen and ask about it." },
+    photosPc: {
+      title: "Understands photos",
+      why: "Show it a photo or your screen and ask about it. Without a graphics card the first answer takes about 10 seconds for a small picture and 30 to 40 for a phone photo or a document. It can be wrong about what is in the picture and about sums.",
+    },
+    photosLight: {
+      title: "Understands photos (small model)",
+      why: "Chosen because this PC has little memory. It is often wrong about photos, so check anything important yourself.",
+    },
     light: { title: "Light model", why: "A smaller download, but the answers can be simpler." },
     tiny: { title: "Light model", why: "A very small download, but the answers can be simpler." },
   },
@@ -270,7 +288,7 @@ const EN: BeginnerText = {
   readAloudNote: "Reads each finished answer with a Windows voice.",
   unavailable: "Not available on this PC.",
   think: "Think longer",
-  thinkNote: "The AI thinks before it answers. This takes longer and only works with models that support it.",
+  thinkNote: "The AI thinks before it answers. This takes longer and only works with models that support it. Chats with a photo do not use it, even when it is on.",
   style: "Answer style",
   styleNote: "The more creative, the more the answers to the same question vary.",
   styles: { precise: "Precise", normal: "Normal", creative: "Creative" },

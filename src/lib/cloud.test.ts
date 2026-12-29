@@ -166,7 +166,11 @@ describe("license consent", () => {
 
   it("knows the common model families and flags conditional licenses", () => {
     expect(licenseFor(entry("Llama 3.2 3B Instruct")).restricted).toBe(true);
-    expect(licenseFor(entry("Gemma 4 E2B")).name).toMatch(/Gemma/);
+    expect(licenseFor(entry("Gemma 3 4B")).restricted).toBe(true);
+    for (const name of ["Gemma 4 E2B", "google/gemma-4-26B-A4B-it", "gemma_4_e4b", "Gemma4-26B"]) {
+      expect(licenseFor(entry(name))).toMatchObject({ name: "Apache-2.0", restricted: false });
+    }
+    for (const name of ["gemma-3-4b-it", "Gemma 4B"]) expect(licenseFor(entry(name)).name).toMatch(/Gemma Terms/);
     expect(licenseFor(entry("Qwen3 4B")).restricted).toBe(false);
     expect(licenseFor(entry("Mystery model")).name).toBeNull();
   });

@@ -10,7 +10,7 @@ import { useBeginnerText } from "./useBeginnerText";
 
 export function BeginnerModels() {
   const t = useBeginnerText();
-  const { models, target, activeModelId, selectModel, catalogLoaded, isStreaming } = useStudioStore();
+  const { models, target, activeModelId, selectModel, catalogLoaded, isStreaming, hardware } = useStudioStore();
   const { snapshot, snapshotError, transfer, notice, refresh, obtain, cancelTransfer, dismissNotice } = useModelStore();
 
   useEffect(() => {
@@ -18,7 +18,7 @@ export function BeginnerModels() {
   }, [refresh]);
 
   const mine = modelsForTarget(models, target);
-  const picks = snapshot ? modelPicks(snapshot, target) : [];
+  const picks = snapshot ? modelPicks(snapshot, target, hardware?.totalRamGb ?? null) : [];
   const readError = snapshotError ?? snapshot?.geniexError;
 
   return (
@@ -97,7 +97,7 @@ export function BeginnerModels() {
                       <span className="text-[12px] font-normal px-1.5 rounded border border-npu/40 text-npu">{t.recommended}</span>
                     )}
                   </div>
-                  <div className="text-[13px] text-muted">{t.picks[p.kind].why}</div>
+                  <div className="text-[13px] text-muted break-keep">{t.picks[p.kind].why}</div>
                   <div className="text-[12.5px] text-muted">{p.entry.name}</div>
                 </div>
                 <button
