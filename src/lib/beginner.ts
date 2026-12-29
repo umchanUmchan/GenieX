@@ -24,8 +24,22 @@ export interface Pick {
   kind: keyof BeginnerText["picks"];
 }
 
+interface PickRule {
+  id: string;
+  kind: Pick["kind"];
+  /** Offered instead on a PC with less than `ROOMY_RAM_GB`. */
+  smallPc?: PickRule;
+}
+
+/**
+ * Qwen3.5 4B takes about 3.8 GB while it runs, which is most of what Windows leaves free on an
+ * 8 GB PC. Qwen3 VL 2B takes about 2.7 GB, but got 12 of 33 Korean picture questions right
+ * against 29, so only those PCs get it. Both sizes were measured on two PCs.
+ */
+const ROOMY_RAM_GB = 10;
+
 /** Shown in this order; the first one that is left is marked as recommended. */
-const PICKS: Record<"wos" | "x64", { id: string; kind: Pick["kind"] }[]> = {
+const PICKS: Record<"wos" | "x64", PickRule[]> = {
   wos: [
     { id: "aihub:qwen3_4b_instruct_2507", kind: "daily" },
     { id: "aihub:qwen3_vl_4b_instruct", kind: "photos" },
@@ -34,7 +48,11 @@ const PICKS: Record<"wos" | "x64", { id: string; kind: Pick["kind"] }[]> = {
   ],
   x64: [
     { id: "gguf:unsloth/Qwen3-4B-GGUF", kind: "daily" },
-    { id: "gguf:unsloth/Qwen3-VL-2B-Instruct-GGUF", kind: "photos" },
+    {
+      id: "gguf:unsloth/Qwen3.5-4B-GGUF",
+      kind: "photosPc",
+      smallPc: { id: "gguf:unsloth/Qwen3-VL-2B-Instruct-GGUF", kind: "photosLight" },
+    },
     { id: "gguf:unsloth/Qwen3-0.6B-GGUF", kind: "tiny" },
     { id: "gguf:unsloth/Qwen3-8B-GGUF", kind: "strong" },
   ],
@@ -50,13 +68,19 @@ export function modelPicks(snap: StoreSnapshot, target: TargetMode, ramGb: numbe
   // The strong model is the next step for someone who knows how a 4B model does on this PC.
   const names = [...snap.ggufs.map((g) => g.id), ...(snap.geniexModels ?? []).map((m) => m.name)];
   const hasUsual = names.some((name) => (modelBillions(name) ?? 0) >= 3);
-  return PICKS[target].flatMap(({ id, kind }) => {
+  const offer = ({ id, kind }: PickRule): Pick[] => {
     const entry = snap.catalog.entries.find((e) => e.id === id);
     if (!entry) return [];
     if (kind === "strong" && !(hasUsual && ramGb !== null && fitsMemory(entry.paramsB * 0.6, ramGb))) return [];
     const view = entryView(entry, snap, target);
     const obtainable = view.action === "pull" || view.action === "download";
     return obtainable && !view.installed ? [{ entry, kind }] : [];
+  };
+  const small = ramGb !== null && ramGb < ROOMY_RAM_GB;
+  return PICKS[target].flatMap((rule) => {
+    const pick = offer(rule);
+    // Who already has the better model is not offered the smaller one.
+    return small && rule.smallPc && pick.length > 0 ? offer(rule.smallPc) : pick;
   });
 }
 
@@ -90,6 +114,7 @@ export function chatErrorText(error: string, t: BeginnerText): string {
   if (error.startsWith("DEVICE_OUT_OF_MEMORY")) return t.deviceMemory;
   if (error.startsWith("DEVICE_")) return t.deviceFailed;
   if (error.startsWith("CONTEXT_FULL")) return t.contextFull;
+  if (error.startsWith("NO_ANSWER")) return t.onlyThought;
   return t.answerFailed + error.replace(/^[A-Z_]+: /, "");
 }
 

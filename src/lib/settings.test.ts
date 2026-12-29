@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, settingsChanged, systemLanguage } from "./settings";
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, settingsChanged, systemLanguage, thinkIsSaved } from "./settings";
 
 function memory(initial?: string) {
   const data = new Map<string, string>();
@@ -49,6 +49,18 @@ describe("compute device", () => {
   });
 });
 
+describe("thinking first", () => {
+  it("is off on a fresh install and keeps what an earlier version saved", () => {
+    const { store } = memory();
+    expect([loadSettings(store).enableThink, thinkIsSaved(store)]).toEqual([false, false]);
+    for (const enableThink of [true, false]) {
+      saveSettings({ ...DEFAULT_SETTINGS, enableThink }, store);
+      expect([loadSettings(store).enableThink, thinkIsSaved(store)]).toEqual([enableThink, true]);
+    }
+    expect(thinkIsSaved(memory(JSON.stringify({ enableThink: "no" })).store)).toBe(false);
+  });
+});
+
 describe("saved settings", () => {
   it("restores what was saved", () => {
     const { store } = memory();
@@ -82,6 +94,6 @@ describe("saved settings", () => {
 
   it("notices a changed field", () => {
     expect(settingsChanged(DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS })).toBe(false);
-    expect(settingsChanged(DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS, enableThink: false })).toBe(true);
+    expect(settingsChanged(DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS, enableThink: true })).toBe(true);
   });
 });

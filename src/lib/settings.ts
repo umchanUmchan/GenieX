@@ -38,7 +38,8 @@ export const DEFAULT_SETTINGS: SavedSettings = {
   device: "auto",
   temperature: 0.6,
   contextLength: 4096,
-  enableThink: true,
+  // On a CPU, thinking first can take minutes. Snapdragon starts with it on: see `thinkIsSaved`.
+  enableThink: false,
   ttsEnabled: false,
   drawerCollapsed: true,
   autoUpdateCheck: true,
@@ -82,15 +83,24 @@ const VALID: { [K in keyof SavedSettings]: (v: unknown) => boolean } = {
 
 const FIELDS = Object.keys(DEFAULT_SETTINGS) as (keyof SavedSettings)[];
 
-/** Saved preferences; a missing or damaged value falls back to its default, field by field. */
-export function loadSettings(store: Store | null = webStorage()): SavedSettings {
-  let saved: Record<string, unknown> = {};
+function readSaved(store: Store | null): Record<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(store?.getItem(KEY) ?? "{}");
-    if (parsed && typeof parsed === "object") saved = parsed as Record<string, unknown>;
+    if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
   } catch {
     // Unreadable: start from the defaults.
   }
+  return {};
+}
+
+/** False on a fresh install: `enableThink` then starts as suits the PC, once that is known. */
+export function thinkIsSaved(store: Store | null = webStorage()): boolean {
+  return VALID.enableThink(readSaved(store).enableThink);
+}
+
+/** Saved preferences; a missing or damaged value falls back to its default, field by field. */
+export function loadSettings(store: Store | null = webStorage()): SavedSettings {
+  const saved = readSaved(store);
   return Object.fromEntries(
     FIELDS.map((k) => [k, VALID[k](saved[k]) ? saved[k] : DEFAULT_SETTINGS[k]]),
   ) as unknown as SavedSettings;

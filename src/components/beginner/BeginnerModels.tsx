@@ -97,7 +97,7 @@ export function BeginnerModels() {
                       <span className="text-[12px] font-normal px-1.5 rounded border border-npu/40 text-npu">{t.recommended}</span>
                     )}
                   </div>
-                  <div className="text-[13px] text-muted">{t.picks[p.kind].why}</div>
+                  <div className="text-[13px] text-muted break-keep">{t.picks[p.kind].why}</div>
                   <div className="text-[12.5px] text-muted">{p.entry.name}</div>
                 </div>
                 <button

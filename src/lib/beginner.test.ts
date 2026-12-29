@@ -34,8 +34,18 @@ describe("setup stage", () => {
 });
 
 describe("model picks", () => {
+  /** An x64 PC with these models of the catalog on disk, all at Q4_0. */
+  const pc = (...installed: string[]) => {
+    const s = snap({ platform: "x64", geniexFound: false, geniexModels: null });
+    const entries = s.catalog.entries.map((e) => (installed.includes(e.id) ? { ...e, installedQuants: [{ quant: "Q4_0", id: `local-gguf/${e.id}` }] } : e));
+    return { ...s, catalog: { ...s.catalog, entries } };
+  };
+  const BIG = "gguf:unsloth/Qwen3.5-4B-GGUF";
+  const SMALL = "gguf:unsloth/Qwen3-VL-2B-Instruct-GGUF";
+  const ids = (picks: { entry: CatalogEntry }[]) => picks.map((p) => p.entry.id);
+
   it("offers three open models of the catalog on each platform", () => {
-    for (const s of [modelPicks(snap({}), "wos", 32), modelPicks(snap({ platform: "x64", geniexFound: false, geniexModels: null }), "x64", 32)]) {
+    for (const s of [modelPicks(snap({}), "wos", 32), modelPicks(pc(), "x64", 32), modelPicks(pc(), "x64", 7.7)]) {
       expect(s).toHaveLength(3);
       expect(s.every((p) => !p.entry.gated)).toBe(true);
     }
@@ -55,6 +65,22 @@ describe("model picks", () => {
     expect(strong("qualcomm/Qwen3-4B-Instruct-2507", null)).toBe(false);
     expect(strong("qualcomm/Qwen3-1.7B", 32)).toBe(false);
     expect(strong("qualcomm/Qwen3-8B", 32)).toBe(false);
+  });
+  it("offers the better photo model unless the PC has little memory", () => {
+    for (const ram of [null, 11.7, 15.7]) {
+      expect(ids(modelPicks(pc(), "x64", ram))).toContain(BIG);
+      expect(ids(modelPicks(pc(), "x64", ram))).not.toContain(SMALL);
+    }
+    expect(ids(modelPicks(pc(), "x64", 7.7))).toContain(SMALL);
+    expect(ids(modelPicks(pc(), "x64", 7.7))).not.toContain(BIG);
+  });
+  it("offers whoever has the smaller photo model the better one, never the reverse", () => {
+    expect(ids(modelPicks(pc(SMALL), "x64", 15.7))).toContain(BIG);
+    for (const have of [[SMALL], [BIG]]) {
+      const offered = ids(modelPicks(pc(...have), "x64", 7.7));
+      expect(offered).not.toContain(SMALL);
+      expect(offered).not.toContain(BIG);
+    }
   });
 });
 
@@ -85,6 +111,7 @@ describe("beginner wording", () => {
       expect(t.imageBlocked).toContain(t.textAndPhotos);
       expect(t.voiceNeeded).toContain(t.voice);
       expect(t.engineMissing).toContain(t.newChat);
+      expect(t.onlyThought).toContain(t.think);
       for (const text of [t.deviceMemory, t.deviceFailed]) {
         expect(text).toContain(t.device);
         expect(text).toContain(t.devices.auto);
@@ -110,6 +137,7 @@ describe("beginner wording", () => {
       expect(chatErrorText("DEVICE_UNAVAILABLE: x", t)).toBe(t.deviceFailed);
       expect(chatErrorText("DEVICE_FAILED: x", t)).toBe(t.deviceFailed);
       expect(chatErrorText("CONTEXT_FULL: 8025 tokens, limit 4096", t)).toBe(t.contextFull);
+      expect(chatErrorText("NO_ANSWER: x", t)).toBe(t.onlyThought);
       expect(chatErrorText("odd failure", t)).toBe(t.answerFailed + "odd failure");
     }
   });

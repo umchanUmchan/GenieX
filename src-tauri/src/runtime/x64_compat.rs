@@ -274,6 +274,9 @@ impl X64CompatAdapter {
     fn chat_body(req: &ChatRequest) -> Map<String, Value> {
         let mut body = req.openai_body_with(AudioStyle::LlamaServer);
         body.insert("reasoning_format".into(), json!("deepseek"));
+        if req.enable_think && overthinks(&req.model) {
+            body.insert("thinking_budget_tokens".into(), json!(THINK_TOKENS));
+        }
         body.insert(
             "chat_template_kwargs".into(),
             json!({ "enable_thinking": req.enable_think }),
@@ -527,6 +530,16 @@ pub fn mmproj_for_model(model: &Path) -> Option<PathBuf> {
         .find(|(n, _)| n.contains(&stem) || n == "mmproj.gguf")
         .or_else(|| if repo_folder { found.first() } else { None })
         .map(|(_, p)| p.clone())
+}
+
+/// Longest thinking of the models below, in tokens: under half a minute on a CPU.
+const THINK_TOKENS: u32 = 300;
+
+/// Qwen3.5 often thinks until the context is full and then has no room left for an answer, even
+/// for "What is the capital of Korea?". Qwen3 4B never did in the same test, so it is not limited.
+/// An engine that does not know the limit ignores it.
+fn overthinks(model: &str) -> bool {
+    model.to_ascii_lowercase().contains("qwen3.5")
 }
 
 /// Picks the Windows x64 Vulkan build from a GitHub release JSON.
@@ -1047,6 +1060,18 @@ mod tests {
     fn leaves_the_app_s_own_polling_out_of_the_log() {
         assert!(is_own_poll("0.16.005.112 I srv  log_server_r: done request: GET /metrics 127.0.0.1 200"));
         assert!(!is_own_poll("0.16.005.112 I srv  log_server_r: done request: POST /v1/chat/completions 127.0.0.1 200"));
+    }
+
+    #[test]
+    fn limits_thinking_only_when_it_is_on_and_the_model_overdoes_it() {
+        let budget = |model: &str, think: bool| {
+            let req = serde_json::from_value(json!({ "model": model, "prompt": "hi", "enableThink": think })).unwrap();
+            X64CompatAdapter::chat_body(&req).get("thinking_budget_tokens").cloned()
+        };
+        let big = "local-gguf/unsloth__Qwen3.5-4B-GGUF/Qwen3.5-4B-Q4_0.gguf";
+        assert_eq!(budget(big, true), Some(json!(THINK_TOKENS)));
+        assert_eq!(budget(big, false), None);
+        assert_eq!(budget("local-gguf/unsloth__Qwen3-4B-GGUF/Qwen3-4B-Q4_0.gguf", true), None);
     }
 
     #[test]
