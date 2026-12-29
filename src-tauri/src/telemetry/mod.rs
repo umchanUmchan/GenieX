@@ -112,7 +112,8 @@ pub fn parse_status(v: &Value) -> ServeStatus {
     let s = |x: &Value| x.as_str().unwrap_or("").to_string();
     ServeStatus {
         alive: v["alive"].as_bool().unwrap_or(false),
-        version: v["version"].as_str().map(str::to_string),
+        // "v0.14.0"; the screen adds the "v" itself.
+        version: v["version"].as_str().map(|s| s.trim_start_matches('v').to_string()),
         uptime_seconds: v["uptime_seconds"].as_i64().unwrap_or(0),
         models: v["models"]
             .as_array()
@@ -268,10 +269,11 @@ mod tests {
 
     #[test]
     fn status_json_maps_to_the_hud_model() {
-        let v = json!({"alive":true,"version":"0.3.19","uptime_seconds":42,"keepalive_seconds":300,"models":[
+        let v = json!({"alive":true,"version":"v0.14.0","uptime_seconds":42,"keepalive_seconds":300,"models":[
             {"id":"qualcomm/Qwen3-4B","type":"llm","runtime":"qairt","device":"npu","state":"active","idle_seconds":0}]});
         let s = parse_status(&v);
         assert!(s.alive);
+        assert_eq!(s.version.as_deref(), Some("0.14.0"));
         assert_eq!(s.models[0].state, "active");
         assert_eq!(s.models[0].device, "npu");
         assert_eq!(parse_status(&json!({})).models.len(), 0);

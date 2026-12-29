@@ -25,6 +25,11 @@ use tokio::sync::{Mutex, Notify};
 
 pub const GENIEX_PORT: u16 = 18181;
 pub const BADGE: &str = "GenieX Local · Hexagon NPU";
+const CPU_BADGE: &str = "GenieX Local · CPU";
+
+fn badge_for(device: ComputeDevice) -> &'static str {
+    if device == ComputeDevice::Cpu { CPU_BADGE } else { BADGE }
+}
 
 /// `/health` misses tolerated before a child that has not exited is replaced.
 const HEALTH_ATTEMPTS: u32 = 3;
@@ -47,6 +52,13 @@ async fn child_still_serving<F: std::future::Future<Output = bool>>(
     false
 }
 
+/// The line `geniex serve` prints for each of this app's own status requests:
+/// `[GIN] 2026/12/29 - 12:22:08 | 200 | 1ms | 127.0.0.1 | GET "/health"`. Three every two seconds
+/// would push everything else out of the log within the hour.
+fn is_status_poll(line: &str) -> bool {
+    line.starts_with("[GIN]") && ["/health", "/status", "/metrics"].iter().any(|p| line.contains(&format!("\"{p}\"")))
+}
+
 /// Keeps conversations out of the log. At `info` and `debug` GenieX writes whole requests and
 /// prompts to its log, so of those levels only the lines llama.cpp itself printed are shown.
 /// Warnings, errors and lines without a level pass.
@@ -58,6 +70,9 @@ struct LogFilter {
 
 impl LogFilter {
     fn passes(&mut self, line: &str) -> bool {
+        if is_status_poll(line) {
+            return false;
+        }
         // `Dec 28 21:59:01.123 INF chat.go:121 ...`
         let level = line.split_whitespace().take(4).find(|w| matches!(*w, "DBG" | "INF" | "WRN" | "ERR"));
         if let Some(level) = level {
@@ -356,8 +371,8 @@ impl GeniexLocalAdapter {
 
 #[async_trait]
 impl InferenceBackend for GeniexLocalAdapter {
-    fn badge(&self) -> String {
-        BADGE.to_string()
+    fn badge(&self, req: &ChatRequest) -> String {
+        badge_for(req.device).to_string()
     }
 
     async fn ensure_ready(&self, req: &ChatRequest) -> Result<(), String> {
@@ -381,7 +396,7 @@ impl InferenceBackend for GeniexLocalAdapter {
             &format!("{}/v1/chat/completions", Self::base()),
             None,
             geniex_body(req),
-            BADGE,
+            badge_for(req.device),
             sink,
             cancel,
         )
@@ -442,6 +457,22 @@ mod tests {
         assert!(f.passes("Dec 28 21:59:01.300 DBG ml.go:271 [ML] [sdk/plugins/llama_cpp/src/plugin.cpp:83:ggml_to_geniex_log] load_tensors:         HTP0 model buffer size =  2100.00 MiB"));
         assert!(f.passes("Dec 28 21:59:02.000 ERR chat.go:125 Failed to resolve model paths model=x"));
         assert!(f.passes("a line without a level after it"));
+    }
+
+    #[test]
+    fn the_log_leaves_out_the_apps_own_status_requests() {
+        let mut f = LogFilter::default();
+        assert!(!f.passes(r#"[GIN] 2026/12/29 - 12:22:08 | 200 |            0s |       127.0.0.1 | GET      "/health""#));
+        assert!(!f.passes(r#"[GIN] 2026/12/29 - 12:21:52 | 503 |            0s |       127.0.0.1 | GET      "/status""#));
+        assert!(f.passes(r#"[GIN] 2026/12/29 - 12:22:01 | 200 |    8.8772916s |       127.0.0.1 | POST     "/v1/chat/completions""#));
+        assert!(f.passes("a line that names /health"));
+    }
+
+    #[test]
+    fn the_label_says_cpu_when_the_cpu_was_picked() {
+        assert_eq!(badge_for(ComputeDevice::Cpu), "GenieX Local · CPU");
+        assert_eq!(badge_for(ComputeDevice::Auto), BADGE);
+        assert_eq!(badge_for(ComputeDevice::Npu), BADGE);
     }
 
     #[tokio::test]

@@ -143,7 +143,7 @@ impl GeniexRemoteAdapter {
 
 #[async_trait]
 impl InferenceBackend for GeniexRemoteAdapter {
-    fn badge(&self) -> String {
+    fn badge(&self, _req: &ChatRequest) -> String {
         BADGE.to_string()
     }
 

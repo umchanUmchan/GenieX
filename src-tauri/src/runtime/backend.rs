@@ -162,8 +162,8 @@ impl ChatRequest {
 
 #[async_trait]
 pub trait InferenceBackend: Send + Sync {
-    /// Short engine name shown in the UI ("x64 Compat Engine", ...).
-    fn badge(&self) -> String;
+    /// Short engine name shown in the UI ("x64 Compat Engine", ...) for this request.
+    fn badge(&self, req: &ChatRequest) -> String;
 
     /// Starts / switches the runtime so that `req.model` can be served.
     async fn ensure_ready(&self, req: &ChatRequest) -> Result<(), String>;
