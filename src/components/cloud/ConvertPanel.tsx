@@ -51,6 +51,8 @@ interface Props {
 export function ConvertPanel({ ready, busy, hideNames, onModelNames, run, onProgress, onSubmitted }: Props) {
   const [path, setPath] = useState("");
   const [model, setModel] = useState<ModelInspection | null>(null);
+  /** The file name last chosen, also when it could not be read: the message about it may name it. */
+  const [chosen, setChosen] = useState("");
   const [devices, setDevices] = useState<CloudDevice[]>([]);
   const [target, setTarget] = useState("");
   const [output, setOutput] = useState<"context_binary" | "dlc">("context_binary");
@@ -63,8 +65,9 @@ export function ConvertPanel({ ready, busy, hideNames, onModelNames, run, onProg
   const [agreed, setAgreed] = useState(false);
 
   useEffect(() => {
-    onModelNames(model ? [name, stem(model.files[0].name), ...model.files.map((f) => f.name)] : []);
-  }, [model, name, onModelNames]);
+    const files = model ? [name, stem(model.files[0].name), ...model.files.map((f) => f.name)] : [];
+    onModelNames(chosen ? [...files, chosen, stem(chosen)] : files);
+  }, [model, name, chosen, onModelNames]);
 
   const locked = busy !== null || !ready;
   const device = devices.find((d) => deviceKey(d) === target);
@@ -93,7 +96,9 @@ export function ConvertPanel({ ready, busy, hideNames, onModelNames, run, onProg
   const browse = async () => {
     const picked = await run("inspect", async () => {
       const p = await pickPath("file", "Select a model to convert", ["onnx", "pt2", "pt", "pth", "dlc"]);
-      return p ? { p, m: await aihubModelInspect(p) } : null;
+      if (!p) return null;
+      setChosen(p.split(/[\\/]/).pop() ?? "");
+      return { p, m: await aihubModelInspect(p) };
     });
     if (!picked) return;
     setPath(picked.p);

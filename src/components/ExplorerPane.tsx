@@ -1,6 +1,7 @@
 import { Database, FolderOpen, Plus, Trash2 } from "lucide-react";
 import { modelsForTarget } from "../lib/storeLogic";
 import { useStudioStore } from "../stores/useStudioStore";
+import { snapdragonOnlyText, useSnapdragonGate } from "./SnapdragonOnly";
 
 export function ExplorerPane() {
   const {
@@ -21,6 +22,8 @@ export function ExplorerPane() {
     isStreaming,
     openPane,
   } = useStudioStore();
+  const wos = useSnapdragonGate();
+  const ko = useStudioStore((s) => s.language === "ko");
   const offered = backendMode === "live" ? modelsForTarget(models, target) : models;
 
   return (
@@ -140,12 +143,20 @@ export function ExplorerPane() {
             </button>
           </div>
           <div className="px-1.5 space-y-1 text-[11.5px] font-mono-tabular">
-            <div className="flex justify-between">
-              <span className="text-muted">geniex CLI</span>
-              <span className={(runtime?.geniex.detected ?? hardware?.geniexDetected) ? "text-ok" : "text-warn"}>
-                {hardware?.geniexDetected ? "FOUND" : "NOT FOUND"}
-              </span>
-            </div>
+            {wos === "show" && (
+              <div className="flex justify-between">
+                <span className="text-muted">geniex CLI</span>
+                <span className={(runtime?.geniex.detected ?? hardware?.geniexDetected) ? "text-ok" : "text-warn"}>
+                  {hardware?.geniexDetected ? "FOUND" : "NOT FOUND"}
+                </span>
+              </div>
+            )}
+            {wos === "dim" && (
+              <div className="flex justify-between opacity-50">
+                <span className="text-muted">geniex CLI</span>
+                <span>{snapdragonOnlyText(ko)}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-muted">x64 Compat</span>
               <span className={(runtime?.x64.ready ?? hardware?.x64RuntimeReady) ? "text-ok" : "text-warn"}>
