@@ -353,7 +353,8 @@ function pick(doc: AttachedDocument, question: string, before: string, task: Doc
  */
 function pickMore(doc: AttachedDocument, first: number[], score: number[], nCtx: number, tries: number): number[] {
   const { passages } = doc;
-  const room = nCtx * 0.45 - first.reduce((sum, i) => sum + cost(passages[i]), 0);
+  // More than the first time, and the question, its rules and a reply still fit.
+  const room = nCtx * 0.6 - first.reduce((sum, i) => sum + cost(passages[i]), 0);
   let left = passages.map((_, i) => i).filter((i) => !first.includes(i));
   for (;;) {
     let free = room;

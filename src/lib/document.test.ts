@@ -262,7 +262,11 @@ it("reads other passages of a long document when a question is asked again", () 
   expect(third.length).toBeGreaterThan(first.length);
   expect(third.some((i) => added.includes(i))).toBe(false);
   // However often it is asked, there is room left for the reply.
-  for (const tries of [1, 5, 99]) expect(textTokens(documentRequest(doc, "주차는 되나요?", [], 4096, tries).prompt)).toBeLessThan(4096 * 0.55);
+  for (const nCtx of [2048, 4096, 8192])
+    for (const tries of [1, 5, 99]) {
+      const { system, prompt } = documentRequest(doc, "주차는 되나요?", [], nCtx, tries);
+      expect(textTokens(system + prompt), `${nCtx}, ${tries}`).toBeLessThan(nCtx * 0.8);
+    }
 });
 
 it("warns about models under 3B only", () => {
