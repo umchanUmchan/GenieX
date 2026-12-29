@@ -9,7 +9,7 @@
 //! binary for one Hexagon NPU), the same two jobs `qai_hub_models` uses for its
 //! `qnn_context_binary` target.
 
-use super::aihub::python_command;
+use super::aihub::{pip_install, python_command};
 use super::proc::{run_capture, run_streaming};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -471,9 +471,7 @@ pub async fn install_client(pyenv: &Path, cancel: Arc<Notify>, mut on_line: impl
     if !python_exe(pyenv).is_file() {
         return Err("The bridge environment does not exist yet: set it up in the AI Hub Store first.".into());
     }
-    let mut pip = python_command(python_exe(pyenv));
-    pip.args(["-m", "pip", "install", "--disable-pip-version-check", "--upgrade", CLIENT_PACKAGE]);
-    let out = run_streaming(pip, cancel, &mut on_line).await?;
+    let out = run_streaming(pip_install(pyenv, CLIENT_PACKAGE), cancel, &mut on_line).await?;
     if out.code != 0 {
         return Err(format!("pip install {CLIENT_PACKAGE} failed: {}", out.tail.join(" | ")));
     }

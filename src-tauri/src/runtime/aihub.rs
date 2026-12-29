@@ -186,6 +186,16 @@ async fn ensure_venv(
     Ok(())
 }
 
+/// `pip install --upgrade` of one package inside the venv.
+pub fn pip_install(pyenv: &Path, package: &str) -> Command {
+    let mut cmd = python_command(venv_python(pyenv));
+    cmd.args(["-m", "pip", "install", "--disable-pip-version-check", "--upgrade", package]);
+    // PyYAML has no ready-made file for Python 3.11 on ARM64, and building its optional C part
+    // needs Visual Studio. This builds it without that part; ready-made files are still preferred.
+    cmd.env("PYYAML_FORCE_LIBYAML", "0");
+    cmd
+}
+
 /// Creates the venv and installs `qai_hub_models_cli` from PyPI.
 pub async fn setup(
     pyenv: &Path,
@@ -193,9 +203,7 @@ pub async fn setup(
     mut on_line: impl FnMut(&str) + Send,
 ) -> Result<(), String> {
     ensure_venv(pyenv, cancel.clone(), &mut on_line).await?;
-    let mut pip = python_command(venv_python(pyenv));
-    pip.args(["-m", "pip", "install", "--disable-pip-version-check", "--upgrade", PACKAGE]);
-    let out = run_streaming(pip, cancel, &mut on_line).await?;
+    let out = run_streaming(pip_install(pyenv, PACKAGE), cancel, &mut on_line).await?;
     if out.code != 0 {
         return Err(format!("pip install {PACKAGE} failed: {}", out.tail.join(" | ")));
     }
@@ -401,6 +409,14 @@ mod tests {
         assert_eq!(parse_python_version("nope"), None);
         assert!(python_supported((3, 10)) && python_supported((3, 13)));
         assert!(!python_supported((3, 9)) && !python_supported((3, 14)) && !python_supported((2, 7)));
+    }
+
+    #[test]
+    fn pip_install_needs_no_compiler_for_pyyaml() {
+        let cmd = pip_install(Path::new("venv"), PACKAGE);
+        let cmd = cmd.as_std();
+        assert!(cmd.get_envs().any(|(k, v)| k == "PYYAML_FORCE_LIBYAML" && v == Some("0".as_ref())));
+        assert_eq!(cmd.get_args().last(), Some(PACKAGE.as_ref()));
     }
 
     #[test]
