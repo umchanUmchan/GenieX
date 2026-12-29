@@ -21,7 +21,7 @@ import {
 } from "../lib/tauri";
 import { isTauri } from "@tauri-apps/api/core";
 import { installedModels, modelsForTarget, replacementModel } from "../lib/storeLogic";
-import { loadSettings, saveSettings, settingsChanged } from "../lib/settings";
+import { loadSettings, saveSettings, settingsChanged, thinkIsSaved } from "../lib/settings";
 import { requestDevice } from "../lib/device";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
@@ -185,6 +185,9 @@ function flushLogs() {
   useStudioStore.setState((s) => ({ logs: [...s.logs, ...lines].slice(-LOG_LIMIT) }));
 }
 
+/** Set by the user, now or before this start. Read before anything is saved in this run. */
+let thinkChosen = thinkIsSaved();
+
 export const useStudioStore = create<StudioState>((set, get) => ({
   target: "x64",
   backendMode: "live",
@@ -248,6 +251,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       set((s) => ({
         hardware: hw,
         target: s.hardware ? s.target : autoTarget,
+        enableThink: s.hardware || thinkChosen ? s.enableThink : hw.isWosArm64,
       }));
       get().appendLog(
         "hardware_probe",
@@ -362,7 +366,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setLanguage: (language) => set({ language }),
   setTheme: (theme) => set({ theme }),
   setContextLength: (contextLength) => set({ contextLength }),
-  setEnableThink: (enableThink) => set({ enableThink }),
+  setEnableThink: (enableThink) => {
+    thinkChosen = true;
+    set({ enableThink });
+  },
   setSetupOpen: (setupOpen) => set({ setupOpen }),
   toggleDrawer: () => set((s) => ({ drawerCollapsed: !s.drawerCollapsed })),
   togglePane: (pane) => set((s) => ({ openPane: s.openPane === pane ? null : pane })),
