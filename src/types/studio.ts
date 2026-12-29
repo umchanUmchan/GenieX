@@ -172,6 +172,8 @@ export interface AnswerSources {
   passages: (Passage & { n: number })[];
   /** cited: the reply names them. similar: it names none, these are the closest. missing: not in the document. */
   basis: "cited" | "similar" | "missing";
+  /** The model was shown all of the document to find the answer, so asking again shows it nothing new. */
+  readAll?: boolean;
   /** Share of the document the model was shown, in percent, when that matters for the reply. */
   readPercent?: number;
   /** A sentence meant for an AI, not for the reader. It was not shown to the model. */

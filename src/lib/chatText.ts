@@ -33,6 +33,13 @@ const EN = {
   saveWordSource: (name: string, parts: string) => `Source: ${name}${parts ? ` (${parts})` : ""}`,
   wrong: "Answer looks wrong",
   wrongAgain: { title: "Answer again", note: "Writes a new reply to the same question. This one is folded away." },
+  wrongCheck: {
+    title: "Check the original",
+    why: "The model has already read all of the document, so asking again rarely changes the answer.",
+    file: "Opens the original file.",
+    passages: "Shows the source text.",
+    self: "Please check the original document yourself.",
+  },
   wrongBigger: {
     title: "Ask a larger model",
     note: (name: string) => `${name} answers. It is slower, and it answers your next questions too.`,
@@ -163,6 +170,13 @@ const KO: ChatText = {
   saveWordSource: (name, parts) => `근거: ${name}${parts ? ` (${parts})` : ""}`,
   wrong: "답이 이상해요",
   wrongAgain: { title: "다시 답하기", note: "같은 질문에 답을 새로 씁니다. 지금 답은 접어 둡니다." },
+  wrongCheck: {
+    title: "원문에서 확인하기",
+    why: "모델이 문서를 이미 다 읽어서, 다시 물어도 답이 거의 바뀌지 않습니다.",
+    file: "원본 파일을 엽니다.",
+    passages: "근거가 된 글을 보여 줍니다.",
+    self: "원본 문서를 직접 열어 확인해 주세요.",
+  },
   wrongBigger: {
     title: "더 큰 모델에 묻기",
     note: (name) => `${name} 모델이 답합니다. 더 느리고, 다음 질문도 이 모델이 답합니다.`,

@@ -54,6 +54,21 @@ describe("the last question", () => {
     expect(lastQuestion([user("금액은?", { attachmentLabel: "DOC 계약서.pdf" }), reply("1")])?.document).toEqual({ name: "계약서.pdf" });
   });
 
+  it("tells what to check once the model has read all of the document", () => {
+    const passages = [{ head: "제3조", text: "30%", page: null, n: 1 }];
+    const chat = (sources: object) => [
+      user("금액은?", { attachmentLabel: "DOC 계약서.pdf" }),
+      { ...reply("1"), sources: { name: "계약서.pdf", basis: "cited" as const, passages, ...sources } },
+    ];
+    expect(lastQuestion(chat({}))?.check).toBeNull();
+    expect(lastQuestion(chat({ readAll: true, path: "C:\\계약서.pdf" }))?.check).toEqual({ path: "C:\\계약서.pdf", passages: true });
+    // A file that was dropped into the window has no path.
+    expect(lastQuestion(chat({ readAll: true }))?.check).toEqual({ passages: true });
+    expect(lastQuestion(chat({ readAll: true, basis: "missing" }))?.check).toEqual({ passages: false });
+    // The reply to the repeated question did not come.
+    expect(lastQuestion([...chat({ readAll: true }), reply("")])?.check).toBeNull();
+  });
+
   it("takes the picture a follow-up question is about", () => {
     const photo = { attachmentLabel: "IMAGE x1", images: ["data:1"] };
     expect(lastQuestion([user("이건?", photo), reply("1"), user("왼쪽은?"), reply("2")])).toMatchObject({ at: 2, images: ["data:1"], lost: null });
@@ -104,6 +119,13 @@ describe("a larger model", () => {
   it("can see when the question is about a picture", () => {
     expect(find([vl2, m8, vl4], vl2, { vision: true })).toEqual({ kind: "ready", model: vl4 });
     expect(find([vl2, m8], vl2, { vision: true }).kind).not.toBe("ready");
+  });
+
+  it("is no small photo model when the question has no picture", () => {
+    const m06 = gguf("Qwen3-0.6B-Q4_0", 0.4);
+    expect(find([m06, vl2, m4], m06)).toEqual({ kind: "ready", model: m4 });
+    expect(find([m06, vl2], m06)).toEqual({ kind: "get", name: "Qwen3 4B" });
+    expect(find([m06, vl4], m06)).toEqual({ kind: "ready", model: vl4 });
   });
 
   it("fits in the memory of this PC", () => {

@@ -18,6 +18,8 @@ export interface LastQuestion {
   images: string[];
   /** Name and, when it was picked from a folder, path of the document the question was about. */
   document: { name: string; path?: string } | null;
+  /** What to check, when the model has read all of the document and would find nothing new in it. */
+  check: { path?: string; passages: boolean } | null;
   /** Something the question was about is not kept with a saved chat. */
   lost: "image" | "audio" | null;
 }
@@ -32,13 +34,16 @@ export function lastQuestion(turns: ChatTurn[], textOnly = false): LastQuestion 
   const label = turn.attachmentLabel ?? "";
   if (label.startsWith("DOC ")) {
     const path = turns[lastAt(turns, (t) => t.sources?.name === label.slice(4) && t.sources.path)]?.sources?.path;
-    return { turn, at, images: [], document: { name: label.slice(4), ...(path ? { path } : {}) }, lost: null };
+    const place = path ? { path } : {};
+    const sources = turns[turns.length - 1].sources;
+    const check = sources?.readAll ? { ...place, passages: sources.basis !== "missing" && sources.passages.length > 0 } : null;
+    return { turn, at, images: [], document: { name: label.slice(4), ...place }, check, lost: null };
   }
   const hasPicture = (t: ChatTurn) => t.images?.length || PICTURE.test(t.attachmentLabel ?? "");
   const picture = turns[lastAt(turns, (t) => hasPicture(t) && (!textOnly || t === turn))];
   const images = picture?.images ?? [];
   const lost = picture && !images.length ? "image" : label.includes("(native)") && !turn.audios?.length ? "audio" : null;
-  return { turn, at, images, document: null, lost };
+  return { turn, at, images, document: null, check: null, lost };
 }
 
 export type BiggerModel =
@@ -75,9 +80,11 @@ export function biggerModel(s: {
   // Qwen3 4B got 28, and mostly said that what was there was not.
   const family = modelFamily(s.activeModelId);
   const suits = (name: string) => !s.document || (family !== null && modelFamily(name) === family);
+  // The small ones made for pictures are poor at other questions: Qwen3-VL-2B calls Busan the capital.
+  const fitsQuestion = (m: ModelCatalogEntry) => (m.capabilities.includes("Vision") ? s.vision || billions(m) >= 3 : !s.vision);
   const larger = mine
     .filter((m) => billions(m) >= least && fitsMemory(m.estRamGb, s.ramGb))
-    .filter((m) => !/coder/i.test(m.id) && (!s.vision || m.capabilities.includes("Vision")))
+    .filter((m) => !/coder/i.test(m.id) && fitsQuestion(m))
     .sort((a, b) => billions(a) - billions(b) || a.estRamGb - b.estRamGb);
   const model = larger.find((m) => suits(m.id));
   if (model) return { kind: "ready", model };

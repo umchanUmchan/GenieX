@@ -12,7 +12,7 @@ import { imageToDataUrl } from "../lib/image";
 import { REMARK_PLUGINS } from "../lib/markdown";
 import { lastReply, questionOf, turnViews } from "../lib/replies";
 import { toBlocks, toPlainText } from "../lib/richText";
-import { captureScreen, sttTranscribe } from "../lib/tauri";
+import { captureScreen, documentOpen, sttTranscribe } from "../lib/tauri";
 import { useStudioStore } from "../stores/useStudioStore";
 import type { ModelCatalogEntry, Screenshot } from "../types/studio";
 import { AskAgain, type AgainChoice } from "./AskAgain";
@@ -397,6 +397,12 @@ export function ChatPlayground() {
     const last = lastQuestion(turns, imageReason !== null);
     if (!last) return;
     setNotice(null);
+    if (choice === "check") {
+      const path = last.check?.path;
+      if (path) await documentOpen(path).catch(() => setNotice(t.sourceOpenFailed));
+      else if (reply) showSource(reply.id, 1);
+      return;
+    }
     const attached = () => {
       const now = useStudioStore.getState().document;
       return now?.name === last.document?.name ? now : null;

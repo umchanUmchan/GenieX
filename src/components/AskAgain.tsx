@@ -1,4 +1,4 @@
-import { Frown, Layers, MessageSquarePlus, RefreshCw } from "lucide-react";
+import { FileSearch, Frown, Layers, MessageSquarePlus, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { biggerModel, lastQuestion } from "../lib/askAgain";
 import type { ChatText } from "../lib/chatText";
@@ -6,7 +6,7 @@ import { useModelStore } from "../stores/useModelStore";
 import { useStudioStore } from "../stores/useStudioStore";
 import type { ChatTurn, ModelCatalogEntry } from "../types/studio";
 
-export type AgainChoice = "again" | "bigger" | "new";
+export type AgainChoice = "again" | "check" | "bigger" | "new";
 
 /** "This answer looks wrong", and the three things that can help. Sits in the row under a reply. */
 export function AskAgain({
@@ -40,24 +40,35 @@ export function AskAgain({
   }, [look, refresh]);
 
   useEffect(() => {
-    // At the end of a chat the choices would open below the edge of the window.
+    // At the end of a chat the choices would open below the edge of the window. What they say can
+    // get longer once the models are known.
     if (open) panel.current?.scrollIntoView({ block: "nearest" });
-  }, [open]);
+  }, [open, found.kind]);
 
   if (!last) return null;
   // Few models can listen, and which ones is not known before they are loaded.
   const bigger = heard || (found.kind === "checking" && snapshotError) ? ({ kind: "none" } as const) : found;
   const w = t.wrongBigger;
   const blind = last.turn.images?.length ? imageBlock : null;
+  const { check } = last;
+  const where = check?.path ? "file" : check?.passages ? "passages" : "self";
 
   const choices = [
-    {
-      ...t.wrongAgain,
-      ...(blind ? { note: blind } : {}),
-      icon: RefreshCw,
-      off: blind !== null,
-      go: () => onChoose("again"),
-    },
+    check
+      ? {
+          title: t.wrongCheck.title,
+          note: `${t.wrongCheck.why} ${t.wrongCheck[where]}`,
+          icon: FileSearch,
+          off: where === "self",
+          go: () => onChoose("check"),
+        }
+      : {
+          ...t.wrongAgain,
+          ...(blind ? { note: blind } : {}),
+          icon: RefreshCw,
+          off: blind !== null,
+          go: () => onChoose("again"),
+        },
     {
       title: bigger.kind === "get" ? w.getTitle : w.title,
       note: bigger.kind === "ready" ? w.note(bigger.model.displayName) : bigger.kind === "get" ? w.get(bigger.name) : w[bigger.kind],

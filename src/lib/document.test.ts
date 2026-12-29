@@ -211,10 +211,12 @@ describe("what an answer rests on", () => {
     }
     expect(answerSources(ask("해지는?"), "14일 뒤 해지합니다. [1] 위약금은 문서에 없습니다.").basis).toBe("cited");
     // A passage number after it is a slip.
-    for (const a of ["문서에 없습니다. [1]", "문서에는 보험에 대한 내용이 없습니다 [1].", "**Not in the document.** [1]"]) {
+    for (const a of ["문서에 없습니다. [1]", "문서에는 보험에 대한 내용이 없습니다 [1].", "문서에 분쟁 발생 시 재판할 법원에 대한 내용이 없습니다. [1]", "제공된 문서에는 해외 매출에 대한 정보가 포함되어 있지 않습니다. [1]", "**Not in the document.** [1]"]) {
       expect(answerSources(ask("보험은 누가 들어?"), a).basis, a).toBe("missing");
     }
-    expect(answerSources(ask("위약금 있어?"), "문서에 위약금이 없습니다. [1]").basis).toBe("cited");
+    for (const a of ["문서에 위약금이 없습니다. [1]", "수도권 외 지역은 지급하지 않습니다. [1]", "문서에 정보가 없습니다. 다만 위약금은 10%입니다. [1]"]) {
+      expect(answerSources(ask("위약금 있어?"), a).basis, a).toBe("cited");
+    }
   });
 
   it("knows a reply that found nothing", () => {
@@ -237,6 +239,15 @@ describe("what an answer rests on", () => {
     expect(missing("Where is the court?", long(Array.from({ length: 30 }, () => contract).flat()))).toBe(true);
     expect(missing("법원은 어디야?", long(Array.from({ length: 30 }, () => contract).flat()))).toBeUndefined();
     expect(missing("임펄스 응답을 어떻게 측정해?", doc(manual))).toBeUndefined();
+  });
+
+  it("says when the model had all of the document to find an answer", () => {
+    const pages = long(Array.from({ length: 30 }, () => contract).flat());
+    expect(answerSources(ask("중도금은?"), "15,400,000원입니다. [1]").readAll).toBe(true);
+    expect(answerSources(ask("보험은 누가 들어?"), "문서에 없습니다.").readAll).toBe(true);
+    expect(answerSources(ask("중도금은?", pages), "15,400,000원입니다. [1]").readAll).toBeUndefined();
+    // Another summary or mail can still suit better.
+    expect(answerSources(ask("요약해 줘"), "- 계약서입니다. [1]").readAll).toBeUndefined();
   });
 
   it("says how much of a long document a summary read", () => {

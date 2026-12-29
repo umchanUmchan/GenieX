@@ -451,8 +451,12 @@ const figures = (text: string) => terms(text).filter((t) => /^\d.*\d$/.test(t));
 
 const NOT_FOUND = /^[\s*"“]*(문서에(는|서)?\s?(\S+\s){0,3}(없습니다|찾을 수 없)|(this is )?not in the document)|(문서에 없습니다|not in the document)[\s."”*]*$/i;
 
-/** Nothing but that. A small model can put the number of a passage after it, which means nothing then. */
-const ONLY_NOT_FOUND = /^[\s*"“]*(문서에(는|서)?\s((\S+\s){0,2}(내용|정보|언급)[이가은는]\s)?(없습니다|찾을 수 없습니다)|(this is )?not in the document)[\s."”*]*$/i;
+/**
+ * One sentence that says so, in the words asked for or in the model's own. The number of a passage
+ * after it means nothing then.
+ */
+const ONLY_NOT_FOUND =
+  /^[\s*"“]*(((제공된|주어진|해당|이)\s)?문서에(는|서|서는)?\s(([^\s.]+\s){0,10}(내용|정보|언급)[이가은는]\s)?(없습니다|찾을 수 없습니다|(포함되어|나와|적혀|언급되어|명시되어)\s?있지 않습니다)|(this is )?not in the document)[\s."”*]*$/i;
 
 /** How much of `claim` is in `text`. Figures say more than words. */
 function overlap(claim: Set<string>, text: string): number {
@@ -476,6 +480,7 @@ export function answerSources(request: DocumentRequest, answer: string): AnswerS
     ...(task === "summary" && shown.length < doc.passages.length
       ? { readPercent: Math.max(1, Math.floor((read / total) * 100)) }
       : {}),
+    ...(task === "ask" && shown.length === doc.passages.length ? { readAll: true } : {}),
     ...(request.leftOut.length ? { leftOut: request.leftOut[0].slice(0, 200) } : {}),
   };
   const best = (text: string, most: number) => {
