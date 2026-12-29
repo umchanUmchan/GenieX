@@ -62,6 +62,7 @@ fn says_why_a_file_cannot_be_read() {
     let locked = file("contract_password.pdf");
     assert_eq!(why(&locked, None), DocError::NeedsPassword);
     assert_eq!(why(&locked, Some("wrong")), DocError::WrongPassword);
+    assert!(read(&locked, Some("geniex-test")).unwrap().chars > 1000);
     assert_eq!(why(b"", None), DocError::Empty);
     assert_eq!(why(b" \n\n", None), DocError::Empty);
     assert_eq!(why(b"HWP Document File V3.00 \x1a\x01\x02\x03\x04\x05", None), DocError::OldHwp);
