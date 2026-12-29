@@ -4,14 +4,18 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import { blobToWav16k, MicRecorder } from "../lib/audio";
 import { attachmentLabel, formatSeconds, imageBlockReason, routeAudio } from "../lib/audioRouter";
-import { attachmentLabelText, chatErrorText } from "../lib/beginner";
+import { lastQuestion } from "../lib/askAgain";
+import { attachmentLabelText, chatErrorText, modelTitle } from "../lib/beginner";
 import { chatText } from "../lib/chatText";
 import { DOCUMENT_FILE, linkCitations, withoutCitations } from "../lib/document";
 import { imageToDataUrl } from "../lib/image";
 import { REMARK_PLUGINS } from "../lib/markdown";
-import { captureScreen, sttTranscribe } from "../lib/tauri";
+import { lastReply, questionOf, turnViews } from "../lib/replies";
+import { toBlocks, toPlainText } from "../lib/richText";
+import { captureScreen, documentOpen, sttTranscribe } from "../lib/tauri";
 import { useStudioStore } from "../stores/useStudioStore";
-import type { Screenshot } from "../types/studio";
+import type { ModelCatalogEntry, Screenshot } from "../types/studio";
+import { AskAgain, type AgainChoice } from "./AskAgain";
 import { AnswerActions } from "./document/AnswerActions";
 import { BeginnerGuide } from "./beginner/BeginnerGuide";
 import { useBeginnerText } from "./beginner/useBeginnerText";
@@ -98,11 +102,25 @@ const MARKDOWN_COMPONENTS: Components = {
   ),
 };
 
+/** The box around a turn. An answer that was asked for again is folded into one line. */
+function TurnBox({ folded, className, children }: { folded: string | null; className: string; children: ReactNode }) {
+  if (folded === null) return <div className={`px-3.5 py-3 ${className}`}>{children}</div>;
+  return (
+    <details className={`px-3.5 py-2 ${className}`}>
+      <summary className="cursor-pointer select-none text-[12.5px] text-muted truncate">{folded}</summary>
+      <div className="mt-2">{children}</div>
+    </details>
+  );
+}
+
 export function ChatPlayground() {
   const {
     turns,
     isStreaming,
     sendPrompt,
+    askAgain,
+    selectModel,
+    newSession,
     stopStreaming,
     backendMode,
     appendLog,
@@ -132,7 +150,10 @@ export function ChatPlayground() {
   const [notice, setNoticeText] = useState<string | null>(null);
   /** The notice can be solved in the setup screen, so offer the way there. */
   const [setupHint, setSetupHint] = useState(false);
+  /** The chat the notice belongs to. */
+  const noticeChat = useRef<string | null>(null);
   const setNotice = (text: string | null) => {
+    noticeChat.current = useStudioStore.getState().activeSessionId;
     setNoticeText(text);
     setSetupHint(false);
   };
@@ -159,6 +180,8 @@ export function ChatPlayground() {
   const wantSources = useRef(true);
   const rootRef = useRef<HTMLDivElement>(null);
   const lastTurn = turns[turns.length - 1];
+  const reply = lastReply(turns, isStreaming);
+  const views = turnViews(turns, isStreaming);
   const shownTurn = shown && turns.find((x) => x.id === shown.turnId && x.sources);
 
   const showSource = (turnId: string, n: number) => {
@@ -172,11 +195,16 @@ export function ChatPlayground() {
   useEffect(() => {
     cancelReadRef.current();
     setTookOff(false);
+    if (noticeChat.current !== activeSessionId) setNotice(null);
   }, [activeSessionId]);
+
+  useEffect(() => {
+    if (doc) setNoticeText((text) => (text === t.wrongAttach.document ? null : text));
+  }, [doc, t]);
 
   // The sources of a new reply (or of the chat just opened) come up by themselves where they do
   // not cover the chat.
-  const sourced = lastTurn?.sources?.passages.length && lastTurn.sources.basis !== "missing" ? lastTurn.id : null;
+  const sourced = reply?.sources?.passages.length && reply.sources.basis !== "missing" ? reply.id : null;
   useEffect(() => {
     const wide = (rootRef.current?.clientWidth ?? 0) >= 760;
     setShown(sourced && wide && wantSources.current ? { turnId: sourced, n: 1 } : null);
@@ -365,6 +393,55 @@ export function ChatPlayground() {
     await sendPrompt(text, { images, audios, attachmentLabel: label, hasAudio: mockAudio });
   }
 
+  async function handleAgain(choice: AgainChoice, bigger?: ModelCatalogEntry) {
+    const last = lastQuestion(turns, imageReason !== null);
+    if (!last) return;
+    setNotice(null);
+    if (choice === "check") {
+      const path = last.check?.path;
+      if (path) await documentOpen(path).catch(() => setNotice(t.sourceOpenFailed));
+      else if (reply) showSource(reply.id, 1);
+      return;
+    }
+    const attached = () => {
+      const now = useStudioStore.getState().document;
+      return now?.name === last.document?.name ? now : null;
+    };
+    if (last.document?.path && !attached()) {
+      await attach.read({ name: last.document.name, path: last.document.path });
+      // Something else was asked or opened while the file was being read.
+      if (useStudioStore.getState().turns !== turns) return;
+    }
+    const about = last.document && attached();
+    const lost = last.document && !about ? "document" : last.lost;
+    if (choice !== "new" && !lost) {
+      stickRef.current = true;
+      const before = useStudioStore.getState();
+      const back = await askAgain(bigger);
+      if (back) setNotice(t.wrongModelBack[back](modelTitle(before.models, before.activeModelId)));
+      return;
+    }
+
+    // The question goes into the box, to be completed or worded differently before it is sent.
+    if (bigger) selectModel(bigger);
+    if (choice === "new") {
+      newSession();
+      if (about) setDocument(about);
+    }
+    setInput((draft) => [last.turn.content, draft].filter((s) => s.trim()).join("\n"));
+    if (!imageBlock) {
+      const pictures = last.images.map((dataUrl, i) => ({ name: `${t.image} ${i + 1}`, dataUrl }));
+      setAttachments((prev) => [...pictures, ...prev].slice(0, MAX_IMAGES));
+    }
+    const recording = last.turn.audios?.[0];
+    if (recording && caps?.audio) {
+      const seconds = Number(last.turn.attachmentLabel?.match(/AUDIO ([\d.]+) s/)?.[1] ?? 0);
+      setAudio({ name: t.micName, seconds, route: "native", dataUrl: recording });
+    }
+    setNotice(lost ? t.wrongAttach[lost] : last.images.length ? imageBlock : null);
+    inputRef.current?.focus();
+  }
+
   return (
     <div
       ref={rootRef}
@@ -457,15 +534,30 @@ export function ChatPlayground() {
             // Until the reply is complete its passage numbers lead nowhere.
             const markdown = sources
               ? linkCitations(answer, sources)
-              : turns[i - 1]?.attachmentLabel?.startsWith("DOC ")
+              : questionOf(turns, i)?.attachmentLabel?.startsWith("DOC ")
                 ? withoutCitations(answer)
                 : answer;
             const open = shownTurn?.id === turn.id;
+            if (views[i] === "hidden") return null;
+            const again = turn.id === reply?.id && !isStreaming && !(turn.error && !answer) && !(simple && stage !== "ready") && (
+              <AskAgain
+                t={t}
+                turns={turns}
+                imageBlock={imageBlock}
+                disabled={busy !== null || recording || attach.reading !== null}
+                onChoose={(choice, bigger) => void handleAgain(choice, bigger)}
+              />
+            );
 
             return (
-              <div
+              <TurnBox
                 key={turn.id}
-                className={`rounded-[6px] border border-line px-3.5 py-3 ${
+                folded={
+                  views[i] === "folded"
+                    ? `${t.earlierReply}: ${toPlainText(toBlocks(withoutCitations(answer.slice(0, 200)))).replace(/\s+/g, " ")}`
+                    : null
+                }
+                className={`rounded-[6px] border border-line ${
                   turn.role === "user"
                     ? "bg-raised border-l-[3px] border-l-brand"
                     : "bg-pane"
@@ -553,10 +645,14 @@ export function ChatPlayground() {
                   </div>
                 )}
 
-                {turn.role === "assistant" && answer && !(isStreaming && last) && (
-                  <AnswerActions t={t} answer={answer} sources={sources} question={turns[i - 1]?.content ?? ""} />
+                {turn.role === "assistant" && answer && !(isStreaming && last) ? (
+                  <AnswerActions t={t} answer={answer} sources={sources} question={questionOf(turns, i)?.content ?? ""}>
+                    {again}
+                  </AnswerActions>
+                ) : (
+                  again && <div className="mt-3 flex flex-wrap">{again}</div>
                 )}
-              </div>
+              </TurnBox>
             );
           })}
         </div>
@@ -566,7 +662,7 @@ export function ChatPlayground() {
             <ComposerDocument
               t={t}
               attach={attach}
-              past={isStreaming || tookOff ? undefined : lastTurn?.sources}
+              past={isStreaming || tookOff ? undefined : reply?.sources}
               withMedia={attachments.length > 0 || audio?.route === "native"}
               onRemove={() => {
                 setTookOff(true);

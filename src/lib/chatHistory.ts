@@ -1,4 +1,5 @@
 import type { ChatTurn, HistoryMessage } from "../types/studio";
+import { withoutReplaced } from "./replies";
 
 /** Messages replayed to the model on each turn, if they also fit in the context. */
 export const MAX_HISTORY_MESSAGES = 12;
@@ -62,6 +63,8 @@ export const INSTRUCTION: HistoryMessage = {
 /**
  * What the model gets to see of the chat so far.
  *
+ * Of several replies to one question it sees only the newest one that worked.
+ *
  * A picture starts a new context: with a longer text chat in front of it, Qwen3-VL-4B went on
  * repeating its earlier replies instead of looking at the picture. Follow-up questions send the
  * latest picture again, as a model asked without it makes the answer up.
@@ -83,8 +86,9 @@ export function chatHistory(
 ): HistoryMessage[] {
   if (hasImage) return [INSTRUCTION];
   // Errors and empty replies are skipped, and so is a message that was too long to be read.
-  const usable = turns.filter(
-    (t, i) => !t.error && t.content.trim() && !turns[i + 1]?.error?.startsWith("CONTEXT_FULL"),
+  const chat = withoutReplaced(turns);
+  const usable = chat.filter(
+    (t, i) => !t.error && t.content.trim() && !chat[i + 1]?.error?.startsWith("CONTEXT_FULL"),
   );
   const room = nCtx / 2 - textTokens(prompt);
   const lastRoom = room + nCtx / 4;

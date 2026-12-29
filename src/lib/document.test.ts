@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AttachedDocument, ChatTurn, DocBlock } from "../types/studio";
 import { chatText } from "./chatText";
+import { textTokens } from "./chatHistory";
 import {
   answerSources,
   attachDocument,
@@ -209,6 +210,13 @@ describe("what an answer rests on", () => {
       expect(answerSources(ask("보험은 누가 들어?"), a).basis, a).toBe("missing");
     }
     expect(answerSources(ask("해지는?"), "14일 뒤 해지합니다. [1] 위약금은 문서에 없습니다.").basis).toBe("cited");
+    // A passage number after it is a slip.
+    for (const a of ["문서에 없습니다. [1]", "문서에는 보험에 대한 내용이 없습니다 [1].", "문서에 분쟁 발생 시 재판할 법원에 대한 내용이 없습니다. [1]", "제공된 문서에는 해외 매출에 대한 정보가 포함되어 있지 않습니다. [1]", "**Not in the document.** [1]"]) {
+      expect(answerSources(ask("보험은 누가 들어?"), a).basis, a).toBe("missing");
+    }
+    for (const a of ["문서에 위약금이 없습니다. [1]", "수도권 외 지역은 지급하지 않습니다. [1]", "문서에 정보가 없습니다. 다만 위약금은 10%입니다. [1]"]) {
+      expect(answerSources(ask("위약금 있어?"), a).basis, a).toBe("cited");
+    }
   });
 
   it("knows a reply that found nothing", () => {
@@ -233,6 +241,15 @@ describe("what an answer rests on", () => {
     expect(missing("임펄스 응답을 어떻게 측정해?", doc(manual))).toBeUndefined();
   });
 
+  it("says when the model had all of the document to find an answer", () => {
+    const pages = long(Array.from({ length: 30 }, () => contract).flat());
+    expect(answerSources(ask("중도금은?"), "15,400,000원입니다. [1]").readAll).toBe(true);
+    expect(answerSources(ask("보험은 누가 들어?"), "문서에 없습니다.").readAll).toBe(true);
+    expect(answerSources(ask("중도금은?", pages), "15,400,000원입니다. [1]").readAll).toBeUndefined();
+    // Another summary or mail can still suit better.
+    expect(answerSources(ask("요약해 줘"), "- 계약서입니다. [1]").readAll).toBeUndefined();
+  });
+
   it("says how much of a long document a summary read", () => {
     const filler = Array.from({ length: 400 }, (_, i) => [heading(`부록 ${i}`), text(`매장 ${i}호점의 청소 순서. `.repeat(8))]).flat();
     const q = ask("요약해 줘", long([...contract, ...filler]));
@@ -246,6 +263,26 @@ describe("what an answer rests on", () => {
 it("reads and removes passage numbers in the ways models write them", () => {
   expect(citations("가 [2], 나 [1, 3] 다 [문단 2] [7]", 5)).toEqual([2, 1, 3]);
   expect(withoutCitations("금액은 5원입니다 [1]. 배열 a[i]와 [링크](x)는 그대로 [2, 3]")).toBe("금액은 5원입니다. 배열 a[i]와 [링크](x)는 그대로");
+});
+
+it("reads other passages of a long document when a question is asked again", () => {
+  const blocks = Array.from({ length: 40 }, (_, i) => [heading(`제${i + 1}조`), text(`${i === 3 ? "주차" : "경조사"} 규정 ${i} ${"가나다라 ".repeat(40)}`)]).flat();
+  const doc = attachDocument("규정.pdf", { pages: 20, blocks, chars: 9000, hiddenChars: 0, incomplete: false, unreadPages: [] });
+  const shown = (tries: number, nCtx = 4096) => documentRequest(doc, "주차는 되나요?", [], nCtx, tries).shown;
+  const first = shown(0);
+  expect(first).toContain(3);
+  const [second, third] = [shown(1), shown(2)];
+  for (const s of [second, third]) expect(s).toEqual(expect.arrayContaining(first));
+  const added = second.filter((i) => !first.includes(i));
+  expect(added.length).toBeGreaterThan(0);
+  expect(third.length).toBeGreaterThan(first.length);
+  expect(third.some((i) => added.includes(i))).toBe(false);
+  // However often it is asked, there is room left for the reply.
+  for (const nCtx of [2048, 4096, 8192])
+    for (const tries of [1, 5, 99]) {
+      const { system, prompt } = documentRequest(doc, "주차는 되나요?", [], nCtx, tries);
+      expect(textTokens(system + prompt), `${nCtx}, ${tries}`).toBeLessThan(nCtx * 0.8);
+    }
 });
 
 it("warns about models under 3B only", () => {

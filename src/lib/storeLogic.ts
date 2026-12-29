@@ -172,6 +172,27 @@ export function entryView(
   };
 }
 
+/** The billions of parameters a model's name gives ("Qwen3-4B-Q4_0"), or null. */
+export function modelBillions(id: string): number | null {
+  const size = id.slice(id.lastIndexOf("/") + 1).match(/[-_ ](\d+(?:[._]\d+)?)([bm])(?![a-z])/i);
+  return size ? Number(size[1].replace("_", ".")) / (/m/i.test(size[2]) ? 1000 : 1) : null;
+}
+
+/**
+ * The series a model belongs to: what its name says before the size. "qwen3" for "Qwen3-4B-Q4_0"
+ * and for "Qwen3-VL-4B-Instruct", which is the same series with eyes. Null when no size is named.
+ */
+export function modelFamily(id: string): string | null {
+  const name = id.slice(id.lastIndexOf("/") + 1);
+  const size = name.search(/[-_ ]e?\d+(?:[._]\d+)?[bm](?![a-z])/i);
+  return size > 0 ? name.slice(0, size).toLowerCase().replace(/[_ ]/g, "-").replace(/-vl$/, "") : null;
+}
+
+/** Whether a model file of this size leaves Windows and other programs enough room. */
+export function fitsMemory(sizeGb: number, ramGb: number | null): boolean {
+  return ramGb === null || sizeGb + 2 <= ramGb * 0.8;
+}
+
 /** 0-100 for a progress event, or null when the size is unknown. */
 export function progressPercent(p: InstallProgress): number | null {
   if (p.total === null || p.total <= 0) return null;

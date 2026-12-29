@@ -92,6 +92,43 @@ it("leaves the document out of a question about a picture, and out of the next c
   expect(studio().document).toBeNull();
 });
 
+it("asks about the document again with some room for another answer, and in the same words", async () => {
+  studio().setDocument(doc);
+  await studio().sendPrompt("금액은 얼마인가요?");
+  fake.reply = "계약 금액은 38,500,000원입니다. [1]";
+  await studio().askAgain();
+  const [first, again] = fake.asked;
+  expect(again).toEqual({ ...first, temperature: expect.any(Number) });
+  expect(again.temperature).toBeGreaterThan(0);
+  expect(studio().turns.map((t) => t.content)).toEqual(["금액은 얼마인가요?", "38,500,000원입니다. [1]", "계약 금액은 38,500,000원입니다. [1]"]);
+  expect(studio().turns[2].sources?.basis).toBe("cited");
+  // The next question goes on from the new reply alone.
+  await studio().sendPrompt("누가 내나요?");
+  expect(fake.asked[2].history.map((m) => m.content).slice(1)).toEqual(["금액은 얼마인가요?", "계약 금액은 38,500,000원입니다."]);
+});
+
+it("asks again only with the document the question was about", async () => {
+  await studio().sendPrompt("오늘 뭐 먹지?");
+  studio().setDocument(doc);
+  await studio().askAgain();
+  expect(JSON.stringify(fake.asked[1])).not.toContain("38,500,000");
+  expect(studio().turns[2].sources).toBeUndefined();
+
+  await studio().sendPrompt("금액은?");
+  studio().setDocument({ ...doc, name: "다른 문서.pdf" });
+  await studio().askAgain();
+  expect(fake.asked).toHaveLength(3);
+});
+
+it("sends the picture again, and nothing said after the question", async () => {
+  const images = ["data:image/png;base64,AA"];
+  await studio().sendPrompt("안녕");
+  await studio().sendPrompt("이 사진은?", { images, attachmentLabel: "IMAGE x1" });
+  await studio().askAgain();
+  expect(fake.asked[2]).toEqual({ ...fake.asked[1], temperature: 0.8 });
+  expect(fake.asked[2].images).toEqual(images);
+});
+
 it("opens a chat whose saved sources cannot be read", async () => {
   fake.saved = [{ id: "1", role: "assistant", content: "답", sources: "{broken" } as MessageRow];
   await studio().openSession("old");

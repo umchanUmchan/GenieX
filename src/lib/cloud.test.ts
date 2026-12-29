@@ -77,6 +77,11 @@ describe("hide names", () => {
     expect(out).toContain("on AI Hub.");
   });
 
+  it("masks the end of the token", () => {
+    expect(maskMessage("saved …1234")).toBe("saved …****");
+    expect(maskMessage("Token saved (…1234) in the Windows Credential Manager.")).toBe("Token saved (…****) in the Windows Credential Manager.");
+  });
+
   it("leaves ordinary words alone", () => {
     const text = "Connected: 42 devices visible to your account. AI Hub client installed. job(s) judgement";
     expect(maskMessage(text)).toBe(text);

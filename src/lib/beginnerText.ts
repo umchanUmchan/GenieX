@@ -91,6 +91,7 @@ const KO = {
     },
     light: { title: "가벼운 모델", why: "크기가 작습니다. 대신 답변이 단순할 수 있습니다." },
     tiny: { title: "가벼운 모델", why: "크기가 아주 작습니다. 대신 답변이 단순할 수 있습니다." },
+    strong: { title: "더 큰 모델", why: "답이 마음에 들지 않을 때 써 볼 만합니다. 대신 느리고 용량이 큽니다." },
   },
   notices: {
     downloaded: "모델을 받았습니다. 이제 대화할 수 있습니다.",
@@ -255,6 +256,7 @@ const EN: BeginnerText = {
     },
     light: { title: "Light model", why: "A smaller download, but the answers can be simpler." },
     tiny: { title: "Light model", why: "A very small download, but the answers can be simpler." },
+    strong: { title: "Larger model", why: "Worth a try when the answers are not good enough. It is slower and a big download." },
   },
   notices: {
     downloaded: "The model is ready. You can start chatting.",

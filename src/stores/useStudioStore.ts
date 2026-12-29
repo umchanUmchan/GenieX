@@ -24,6 +24,7 @@ import { installedModels, modelsForTarget, replacementModel } from "../lib/store
 import { loadSettings, saveSettings, settingsChanged, thinkIsSaved } from "../lib/settings";
 import { requestDevice } from "../lib/device";
 import { answerSources, documentHistory, documentRequest, quoteFor, withoutCitations } from "../lib/document";
+import { AGAIN_TEMPERATURE, lastQuestion } from "../lib/askAgain";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
 import { replyRecorder } from "./useTelemetryStore";
@@ -132,8 +133,15 @@ interface StudioState {
       attachmentLabel?: string;
       /** Mock mode only. */
       hasAudio?: boolean;
+      /** This is the last question of the chat once more: only a new reply is added. */
+      again?: boolean;
     },
   ) => Promise<void>;
+  /**
+   * Answers the last question again, with a larger model if one is given. Chats go on with that
+   * model, unless it gives no answer: then the one before comes back and the result says why.
+   */
+  askAgain: (bigger?: ModelCatalogEntry) => Promise<"failed" | "stopped" | null>;
   stopStreaming: () => Promise<void>;
   setDocument: (document: AttachedDocument | null) => void;
   appendLog: (source: string, message: string) => void;
@@ -492,11 +500,16 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const hasAudio = Boolean(opts?.hasAudio) || audios.length > 0;
     const state = get();
     const { target, activeModelId, backendMode } = state;
+    const last = opts?.again ? lastQuestion(state.turns) : null;
+    // What was said before the question.
+    const past = last ? state.turns.slice(0, last.at) : state.turns;
+    const tries = state.turns.slice(past.length).filter((t) => t.role === "assistant" && t.content.trim()).length;
 
-    // A question with a picture or a recording is about that, not about the document.
+    // A question with a picture or a recording is about that, not about the document. One that is
+    // asked again is still about what it was about, whatever is attached by now.
     const about =
-      state.document && !hasImage && !audios.length
-        ? documentRequest(state.document, clean, state.turns, state.contextLength)
+      state.document && !hasImage && !audios.length && (!last || last.document?.name === state.document.name)
+        ? documentRequest(state.document, clean, past, state.contextLength, tries)
         : null;
 
     const attachmentLabel =
@@ -512,18 +525,29 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
     // Taken before the new turn is added.
     const history = about
-      ? documentHistory(about, state.turns, state.caps?.vision, state.contextLength)
-      : chatHistory(state.turns, hasImage, state.caps?.vision, clean, state.contextLength);
+      ? documentHistory(about, past, state.caps?.vision, state.contextLength)
+      : chatHistory(past, hasImage, state.caps?.vision, clean, state.contextLength);
 
     // Mark as streaming before the first await, so a double Enter cannot send twice.
     stopPressed = false;
-    const userId = newId("u");
+    const userId = last?.turn.id ?? newId("u");
     const assistantId = newId("a");
     set((s) => ({
       isStreaming: true,
       turns: [
         ...s.turns,
-        { id: userId, role: "user", content: clean, attachmentLabel, images: hasImage ? images : undefined },
+        ...(last
+          ? []
+          : [
+              {
+                id: userId,
+                role: "user" as const,
+                content: clean,
+                attachmentLabel,
+                images: hasImage ? images : undefined,
+                audios: audios.length ? audios : undefined,
+              },
+            ]),
         { id: assistantId, role: "assistant", content: "", engineBadge: "Starting..." },
       ],
     }));
@@ -606,15 +630,16 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           apply,
         );
       } else {
+        // Finding a fact leaves no room for invention, and thinking first takes minutes on a
+        // plain PC. Both are as they were when the models were tried with documents.
+        const temperature = about && about.task !== "write" ? 0 : state.temperature;
         const request: ChatRequestPayload = {
           model: activeModelId,
           prompt: about?.prompt ?? clean,
           history,
           images,
           audios,
-          // Finding a fact leaves no room for invention, and thinking first takes minutes on a
-          // plain PC. Both are as they were when the models were tried with documents.
-          temperature: about && about.task !== "write" ? 0 : state.temperature,
+          temperature: last ? Math.max(temperature, AGAIN_TEMPERATURE) : temperature,
           nCtx: state.contextLength,
           powerMode: state.powerMode,
           enableThink: state.enableThink && !about,
@@ -707,6 +732,29 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         speak(withoutCitations(splitAnswer(final.content)));
       }
     }
+  },
+
+  askAgain: async (bigger) => {
+    const { turns, isStreaming, activeModelId, activeModelLane, document } = get();
+    const last = lastQuestion(turns);
+    // Without the document the reply would be made up.
+    if (!last || isStreaming || (last.document && last.document.name !== document?.name)) return null;
+    if (bigger) {
+      get().selectModel(bigger);
+      // Whether pictures go along depends on what the new model can take.
+      await get().refreshCaps();
+    }
+    await get().sendPrompt(last.turn.content, {
+      images: last.turn.images,
+      audios: last.turn.audios,
+      attachmentLabel: last.turn.attachmentLabel,
+      again: true,
+    });
+    const { turns: now, activeModelId: used } = get();
+    if (!bigger || used !== bigger.id || now[now.length - 1]?.content.trim()) return null;
+    set({ activeModelId, activeModelLane });
+    get().appendLog("registry", `No answer from "${bigger.id}": back to "${activeModelId}"`);
+    return stopPressed ? "stopped" : "failed";
   },
 
   appendLog: (source, message) => {

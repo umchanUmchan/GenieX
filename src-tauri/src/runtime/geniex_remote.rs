@@ -3,7 +3,7 @@
 //! or through an SSH port-forward to a loopback `geniex serve` (no PIN).
 
 use super::backend::{ChatRequest, ChunkSink, InferenceBackend, LogSink};
-use super::geniex_local::geniex_body;
+use super::geniex_local::{geniex_body, LastChat};
 use super::proc::local_client;
 use super::sse::stream_chat_completions;
 use async_trait::async_trait;
@@ -34,6 +34,7 @@ pub struct GeniexRemoteAdapter {
     // LAN / SSH-forward targets are reached directly, not via the corporate proxy.
     client: reqwest::Client,
     conn: Mutex<Option<Connection>>,
+    last_chat: LastChat,
 }
 
 pub fn normalize_url(input: &str) -> Result<String, String> {
@@ -56,6 +57,7 @@ impl GeniexRemoteAdapter {
             log,
             client: local_client(),
             conn: Mutex::new(None),
+            last_chat: LastChat::default(),
         }
     }
 
@@ -180,7 +182,7 @@ impl InferenceBackend for GeniexRemoteAdapter {
             &self.client,
             &format!("{}/v1/chat/completions", c.base_url),
             c.token.as_deref(),
-            geniex_body(req),
+            geniex_body(&self.last_chat.unlike(req)),
             BADGE,
             sink,
             cancel,

@@ -12,6 +12,7 @@ import type {
   Passage,
 } from "../types/studio";
 import { chatHistory, textTokens } from "./chatHistory";
+import { modelBillions } from "./storeLogic";
 
 export const DOCUMENT_FILE = /\.(docx?|pdf|hwpx?|txt|md)$/i;
 
@@ -316,13 +317,18 @@ function overview(passages: Passage[], room: number): number[] {
   return picked.sort((a, b) => a - b);
 }
 
+/** How well each passage matches a question. */
+function relevance(passages: Passage[], question: string, before: string): number[] {
+  // "그럼 잔금은요?" says little by itself, so the question before it counts a little too.
+  const now = scores(passages, question.replace(FILLER, " "));
+  const earlier = scores(passages, before.replace(FILLER, " "));
+  return now.map((s, i) => s + earlier[i] * 0.3);
+}
+
 function pick(doc: AttachedDocument, question: string, before: string, task: DocumentTask, nCtx: number): number[] {
   const { passages } = doc;
   if (task !== "summary") {
-    // "그럼 잔금은요?" says little by itself, so the question before it counts a little too.
-    const now = scores(passages, question.replace(FILLER, " "));
-    const earlier = scores(passages, before.replace(FILLER, " "));
-    const total = now.map((s, i) => s + earlier[i] * 0.3);
+    const total = relevance(passages, question, before);
     if (total.some((s) => s > 0)) {
       let room = Math.min(ASK_TOKENS, nCtx / 4);
       const best = total.map((_, i) => i).filter((i) => total[i] > 0).sort((a, b) => total[b] - total[a] || a - b);
@@ -340,19 +346,47 @@ function pick(doc: AttachedDocument, question: string, before: string, task: Doc
   return overview(passages, nCtx * 0.35);
 }
 
+/**
+ * For a question that is asked again: the passages it had, and others it has not had yet. The words
+ * of a question can miss the right one ("할머니" is "조부모" in the document), and with the same
+ * passages the model gave the same reply every time.
+ */
+function pickMore(doc: AttachedDocument, first: number[], score: number[], nCtx: number, tries: number): number[] {
+  const { passages } = doc;
+  // More than the first time, and the question, its rules and a reply still fit.
+  const room = nCtx * 0.6 - first.reduce((sum, i) => sum + cost(passages[i]), 0);
+  let left = passages.map((_, i) => i).filter((i) => !first.includes(i));
+  for (;;) {
+    let free = room;
+    const found = left.filter((i) => score[i] > 0).sort((a, b) => score[b] - score[a] || a - b);
+    const more = found.filter((i) => {
+      const c = cost(passages[i]);
+      if (c > free) return false;
+      free -= c;
+      return true;
+    });
+    const others = left.filter((i) => !found.includes(i));
+    more.push(...overview(others.map((i) => passages[i]), free).map((n) => others[n]));
+    if (--tries <= 0 || !more.length || more.length === left.length) return [...first, ...more].sort((a, b) => a - b);
+    left = left.filter((i) => !more.includes(i));
+  }
+}
+
 /** A document this short goes along whole. */
 function fits(doc: AttachedDocument, nCtx: number): boolean {
   const room = nCtx * 0.35;
   return doc.chars / 3 < room && doc.passages.reduce((sum, p) => sum + cost(p), 0) <= room;
 }
 
-export function documentRequest(doc: AttachedDocument, question: string, turns: ChatTurn[], nCtx: number): DocumentRequest {
+/** @param tries replies the question has had already */
+export function documentRequest(doc: AttachedDocument, question: string, turns: ChatTurn[], nCtx: number, tries = 0): DocumentRequest {
   const t = wording(question);
   const task = taskOf(question);
   const leftOut: string[] = [];
   const whole = fits(doc, nCtx);
   const before = turns.filter((x) => x.role === "user").pop()?.content ?? "";
-  const shown = whole ? doc.passages.map((_, i) => i) : pick(doc, question, before, task, nCtx);
+  let shown = whole ? doc.passages.map((_, i) => i) : pick(doc, question, before, task, nCtx);
+  if (!whole && tries && task !== "summary") shown = pickMore(doc, shown, relevance(doc.passages, question, before), nCtx, tries);
   const body = `${t.open}\n${numbered(doc, shown, leftOut)}\n${t.close}`;
   const intro = t.system(doc.title.replace(/["\n]/g, " "));
   const asked = `${t.question}${question}\n\n${t.rules[task]}`;
@@ -417,6 +451,13 @@ const figures = (text: string) => terms(text).filter((t) => /^\d.*\d$/.test(t));
 
 const NOT_FOUND = /^[\s*"“]*(문서에(는|서)?\s?(\S+\s){0,3}(없습니다|찾을 수 없)|(this is )?not in the document)|(문서에 없습니다|not in the document)[\s."”*]*$/i;
 
+/**
+ * One sentence that says so, in the words asked for or in the model's own. The number of a passage
+ * after it means nothing then.
+ */
+const ONLY_NOT_FOUND =
+  /^[\s*"“]*(((제공된|주어진|해당|이)\s)?문서에(는|서|서는)?\s(([^\s.]+\s){0,10}(내용|정보|언급)[이가은는]\s)?(없습니다|찾을 수 없습니다|(포함되어|나와|적혀|언급되어|명시되어)\s?있지 않습니다)|(this is )?not in the document)[\s."”*]*$/i;
+
 /** How much of `claim` is in `text`. Figures say more than words. */
 function overlap(claim: Set<string>, text: string): number {
   return [...new Set(terms(text))].reduce((sum, t) => sum + (claim.has(t) ? (/^\d/.test(t) && t.length > 1 ? 4 : 1) : 0), 0);
@@ -439,6 +480,7 @@ export function answerSources(request: DocumentRequest, answer: string): AnswerS
     ...(task === "summary" && shown.length < doc.passages.length
       ? { readPercent: Math.max(1, Math.floor((read / total) * 100)) }
       : {}),
+    ...(task === "ask" && shown.length === doc.passages.length ? { readAll: true } : {}),
     ...(request.leftOut.length ? { leftOut: request.leftOut[0].slice(0, 200) } : {}),
   };
   const best = (text: string, most: number) => {
@@ -447,7 +489,8 @@ export function answerSources(request: DocumentRequest, answer: string): AnswerS
     return all.filter((n) => score[n - 1] > 0).sort((a, b) => score[b - 1] - score[a - 1]).slice(0, most);
   };
 
-  if (task === "ask" && NOT_FOUND.test(answer) && !citations(answer, shown.length).length) {
+  const none = NOT_FOUND.test(answer) && !citations(answer, shown.length).length;
+  if (task === "ask" && (none || ONLY_NOT_FOUND.test(withoutCitations(answer)))) {
     const score = scores(doc.passages, request.question.replace(FILLER, " "));
     const near = all.filter((n) => score[shown[n - 1]] > 0).sort((a, b) => score[shown[b - 1]] - score[shown[a - 1]]);
     // Passages are found by their words, which are others in another language. A document that goes
@@ -528,8 +571,6 @@ export function linkCitations(answer: string, sources: AnswerSources): string {
 
 /** Models under 3B made answers up or missed them in the same trial (0.6B found 12 of 32, 4B 29). */
 export function isSmallModel(id: string): boolean {
-  const name = id.slice(id.lastIndexOf("/") + 1);
-  if (/[-_ ]\d+m(?![a-z])/i.test(name)) return true;
-  const size = name.match(/[-_ ](\d+(?:[._]\d+)?)b(?![a-z])/i);
-  return size ? Number(size[1].replace("_", ".")) < 3 : false;
+  const billions = modelBillions(id);
+  return billions !== null && billions < 3;
 }

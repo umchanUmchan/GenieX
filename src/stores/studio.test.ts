@@ -101,6 +101,53 @@ describe("a reply that repeats itself", () => {
   });
 });
 
+describe("asking again", () => {
+  const model = (id: string) => ({ id, displayName: id, category: "local", lane: "x64", capabilities: [], estRamGb: 1, installed: true });
+
+  it("adds a reply and saves the question under its own id", async () => {
+    mockChat.mockImplementation(async (_p, onChunk) => onChunk(chunk({ token: "answer", done: true })));
+    await studio().sendPrompt("hello");
+    await studio().askAgain();
+    expect(studio().turns.map((t) => t.role)).toEqual(["user", "assistant", "assistant"]);
+    expect(createSession).toHaveBeenCalledTimes(1);
+    const saved = saveMessage.mock.calls.map(([m]) => m as MessageRow);
+    expect(new Set(saved.filter((m) => m.role === "user").map((m) => m.id)).size).toBe(1);
+    expect(new Set(saved.filter((m) => m.role === "assistant").map((m) => m.id)).size).toBe(2);
+  });
+
+  it("goes on with the larger model once it has answered", async () => {
+    useStudioStore.setState({ activeModelId: "small", activeModelLane: "x64" });
+    mockChat.mockImplementation(async (_p, onChunk) => onChunk(chunk({ token: "answer", done: true })));
+    await studio().sendPrompt("hello");
+    expect(await studio().askAgain(model("large"))).toBeNull();
+    expect(mockChat.mock.calls[1][0]).toMatchObject({ modelId: "large", prompt: "hello" });
+    expect(studio().activeModelId).toBe("large");
+  });
+
+  it("takes the model before back when the larger one gives no answer", async () => {
+    useStudioStore.setState({ activeModelId: "small", activeModelLane: "x64" });
+    mockChat.mockImplementationOnce(async (_p, onChunk) => onChunk(chunk({ token: "answer", done: true })));
+    await studio().sendPrompt("hello");
+    mockChat.mockImplementationOnce(async (_p, onChunk) => onChunk(chunk({ done: true, error: "OUT_OF_MEMORY: x" })));
+    expect(await studio().askAgain(model("large"))).toBe("failed");
+    expect(studio()).toMatchObject({ activeModelId: "small", isStreaming: false });
+    mockChat.mockImplementationOnce(async (_p, onChunk) => {
+      await studio().stopStreaming();
+      onChunk(chunk({ done: true }));
+    });
+    expect(await studio().askAgain(model("large"))).toBe("stopped");
+    expect(studio().activeModelId).toBe("small");
+  });
+
+  it("does nothing in an empty chat or during a reply", async () => {
+    await studio().askAgain();
+    useStudioStore.setState({ turns: [{ id: "u", role: "user", content: "hello" }], isStreaming: true });
+    await studio().askAgain(model("large"));
+    expect(mockChat).not.toHaveBeenCalled();
+    expect(studio().activeModelId).not.toBe("large");
+  });
+});
+
 describe("a reply that ran out of room", () => {
   it("is marked, kept and not treated as a failure", async () => {
     mockChat.mockImplementation(async (_p, onChunk) => {
