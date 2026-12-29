@@ -51,6 +51,12 @@ pub struct HardwareInfo {
     pub x64_runtime_ready: bool,
 }
 
+pub fn total_ram_bytes() -> u64 {
+    let mut sys = System::new();
+    sys.refresh_memory();
+    sys.total_memory()
+}
+
 pub fn probe_hardware() -> HardwareInfo {
     let mut sys = System::new_all();
     sys.refresh_all();
