@@ -3,6 +3,7 @@ import { noModelFor } from "../lib/storeLogic";
 import { engineState, formatMb } from "../lib/telemetry";
 import { useStudioStore } from "../stores/useStudioStore";
 import { useTelemetryStore } from "../stores/useTelemetryStore";
+import { snapdragonOnlyText, useSnapdragonGate } from "./SnapdragonOnly";
 import type { TargetMode } from "../types/studio";
 
 const TARGET_OPTIONS: { id: TargetMode; label: string }[] = [
@@ -30,6 +31,7 @@ export function TitleBar() {
   const easyMode = language === "ko" ? "쉬운 모드" : "Easy mode";
   const noModel = noModelFor({ models, catalogLoaded, live: backendMode === "live" }, target);
   const latest = useTelemetryStore((t) => t.latest);
+  const wos = useSnapdragonGate();
   const eng = engineState(latest);
   const engColor =
     eng === "busy" ? "text-ok" : eng === "loading" ? "text-warn" : eng === "idle" ? "text-npu" : "text-muted";
@@ -103,11 +105,16 @@ export function TitleBar() {
       <div className="flex items-center gap-1" role="group" aria-label="Target Mode">
         {TARGET_OPTIONS.map((opt) => {
           const active = target === opt.id;
+          // Kept while it is the chosen target, so the choice is never out of sight.
+          const gate = opt.id === "wos" && !active ? wos : "show";
+          if (gate === "hide") return null;
           return (
             <button
               key={opt.id}
               onClick={() => setTarget(opt.id)}
-              className={`px-1.5 md:px-2.5 py-1 rounded-[4px] text-[11.5px] whitespace-nowrap font-medium border cursor-pointer transition-colors ${
+              disabled={gate === "dim"}
+              title={gate === "dim" ? snapdragonOnlyText(language === "ko") : undefined}
+              className={`px-1.5 md:px-2.5 py-1 rounded-[4px] text-[11.5px] whitespace-nowrap font-medium border cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
                 active
                   ? "border-npu bg-npu/10 text-fg"
                   : "border-line bg-pane text-muted hover:text-fg"

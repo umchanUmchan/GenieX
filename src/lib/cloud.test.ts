@@ -10,6 +10,7 @@ import {
   inputRows,
   justFinished,
   kindLabel,
+  maskMessage,
   maskText,
   mergeJobs,
   needsShapes,
@@ -18,6 +19,39 @@ import {
   statusTone,
 } from "./cloudJobs";
 import { consentLines, licenseFor } from "./license";
+
+describe("hide names", () => {
+  it("masks job ids and saved paths in finished and failed messages", () => {
+    expect(maskMessage("Compile job jp4kx93lg failed. Press Why? in its row for the reason.")).toBe(
+      "Compile job jp*****lg failed. Press Why? in its row for the reason.",
+    );
+    expect(maskMessage("Downloaded 48 KB to C:\\Users\\Jane Doe\\AppData\\bundles\\cloud\\jp4kx93lg\\my model.bin")).toBe(
+      "Downloaded 48 KB to (path hidden)",
+    );
+    expect(maskMessage("Imported as job-jp4kx93lg.")).not.toContain("jp4kx93lg");
+    expect(maskMessage("Cannot open C:/Users/Jane/model")).toBe("Cannot open (path hidden)");
+    expect(maskMessage("See https://aihub.qualcomm.com for help.")).toContain("https://aihub.qualcomm.com");
+  });
+
+  it("keeps the reason after a path and masks bare file names", () => {
+    const out = maskMessage("C:\\work\\secret\\detector.onnx: not a valid ONNX file. detector.onnx.data is missing.");
+    expect(out).toContain("not a valid ONNX file");
+    expect(out).not.toContain("secret");
+    expect(out).not.toContain("detector");
+  });
+
+  it("masks job and file names that are on screen", () => {
+    const out = maskMessage("Queued face-detector (face) on AI Hub.", ["face", "face-detector", "a"]);
+    expect(out).not.toContain("detector");
+    expect(out).not.toContain("face");
+    expect(out).toContain("on AI Hub.");
+  });
+
+  it("leaves ordinary words alone", () => {
+    const text = "Connected: 42 devices visible to your account. AI Hub client installed. job(s) judgement";
+    expect(maskMessage(text)).toBe(text);
+  });
+});
 
 describe("cloud job helpers", () => {
   it("classifies states", () => {

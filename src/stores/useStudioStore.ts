@@ -68,6 +68,7 @@ interface StudioState {
   enableThink: boolean;
   drawerCollapsed: boolean;
   autoUpdateCheck: boolean;
+  showUnsupported: boolean;
   /** Side pane shown over the page when the window is too narrow to dock it. */
   openPane: SidePane | null;
   setupOpen: boolean;
@@ -113,6 +114,7 @@ interface StudioState {
   refreshStt: () => Promise<void>;
   setTtsEnabled: (on: boolean) => void;
   setAutoUpdateCheck: (on: boolean) => void;
+  setShowUnsupported: (on: boolean) => void;
   toggleDrawer: () => void;
   togglePane: (pane: SidePane) => void;
   closePane: () => void;
@@ -376,6 +378,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   },
   setTemperature: (temperature) => set({ temperature }),
   setAutoUpdateCheck: (autoUpdateCheck) => set({ autoUpdateCheck }),
+  setShowUnsupported: (showUnsupported) => set({ showUnsupported }),
   setLanguage: (language) => set({ language }),
   setTheme: (theme) => set({ theme }),
   setContextLength: (contextLength) => set({ contextLength }),

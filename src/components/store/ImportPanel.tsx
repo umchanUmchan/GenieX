@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { openModelsDir, pickPath } from "../../lib/tauri";
 import { useModelStore } from "../../stores/useModelStore";
 import { btn, btnPrimary, field } from "./ui";
+import { SnapdragonOnly } from "../SnapdragonOnly";
 
 function Block({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
   return (
@@ -41,6 +42,7 @@ export function ImportPanel() {
 
   return (
     <div className="space-y-3 max-w-[760px]">
+      <SnapdragonOnly>
       <Block title="Import Local Bundle (Qualcomm AI Engine Direct)" icon={<PackageOpen size={14} className="text-npu" />}>
         <p className="text-muted leading-[1.5]">
           Select an AI Hub bundle that is already on disk: the extracted folder (metadata.json plus .bin shards) or the
@@ -86,6 +88,7 @@ export function ImportPanel() {
           </p>
         )}
       </Block>
+      </SnapdragonOnly>
 
       <Block title="Import GGUF (x64 Compat Engine)" icon={<FileUp size={14} className="text-muted" />}>
         <p className="text-muted leading-[1.5]">

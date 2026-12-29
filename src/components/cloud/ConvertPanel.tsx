@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, Cpu, FolderOpen, Plus, Upload, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   defaultDevice,
   deviceKey,
@@ -7,6 +7,7 @@ import {
   formatBytes,
   INPUT_DTYPES,
   inputRows,
+  maskMessage,
   maskText,
   needsShapes,
   parseInputs,
@@ -38,14 +39,16 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 interface Props {
   ready: boolean;
   busy: string | null;
-  demo: boolean;
+  hideNames: boolean;
+  /** The file and job names on screen, for masking them in messages. */
+  onModelNames: (names: string[]) => void;
   run: <T>(key: string, task: () => Promise<T>) => Promise<T | undefined>;
   onProgress: (p: InstallProgress) => void;
   onSubmitted: (s: SubmittedJobs) => void;
 }
 
 /** Model file on this PC -> upload -> compile (DLC) -> link (context binary) on the user's AI Hub account. */
-export function ConvertPanel({ ready, busy, demo, run, onProgress, onSubmitted }: Props) {
+export function ConvertPanel({ ready, busy, hideNames, onModelNames, run, onProgress, onSubmitted }: Props) {
   const [path, setPath] = useState("");
   const [model, setModel] = useState<ModelInspection | null>(null);
   const [devices, setDevices] = useState<CloudDevice[]>([]);
@@ -58,6 +61,10 @@ export function ConvertPanel({ ready, busy, demo, run, onProgress, onSubmitted }
   const [compileOptions, setCompileOptions] = useState("");
   const [linkOptions, setLinkOptions] = useState("");
   const [agreed, setAgreed] = useState(false);
+
+  useEffect(() => {
+    onModelNames(model ? [name, stem(model.files[0].name), ...model.files.map((f) => f.name)] : []);
+  }, [model, name, onModelNames]);
 
   const locked = busy !== null || !ready;
   const device = devices.find((d) => deviceKey(d) === target);
@@ -172,8 +179,8 @@ export function ConvertPanel({ ready, busy, demo, run, onProgress, onSubmitted }
               {busy === "inspect" ? "Reading..." : model ? "Change" : "Choose file"}
             </button>
             {model ? (
-              <span className="font-mono-tabular text-[11.5px] break-all" title={demo ? "" : path}>
-                {KIND[model.kind]}, {formatBytes(model.bytes)}: {model.files.map((f) => (demo ? maskText(f.name) : f.name)).join(" + ")}
+              <span className="font-mono-tabular text-[11.5px] break-all" title={hideNames ? "" : path}>
+                {KIND[model.kind]}, {formatBytes(model.bytes)}: {model.files.map((f) => (hideNames ? maskText(f.name) : f.name)).join(" + ")}
               </span>
             ) : (
               <span className="text-[11px] text-muted">
@@ -232,7 +239,7 @@ export function ConvertPanel({ ready, busy, demo, run, onProgress, onSubmitted }
             {advanced && (
               <div className="space-y-3">
                 <Row label="Job name">
-                  <input className={`${field} w-[280px]`} value={demo ? maskText(name) : name} readOnly={demo} onChange={(e) => setName(e.target.value)} maxLength={100} aria-label="Job name" />
+                  <input className={`${field} w-[280px]`} value={hideNames ? maskText(name) : name} readOnly={hideNames} onChange={(e) => setName(e.target.value)} maxLength={100} aria-label="Job name" />
                 </Row>
                 {!isDlc && !shapesNeeded && inputsEditor}
                 <Row label="QAIRT version">
@@ -258,7 +265,7 @@ export function ConvertPanel({ ready, busy, demo, run, onProgress, onSubmitted }
             )}
 
             <div className="border-t border-line pt-3 space-y-2">
-              {problem && <p className="m-0 text-[11.5px] text-warn">{problem}</p>}
+              {problem && <p className="m-0 text-[11.5px] text-warn">{hideNames ? maskMessage(problem) : problem}</p>}
               <label className="flex items-start gap-2 cursor-pointer">
                 <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} disabled={busy !== null} className="accent-brand mt-[2px]" />
                 <span>

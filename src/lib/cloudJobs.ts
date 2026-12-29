@@ -17,11 +17,30 @@ export function kindLabel(kind: string): string {
   return kind === "compile" ? "Compile" : kind === "link" ? "Link" : kind || "Job";
 }
 
-/** Customer demos: hide identifying parts of job ids and names but keep the rows recognisable. */
+/** "Hide names": hide identifying parts of job ids and names but keep the rows recognisable. */
 export function maskText(s: string, keep = 2): string {
   if (!s) return "";
   if (s.length <= keep * 2) return "*".repeat(s.length);
   return `${s.slice(0, keep)}${"*".repeat(Math.min(8, s.length - keep * 2))}${s.slice(-keep)}`;
+}
+
+// A colon, quote or line end cannot be part of a Windows path, so the reason after a path stays.
+const WINDOWS_PATH = /(?:\b[A-Za-z]:[\\/]|\\\\)[^:"<>|?*\r\n]*/g;
+const MODEL_FILE = /[^\s\\/:"'()<>]+\.(?:onnx|data|pt2|pth|pt|dlc|bin|zip|so)\b/gi;
+/** AI Hub job ids ("jp4kx93lg"): a "j" and at least one digit, so that words are left alone. */
+const JOB_ID = /\bj(?=[a-z0-9]*\d)[a-z0-9]{7,11}\b/g;
+
+/**
+ * "Hide names" for a sentence: folder paths, file names and job ids are masked, and so are the
+ * names in `known` (job and file names on screen), which may look like ordinary words.
+ */
+export function maskMessage(text: string, known: string[] = []): string {
+  let out = text.replace(WINDOWS_PATH, "(path hidden)");
+  // Longest first, so a name is not cut up by a shorter one inside it.
+  for (const name of [...new Set(known)].filter((n) => n.length >= 3).sort((a, b) => b.length - a.length)) {
+    out = out.split(name).join(maskText(name));
+  }
+  return out.replace(MODEL_FILE, (f) => maskText(f)).replace(JOB_ID, (id) => maskText(id));
 }
 
 export function formatJobDate(iso: string, now = Date.now()): string {
