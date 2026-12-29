@@ -97,4 +97,30 @@ describe("a chat longer than the context", () => {
     expect(h.map((m) => m.content)).toEqual([INSTRUCTION.content, "look", "a cat", "u2", "short"]);
     expect(h[1].images).toEqual([IMG]);
   });
+
+  it("goes on after a reply to a picture that filled the context", () => {
+    const chat = [user("look", [IMG]), ai(`${LONG.repeat(6)}\u{1F600}the end`)];
+    const withPicture = (h: { content: string }[]) => size(h.slice(1)) + 1000;
+
+    const next = chatHistory(chat, false, true, "go on");
+    expect(next.map((m) => m.role)).toEqual(["system", "user", "assistant"]);
+    expect(next[1].images).toEqual([IMG]);
+    expect(next[2].content.endsWith("\u{1F600}the end")).toBe(true);
+    expect(withPicture(next)).toBeLessThanOrEqual(3072);
+
+    // The newest exchange is kept as well, also when it is long itself.
+    for (const reply of ["short", LONG.repeat(6)]) {
+      const h = chatHistory([...chat, user("u1"), ai(reply)], false, true, "c");
+      expect(h.map((m) => m.role)).toEqual(["system", "user", "assistant", "user", "assistant"]);
+      expect(h[3].content).toBe("u1");
+      expect(withPicture(h)).toBeLessThanOrEqual(3072);
+    }
+  });
+
+  it("keeps the picture and a piece of its reply when the new message is long", () => {
+    const h = chatHistory([user("look", [IMG]), ai(LONG.repeat(6))], false, true, LONG.repeat(3));
+    expect(h[1].images).toEqual([IMG]);
+    expect(h[2].content.length).toBeGreaterThan(0);
+    expect(h[2].content.length).toBeLessThan(LONG.length);
+  });
 });

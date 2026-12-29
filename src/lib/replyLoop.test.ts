@@ -23,6 +23,19 @@ describe("reply loops", () => {
     expect(text.slice(0, loopCut(text)!).match(/라는/g)).toHaveLength(1);
   });
 
+  it("stops a single short word that goes on and on", () => {
+    for (const word of ["흑백의 ", "고래 ", "바다, "]) {
+      const text = "이 사진에는 " + word.repeat(300);
+      expect(text.slice(0, loopCut(text)!).length).toBeLessThan(30);
+    }
+  });
+
+  it("leaves a word that was asked for 100 times, and rows of code", () => {
+    for (const text of ["사랑해 ".repeat(100), "null, ".repeat(300), "<td></td>".repeat(200), "하하 ".repeat(300)]) {
+      expect(loopCut(text)).toBeNull();
+    }
+  });
+
   it("finds a loop of whole paragraphs", () => {
     const unit = "저는 **대형 언어 모델**입니다.  \n**Qwen**라는 이름으로 알려져 있으며, **Alibaba**에서 개발했습니다.  \n\n";
     expect(loopCut("안녕하세요!\n" + unit.repeat(6))).not.toBeNull();
