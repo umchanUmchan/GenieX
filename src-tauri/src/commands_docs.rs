@@ -1,10 +1,11 @@
 //! Tauri commands for document attachments. Nothing here touches the network, and the document
 //! itself is not copied anywhere: only the passages an answer rests on are kept with the chat.
 
-use crate::docs::{self, worker, DocError, Document};
+use crate::docs::{self, word, worker, DocError, Document};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use tauri::ipc::{InvokeBody, Request};
+use tauri::{AppHandle, Manager};
 
 /// What the screen gets: the document, or a reason it has a text for.
 #[derive(Serialize)]
@@ -84,6 +85,33 @@ pub async fn document_read_path(path: String, password: Option<String>) -> Resul
 pub fn document_open(path: String) -> Result<(), String> {
     let path = document_path(&path)?;
     std::process::Command::new("explorer").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// Writes a reply to a Word file where the user picks; null when the dialog was closed.
+#[tauri::command]
+pub async fn document_save_word(
+    app: AppHandle,
+    name: String,
+    blocks: Vec<word::Block>,
+    note: Option<String>,
+) -> Result<Option<String>, String> {
+    let file = word::write(&blocks, note.as_deref())?;
+    let mut dialog = rfd::AsyncFileDialog::new().set_file_name(name).add_filter("Word", &["docx"]);
+    // Without a start folder the installed app opens the dialog in its own program folder.
+    if let Some(dir) = app.path().document_dir().ok().filter(|d| d.is_dir()) {
+        dialog = dialog.set_directory(dir);
+    }
+    let Some(picked) = dialog.save_file().await else { return Ok(None) };
+    let mut path = picked.path().to_path_buf();
+    // An added extension could name a file that is there already, about which nobody was asked.
+    if path.extension().and_then(|e| e.to_str()).map(str::to_lowercase).as_deref() != Some("docx") {
+        path.as_mut_os_string().push(".docx");
+        if path.exists() {
+            return Err(format!("{} is already there", path.display()));
+        }
+    }
+    tokio::fs::write(&path, file).await.map_err(|e| e.to_string())?;
+    Ok(Some(path.to_string_lossy().to_string()))
 }
 
 #[cfg(test)]

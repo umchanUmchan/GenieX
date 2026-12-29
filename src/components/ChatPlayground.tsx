@@ -1,4 +1,4 @@
-import { Check, Copy, FileAudio, FileText, Image as ImageIcon, Mic, Monitor, Send, Square, X } from "lucide-react";
+import { FileAudio, FileText, Image as ImageIcon, Mic, Monitor, Send, Square, X } from "lucide-react";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
@@ -12,6 +12,7 @@ import { REMARK_PLUGINS } from "../lib/markdown";
 import { captureScreen, sttTranscribe } from "../lib/tauri";
 import { useStudioStore } from "../stores/useStudioStore";
 import type { Screenshot } from "../types/studio";
+import { AnswerActions } from "./document/AnswerActions";
 import { BeginnerGuide } from "./beginner/BeginnerGuide";
 import { useBeginnerText } from "./beginner/useBeginnerText";
 import { useSetupStage } from "./beginner/useSetupStage";
@@ -74,23 +75,6 @@ function CopyLink({ href, children }: { href: string; children?: ReactNode }) {
     >
       {children}
       {copied && t.linkCopied}
-    </button>
-  );
-}
-
-function CopyAnswer({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  const t = chatText(useStudioStore((s) => s.uiMode), useStudioStore((s) => s.language));
-  const Icon = copied ? Check : Copy;
-  return (
-    <button
-      type="button"
-      onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true), () => {})}
-      onBlur={() => setCopied(false)}
-      className="px-2.5 py-1 min-h-8 rounded-[4px] border border-line bg-raised hover:bg-line text-fg text-[12.5px] flex items-center gap-1.5 cursor-pointer"
-    >
-      <Icon className="w-3.5 h-3.5" strokeWidth={1.6} />
-      {copied ? t.copied : t.copy}
     </button>
   );
 }
@@ -569,9 +553,7 @@ export function ChatPlayground() {
                 )}
 
                 {turn.role === "assistant" && answer && !(isStreaming && last) && (
-                  <div className="mt-3 pt-3 border-t border-line flex flex-wrap gap-1.5">
-                    <CopyAnswer text={sources ? withoutCitations(answer) : answer} />
-                  </div>
+                  <AnswerActions t={t} answer={answer} sources={sources} question={turns[i - 1]?.content ?? ""} />
                 )}
               </div>
             );

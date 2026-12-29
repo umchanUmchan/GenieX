@@ -44,6 +44,7 @@ import type {
   StreamChunk,
   TargetMode,
   UpdateInfo,
+  WordBlock,
   EngineVersions,
 } from "../types/studio";
 
@@ -331,6 +332,12 @@ export async function documentReadBytes(data: ArrayBuffer, password?: string): P
 export async function documentOpen(path: string): Promise<void> {
   if (!isTauri()) throw new Error(NEEDS_TAURI);
   await invoke("document_open", { path });
+}
+
+/** Saves formatted text as a Word file; null when the dialog was closed. */
+export async function documentSaveWord(name: string, blocks: WordBlock[], note: string | null): Promise<string | null> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<string | null>("document_save_word", { name, blocks, note });
 }
 
 // ---- M2: AI Hub & Model Store ----------------------------------------------------

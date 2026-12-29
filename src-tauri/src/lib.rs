@@ -516,6 +516,7 @@ pub fn run() {
             commands_docs::document_read_path,
             commands_docs::document_read_bytes,
             commands_docs::document_open,
+            commands_docs::document_save_word,
             commands_store::store_snapshot,
             commands_store::store_cancel_transfer,
             commands_store::store_download_gguf,

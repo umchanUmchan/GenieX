@@ -7,6 +7,7 @@
 mod office;
 mod pdf;
 mod text;
+pub mod word;
 pub mod worker;
 
 use serde::{Deserialize, Serialize};

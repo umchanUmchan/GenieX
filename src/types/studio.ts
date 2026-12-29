@@ -175,6 +175,22 @@ export interface AnswerSources {
   unfound?: string[];
 }
 
+/** A stretch of text with one formatting, as the Word writer takes it. */
+export interface WordRun {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  strike?: boolean;
+  code?: boolean;
+}
+
+export type WordBlock =
+  | { kind: "heading"; level: number; runs: WordRun[] }
+  | { kind: "text" | "quote" | "code"; runs: WordRun[] }
+  /** `list` tells one list from the next; `number` is null for bullets. */
+  | { kind: "item"; level: number; list: number; number: number | null; runs: WordRun[] }
+  | { kind: "table"; rows: WordRun[][][] };
+
 export interface LogLine {
   id: string;
   ts: string;
