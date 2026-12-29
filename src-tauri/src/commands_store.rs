@@ -464,7 +464,7 @@ pub async fn load_model(state: State<'_, AppState>, target: String, request: Cha
     };
     let started = Instant::now();
     backend.ensure_ready(&request).await?;
-    Ok(LoadInfo { badge: backend.badge(), load_ms: started.elapsed().as_millis() as u64 })
+    Ok(LoadInfo { badge: backend.badge(&request), load_ms: started.elapsed().as_millis() as u64 })
 }
 
 #[cfg(test)]

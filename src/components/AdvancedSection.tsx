@@ -89,7 +89,7 @@ export function AdvancedSection() {
       <div className="text-[11px] text-muted leading-snug">
         Hexagon kernel selectors and QAIRT path are process-wide: they apply when{" "}
         <span className="font-mono-tabular">geniex serve</span> next starts
-        {target === "wos" ? "" : " (WoS target)"}. Untested on Snapdragon hardware from this PC.
+        {target === "wos" ? "" : " (WoS target)"}.
       </div>
 
       {(

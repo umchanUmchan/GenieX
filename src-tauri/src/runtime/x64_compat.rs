@@ -664,7 +664,7 @@ fn swap_in(
 
 #[async_trait]
 impl InferenceBackend for X64CompatAdapter {
-    fn badge(&self) -> String {
+    fn badge(&self, _req: &ChatRequest) -> String {
         BADGE.to_string()
     }
 

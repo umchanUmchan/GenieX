@@ -132,7 +132,10 @@ fn adapter_usage(
                 dedicated_mb: read(ADAPTER_DEDICATED, None),
                 dedicated_total_mb: a.dedicated_mb,
                 shared_mb: read(ADAPTER_SHARED, None),
+                // On the Hexagon NPU, Windows counts a process's shared buffers more than once:
+                // 14.2 GB for an engine while the whole NPU had 5.3 GB in use.
                 engine_mb: match engine {
+                    _ if a.kind.contains("NPU") => None,
                     Some((None, None)) | None => None,
                     Some((d, s)) => Some(d.unwrap_or(0.0) + s.unwrap_or(0.0)),
                 },
@@ -436,6 +439,7 @@ mod tests {
             adapter("Intel UHD", "iGPU", "0x00000000_0x00018984", 128),
             adapter("RTX", "dGPU", "0x00000000_0x0000ABCD", 8192),
             adapter("Basic Render", "Software", "0x00000000_0x00018D2D", 0),
+            adapter("Hexagon", "NPU / Compute", "0x00000000_0x00011D7E", 0),
         ];
         let engines = [("pid_7_luid_0x00000000_0x0000ABCD_phys_0_eng_0_engtype_Compute".to_string(), 80.0)];
         let memory = [
@@ -445,10 +449,13 @@ mod tests {
             (PROCESS_DEDICATED, "pid_7_luid_0x00000000_0x0000ABCD_phys_0".to_string(), 2500.0 * MB),
             (PROCESS_SHARED, "pid_7_luid_0x00000000_0x0000ABCD_phys_0".to_string(), 50.0 * MB),
             (PROCESS_DEDICATED, "pid_70_luid_0x00000000_0x0000ABCD_phys_0".to_string(), 400.0 * MB),
+            (ADAPTER_SHARED, "luid_0x00000000_0x00011D7E_phys_0".to_string(), 5411.0 * MB),
+            (PROCESS_SHARED, "pid_7_luid_0x00000000_0x00011D7E_phys_0".to_string(), 14520.0 * MB),
         ];
         let rows = adapter_usage(&adapters, Ok(&engines), Some(&memory), Some(7));
-        assert_eq!(rows.len(), 2, "the software renderer is not hardware");
-        let (igpu, dgpu) = (&rows[0], &rows[1]);
+        assert_eq!(rows.len(), 3, "the software renderer is not hardware");
+        let (igpu, dgpu, npu) = (&rows[0], &rows[1], &rows[2]);
+        assert_eq!((npu.shared_mb, npu.engine_mb), (Some(5411.0), None), "the engine cannot have more than the whole NPU");
         assert_eq!((dgpu.util.percent, dgpu.dedicated_mb, dgpu.shared_mb), (80.0, Some(3000.0), Some(100.0)));
         assert_eq!(dgpu.engine_mb, Some(2550.0), "only this process, not pid 70");
         // The engine never opened the integrated GPU: that is unknown, not 0 MB.

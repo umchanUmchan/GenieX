@@ -194,7 +194,7 @@ async fn stream_chat(
         "remote" => state.remote.clone(),
         other => return Err(format!("unknown target \"{other}\"")),
     };
-    let badge = backend.badge();
+    let badge = backend.badge(&request);
 
     let cancel = Arc::new(Notify::new());
     let cancel_id: u64 = rand::random();
