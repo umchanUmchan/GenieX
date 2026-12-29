@@ -23,10 +23,13 @@ import { isTauri } from "@tauri-apps/api/core";
 import { installedModels, modelsForTarget, replacementModel } from "../lib/storeLogic";
 import { loadSettings, saveSettings, settingsChanged } from "../lib/settings";
 import { requestDevice } from "../lib/device";
+import { answerSources, documentHistory, documentRequest, withoutCitations } from "../lib/document";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
 import { replyRecorder } from "./useTelemetryStore";
 import type {
+  AnswerSources,
+  AttachedDocument,
   BackendMode,
   ChatRequestPayload,
   ChatTurn,
@@ -87,6 +90,8 @@ interface StudioState {
   sessions: SessionRow[];
   activeSessionId: string | null;
   turns: ChatTurn[];
+  /** Questions are about this document until it is taken off or another chat is opened. */
+  document: AttachedDocument | null;
   logs: LogLine[];
   init: () => Promise<void>;
   refreshHardware: () => Promise<void>;
@@ -128,6 +133,7 @@ interface StudioState {
     },
   ) => Promise<void>;
   stopStreaming: () => Promise<void>;
+  setDocument: (document: AttachedDocument | null) => void;
   appendLog: (source: string, message: string) => void;
 }
 
@@ -164,6 +170,16 @@ function unpackReply(stored: string): { content: string; error?: string } {
 /** The visible answer of a reply (reasoning traces removed), for text-to-speech. */
 function splitAnswer(content: string): string {
   return content.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/, "").trim();
+}
+
+/** Written by an older or newer version perhaps: anything unexpected counts as no sources. */
+function unpackSources(stored: string | null | undefined): AnswerSources | undefined {
+  try {
+    const s = JSON.parse(stored ?? "null") as AnswerSources | null;
+    return s && typeof s.name === "string" && Array.isArray(s.passages) ? s : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const LOG_LIMIT = 5000;
@@ -205,6 +221,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   sessions: [],
   activeSessionId: null,
   turns: [],
+  document: null,
   logs: [
     {
       id: "l-0",
@@ -380,7 +397,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   newSession: () => {
     if (get().isStreaming) return;
-    set({ activeSessionId: null, turns: [], activeTab: "chat", openPane: null });
+    set({ activeSessionId: null, turns: [], document: null, activeTab: "chat", openPane: null });
   },
 
   openSession: async (id) => {
@@ -391,6 +408,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         activeSessionId: id,
         activeTab: "chat",
         openPane: null,
+        // Clicking the open chat again changes nothing; another one was about something else.
+        ...(id === get().activeSessionId ? {} : { document: null }),
         turns: rows.map((m) => ({
           id: m.id,
           role: m.role,
@@ -401,6 +420,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           ttftMs: m.ttftMs ?? undefined,
           decodeTps: m.decodeTps ?? undefined,
           totalTokens: m.totalTokens ?? undefined,
+          sources: unpackSources(m.sources),
         })),
       });
     } catch (err) {
@@ -415,11 +435,33 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       await dbDeleteSession(id);
       set((s) => ({
         sessions: s.sessions.filter((x) => x.id !== id),
-        ...(s.activeSessionId === id ? { activeSessionId: null, turns: [] } : {}),
+        ...(s.activeSessionId === id ? { activeSessionId: null, turns: [], document: null } : {}),
       }));
     } catch (err) {
       get().appendLog("storage", `Failed to delete session: ${String(err)}`);
     }
+  },
+
+  setDocument: (document) => {
+    set({ document });
+    const { backendMode, target, isStreaming, activeModelId, powerMode, contextLength, language, turns, caps, temperature } = get();
+    if (!document || backendMode === "mock" || isStreaming || powerMode === "efficiency") return;
+    // A short document is read while the question is being typed. The words here only choose the
+    // language; if the question comes in the other one, the document is read again.
+    const about = documentRequest(document, language === "ko" ? "질문" : "question", turns, contextLength);
+    if (about.shown.length < document.passages.length) return;
+    void readAhead(target, {
+      model: activeModelId,
+      prompt: "",
+      history: documentHistory(about, turns, caps?.vision, contextLength),
+      images: [],
+      audios: [],
+      temperature,
+      nCtx: contextLength,
+      powerMode,
+      enableThink: false,
+      device: requestDevice(get(), target, activeModelId),
+    }).catch((err) => get().appendLog("orchestrator", `Reading ahead failed: ${String(err)}`));
   },
 
   stopStreaming: async () => {
@@ -441,7 +483,14 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const state = get();
     const { target, activeModelId, backendMode } = state;
 
+    // A question with a picture or a recording is about that, not about the document.
+    const about =
+      state.document && !hasImage && !audios.length
+        ? documentRequest(state.document, clean, state.turns, state.contextLength)
+        : null;
+
     const attachmentLabel =
+      (about ? `DOC ${about.document.name}` : undefined) ??
       opts?.attachmentLabel ??
       (hasImage && hasAudio
         ? `BASE64_IMAGE x${images.length} + WHISPER_STT`
@@ -452,7 +501,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             : undefined);
 
     // Taken before the new turn is added.
-    const history = chatHistory(state.turns, hasImage, state.caps?.vision, clean, state.contextLength);
+    const history = about
+      ? documentHistory(about, state.turns, state.caps?.vision, state.contextLength)
+      : chatHistory(state.turns, hasImage, state.caps?.vision, clean, state.contextLength);
 
     // Mark as streaming before the first await, so a double Enter cannot send twice.
     stopPressed = false;
@@ -547,14 +598,16 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       } else {
         const request: ChatRequestPayload = {
           model: activeModelId,
-          prompt: clean,
+          prompt: about?.prompt ?? clean,
           history,
           images,
           audios,
-          temperature: state.temperature,
+          // Finding a fact leaves no room for invention, and thinking first takes minutes on a
+          // plain PC. Both are as they were when the models were tried with documents.
+          temperature: about && about.task !== "write" ? 0 : state.temperature,
           nCtx: state.contextLength,
           powerMode: state.powerMode,
-          enableThink: state.enableThink,
+          enableThink: state.enableThink && !about,
           device: requestDevice(state, target, activeModelId),
         };
         sent = request;
@@ -591,6 +644,11 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       });
       get().appendLog("ipc_channel", `Stream error: ${String(err)}`);
     } finally {
+      const reply = get().turns.find((t) => t.id === assistantId);
+      if (about && reply?.content.trim()) {
+        const sources = answerSources(about, splitAnswer(reply.content));
+        set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, sources } : t)) }));
+      }
       const final = get().turns.find((t) => t.id === assistantId);
       if (final && sessionId) {
         try {
@@ -604,6 +662,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             ttftMs: final.ttftMs ?? null,
             decodeTps: final.decodeTps ?? null,
             totalTokens: final.totalTokens ?? null,
+            sources: final.sources ? JSON.stringify(final.sources) : null,
           });
           set({ sessions: await dbListSessions() });
         } catch (err) {
@@ -615,13 +674,15 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       // question follows.
       if (sent && final?.content.trim() && !final.error && !stopPressed && sent.powerMode !== "efficiency") {
         // The next question is taken to be about as long as this one.
-        const next = chatHistory(get().turns, false, get().caps?.vision, clean, sent.nCtx);
+        const next = about
+          ? documentHistory(about, get().turns, get().caps?.vision, sent.nCtx)
+          : chatHistory(get().turns, false, get().caps?.vision, clean, sent.nCtx);
         void readAhead(target, { ...sent, history: next, images: [], audios: [] }).catch((err) =>
           get().appendLog("orchestrator", `Reading ahead failed: ${String(err)}`),
         );
       }
       if (get().ttsEnabled && final && !final.error && final.content.trim()) {
-        speak(splitAnswer(final.content));
+        speak(withoutCitations(splitAnswer(final.content)));
       }
     }
   },

@@ -1,11 +1,12 @@
-import { FileAudio, Image as ImageIcon, Mic, Monitor, Send, Square, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Check, Copy, FileAudio, FileText, Image as ImageIcon, Mic, Monitor, Send, Square, X } from "lucide-react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import { blobToWav16k, MicRecorder } from "../lib/audio";
 import { attachmentLabel, formatSeconds, imageBlockReason, routeAudio } from "../lib/audioRouter";
 import { attachmentLabelText, chatErrorText } from "../lib/beginner";
 import { chatText } from "../lib/chatText";
+import { DOCUMENT_FILE, linkCitations, withoutCitations } from "../lib/document";
 import { imageToDataUrl } from "../lib/image";
 import { REMARK_PLUGINS } from "../lib/markdown";
 import { captureScreen, sttTranscribe } from "../lib/tauri";
@@ -14,6 +15,10 @@ import type { Screenshot } from "../types/studio";
 import { BeginnerGuide } from "./beginner/BeginnerGuide";
 import { useBeginnerText } from "./beginner/useBeginnerText";
 import { useSetupStage } from "./beginner/useSetupStage";
+import { ComposerDocument } from "./document/ComposerDocument";
+import { DocumentStart } from "./document/DocumentStart";
+import { SourceChoice, SourceNotes, SourceNumber, SourcePanel } from "./document/Sources";
+import { useAttachDocument } from "./document/useAttachDocument";
 import { ScreenCaptureOverlay } from "./ScreenCaptureOverlay";
 
 /**
@@ -73,9 +78,34 @@ function CopyLink({ href, children }: { href: string; children?: ReactNode }) {
   );
 }
 
+function CopyAnswer({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const t = chatText(useStudioStore((s) => s.uiMode), useStudioStore((s) => s.language));
+  const Icon = copied ? Check : Copy;
+  return (
+    <button
+      type="button"
+      onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true), () => {})}
+      onBlur={() => setCopied(false)}
+      className="px-2.5 py-1 min-h-8 rounded-[4px] border border-line bg-raised hover:bg-line text-fg text-[12.5px] flex items-center gap-1.5 cursor-pointer"
+    >
+      <Icon className="w-3.5 h-3.5" strokeWidth={1.6} />
+      {copied ? t.copied : t.copy}
+    </button>
+  );
+}
+
+/** A passage number of the reply, or a link. */
+function ReplyLink({ href, children }: { href: string; children?: ReactNode }) {
+  const choice = useContext(SourceChoice);
+  const n = choice && Number(href.match(/^#source-(\d+)$/)?.[1]);
+  if (!choice || !n) return <CopyLink href={href}>{children}</CopyLink>;
+  return <SourceNumber n={n} active={choice.selected === n} title={choice.title} onClick={() => choice.select(n)} />;
+}
+
 // Model output is untrusted: an image URL would be fetched on render and can carry data out.
 const MARKDOWN_COMPONENTS: Components = {
-  a: ({ href, children }) => <CopyLink href={href ?? ""}>{children}</CopyLink>,
+  a: ({ href, children }) => <ReplyLink href={href ?? ""}>{children}</ReplyLink>,
   img: ({ src, alt }) => (
     <span className="text-muted break-all">
       [image: {alt} {typeof src === "string" ? src : ""}]
@@ -100,6 +130,8 @@ export function ChatPlayground() {
     uiMode,
     language,
     setActiveTab,
+    document: doc,
+    setDocument,
   } = useStudioStore();
   const simple = uiMode === "beginner";
   const t = chatText(uiMode, language);
@@ -133,6 +165,37 @@ export function ChatPlayground() {
   const imageBlock =
     imageReason && simple ? bt.imageBlocked : imageReason;
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const attach = useAttachDocument(t);
+  /** The document was taken off on purpose, so do not offer to attach it again. */
+  const [tookOff, setTookOff] = useState(false);
+  /** The reply whose sources are shown beside the chat, and the number picked in it. */
+  const [shown, setShown] = useState<{ turnId: string; n: number } | null>(null);
+  /** Closing the sources keeps them closed for the replies that follow. */
+  const wantSources = useRef(true);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const lastTurn = turns[turns.length - 1];
+  const shownTurn = shown && turns.find((x) => x.id === shown.turnId && x.sources);
+
+  const showSource = (turnId: string, n: number) => {
+    wantSources.current = true;
+    setShown({ turnId, n });
+  };
+
+  const cancelRead = attach.cancel;
+  const cancelReadRef = useRef(cancelRead);
+  cancelReadRef.current = cancelRead;
+  useEffect(() => {
+    cancelReadRef.current();
+    setTookOff(false);
+  }, [activeSessionId]);
+
+  // The sources of a new reply (or of the chat just opened) come up by themselves where they do
+  // not cover the chat.
+  const sourced = lastTurn?.sources?.passages.length && lastTurn.sources.basis !== "missing" ? lastTurn.id : null;
+  useEffect(() => {
+    const wide = (rootRef.current?.clientWidth ?? 0) >= 760;
+    setShown(sourced && wide && wantSources.current ? { turnId: sourced, n: 1 } : null);
+  }, [sourced]);
 
   useLayoutEffect(() => {
     stickRef.current = true;
@@ -273,7 +336,10 @@ export function ChatPlayground() {
     const audios = files.filter((f) => f.type.startsWith("audio/") || AUDIO_EXT.test(f.name));
     if (images.length) void handleImageFiles(images);
     if (audios[0]) void attachAudio(audios[0], audios[0].name);
-    if (!images.length && !audios.length && files.length) {
+    const documents = files.filter((f) => DOCUMENT_FILE.test(f.name));
+    if (documents[0]) void attach.read(documents[0]);
+    if (documents.length > 1) setNotice(t.documentOnly);
+    if (!images.length && !audios.length && !documents.length && files.length) {
       setNotice(t.dropWrong);
     }
   }
@@ -285,7 +351,12 @@ export function ChatPlayground() {
     !isStreaming &&
     !busy &&
     !recording &&
+    // The question is about the document that is still being read.
+    !attach.reading &&
     (input.trim().length > 0 || attachments.length > 0 || audio?.route === "native");
+
+  // Without a model the guide comes first: it says how to get one.
+  const startWithDocument = turns.length === 0 && doc !== null && (!simple || stage === "ready");
 
   async function handleSend() {
     if (!canSend) return;
@@ -310,7 +381,8 @@ export function ChatPlayground() {
 
   return (
     <div
-      className="flex-1 min-h-0 flex flex-col relative"
+      ref={rootRef}
+      className="@container flex-1 min-h-0 flex relative"
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes("Files")) {
           e.preventDefault();
@@ -342,348 +414,424 @@ export function ChatPlayground() {
           }}
         />
       )}
-      <div
-        ref={scrollRef}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
-        }}
-        className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5"
-      >
-        {turns.length === 0 && simple && (
-          <BeginnerGuide
-            onExample={(text) => {
-              setInput(text);
-              inputRef.current?.focus();
-            }}
-          />
-        )}
-        {turns.length === 0 && !simple && (
-          <div className="h-full flex items-center justify-center text-center text-muted text-[12.5px]">
-            <div className="max-w-[420px] space-y-2">
-              <div className="text-fg font-medium">New session</div>
-              <div>
-                Pick a model and send a prompt. Replies stream through the Rust
-                orchestrator ({live ? "live runtime" : "mock simulator"}).
+      <div className="@container flex-1 min-w-0 min-h-0 flex flex-col">
+        <div
+          ref={scrollRef}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+          }}
+          className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5"
+        >
+          {startWithDocument && (
+            <DocumentStart
+              t={t}
+              disabled={isStreaming || busy !== null || recording || attach.reading !== null}
+              onSend={(text) => void sendPrompt(text)}
+              onWrite={(text) => {
+                if (text) setInput(text);
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+          {turns.length === 0 && simple && !startWithDocument && (
+            <BeginnerGuide
+              onExample={(text) => {
+                setInput(text);
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+          {turns.length === 0 && !simple && !startWithDocument && (
+            <div className="h-full flex items-center justify-center text-center text-muted text-[12.5px]">
+              <div className="max-w-[420px] space-y-2">
+                <div className="text-fg font-medium">New session</div>
+                <div>
+                  Pick a model and send a prompt. Replies stream through the Rust
+                  orchestrator ({live ? "live runtime" : "mock simulator"}).
+                </div>
+                {live && (
+                  <button
+                    onClick={() => setSetupOpen(true)}
+                    className="mt-1 px-2.5 py-1 rounded-[4px] border border-line bg-raised hover:bg-line text-fg text-[12px] cursor-pointer"
+                  >
+                    Runtime Setup
+                  </button>
+                )}
               </div>
-              {live && (
-                <button
-                  onClick={() => setSetupOpen(true)}
-                  className="mt-1 px-2.5 py-1 rounded-[4px] border border-line bg-raised hover:bg-line text-fg text-[12px] cursor-pointer"
-                >
-                  Runtime Setup
-                </button>
-              )}
             </div>
-          </div>
-        )}
+          )}
 
-        {turns.map((turn) => {
-          const split = turn.role === "assistant" ? splitThink(turn.content) : null;
-          const reasoning = [turn.reasoning, split?.think].filter(Boolean).join("\n").trim();
-          const answer = split ? split.answer : turn.content;
-          const last = turn.id === turns[turns.length - 1]?.id;
+          {turns.map((turn, i) => {
+            const split = turn.role === "assistant" ? splitThink(turn.content) : null;
+            const reasoning = [turn.reasoning, split?.think].filter(Boolean).join("\n").trim();
+            const answer = split ? split.answer : turn.content;
+            const last = turn.id === lastTurn?.id;
+            const sources = turn.sources;
+            // Until the reply is complete its passage numbers lead nowhere.
+            const markdown = sources
+              ? linkCitations(answer, sources)
+              : turns[i - 1]?.attachmentLabel?.startsWith("DOC ")
+                ? withoutCitations(answer)
+                : answer;
+            const open = shownTurn?.id === turn.id;
 
-          return (
-            <div
-              key={turn.id}
-              className={`rounded-[6px] border border-line px-3.5 py-3 ${
-                turn.role === "user"
-                  ? "bg-raised border-l-[3px] border-l-brand"
-                  : "bg-pane"
-              }`}
-            >
-              <div className={`flex items-center justify-between gap-2 text-muted mb-1.5 ${simple ? "text-[12.5px]" : "text-[11px] font-mono-tabular"}`}>
-                <span
-                  className={
-                    turn.role === "assistant" ? "text-ok font-medium" : "text-fg"
-                  }
-                >
-                  {simple
-                    ? turn.role === "user"
-                      ? `${bt.me}${turn.attachmentLabel ? ` · ${attachmentLabelText(turn.attachmentLabel, bt)}` : ""}`
-                      : "AI"
-                    : turn.role === "user"
-                    ? `USER${turn.attachmentLabel ? ` · ${turn.attachmentLabel}` : ""}`
-                    : `ASSISTANT · ${turn.engineBadge ?? "Mock"}`}
-                </span>
-                {!simple && turn.role === "assistant" && turn.ttftMs !== undefined && (
-                  <span>
-                    TTFT {turn.ttftMs}ms · {turn.decodeTps ?? 0} tok/s
+            return (
+              <div
+                key={turn.id}
+                className={`rounded-[6px] border border-line px-3.5 py-3 ${
+                  turn.role === "user"
+                    ? "bg-raised border-l-[3px] border-l-brand"
+                    : "bg-pane"
+                }`}
+              >
+                <div className={`flex items-center justify-between gap-2 text-muted mb-1.5 ${simple ? "text-[12.5px]" : "text-[11px] font-mono-tabular"}`}>
+                  <span
+                    className={
+                      turn.role === "assistant" ? "text-ok font-medium" : "text-fg"
+                    }
+                  >
+                    {simple
+                      ? turn.role === "user"
+                        ? `${bt.me}${turn.attachmentLabel ? ` · ${attachmentLabelText(turn.attachmentLabel, bt)}` : ""}`
+                        : "AI"
+                      : turn.role === "user"
+                      ? `USER${turn.attachmentLabel ? ` · ${turn.attachmentLabel}` : ""}`
+                      : `ASSISTANT · ${turn.engineBadge ?? "Mock"}`}
+                  </span>
+                  {!simple && turn.role === "assistant" && turn.ttftMs !== undefined && (
+                    <span>
+                      TTFT {turn.ttftMs}ms · {turn.decodeTps ?? 0} tok/s
+                    </span>
+                  )}
+                </div>
+
+                {reasoning && (
+                  <details
+                    open={isStreaming && last && !answer}
+                    className="mb-2 border border-line rounded-[4px] bg-canvas px-2.5 py-1.5 text-[12px] text-muted"
+                  >
+                    <summary className="cursor-pointer select-none font-medium">
+                      {t.reasoning}
+                    </summary>
+                    <pre className="mt-1.5 whitespace-pre-wrap font-mono-tabular text-[11.5px]">
+                      {reasoning}
+                    </pre>
+                  </details>
+                )}
+
+                {turn.role === "user" ? (
+                  <div className={`whitespace-pre-wrap break-words ${simple ? "text-[14.5px]" : "text-[13px]"} text-fg leading-relaxed`}>
+                    {turn.content}
+                  </div>
+                ) : answer ? (
+                  <div className={`md break-words ${simple ? "text-[14.5px]" : "text-[13px]"} text-fg leading-relaxed`}>
+                    <SourceChoice.Provider
+                      value={
+                        sources
+                          ? { selected: open ? shown!.n : 0, title: t.sources, select: (n) => showSource(turn.id, n) }
+                          : null
+                      }
+                    >
+                      <ReactMarkdown
+                        remarkPlugins={REMARK_PLUGINS}
+                        rehypePlugins={[[rehypeHighlight, { detect: true, ignoreMissing: true }]]}
+                        components={MARKDOWN_COMPONENTS}
+                      >
+                        {markdown}
+                      </ReactMarkdown>
+                    </SourceChoice.Provider>
+                  </div>
+                ) : turn.error ? null : (
+                  <div className="text-[13px] text-muted">{isStreaming && last ? t.waiting : ""}</div>
+                )}
+
+                {sources && !turn.error && (
+                  <SourceNotes t={t} sources={sources} answer={answer} open={open} onOpen={() => showSource(turn.id, 1)} />
+                )}
+
+                {turn.looped && <div className="mt-1.5 text-[12.5px] text-muted">{t.looped}</div>}
+                {turn.truncated && <div className="mt-1.5 text-[12.5px] text-muted">{t.truncated}</div>}
+
+                {turn.error && (
+                  <div className="text-[12.5px] text-warn whitespace-pre-wrap break-words">
+                    {simple ? chatErrorText(turn.error, bt) : turn.error.replace(/^[A-Z_]+: /, "")}
+                    {!simple && turn.error.startsWith("RUNTIME_MISSING") && (
+                      <button
+                        onClick={() => setSetupOpen(true)}
+                        className="ml-2 underline text-npu cursor-pointer"
+                      >
+                        Open Runtime Setup
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {turn.role === "assistant" && answer && !(isStreaming && last) && (
+                  <div className="mt-3 pt-3 border-t border-line flex flex-wrap gap-1.5">
+                    <CopyAnswer text={sources ? withoutCitations(answer) : answer} />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="px-4 py-2.5 border-t border-line bg-pane">
+          <div className="border border-line-strong rounded-[6px] bg-canvas p-2.5 space-y-2">
+            <ComposerDocument
+              t={t}
+              attach={attach}
+              past={isStreaming || tookOff ? undefined : lastTurn?.sources}
+              withMedia={attachments.length > 0 || audio?.route === "native"}
+              onRemove={() => {
+                setTookOff(true);
+                setDocument(null);
+              }}
+            />
+            {(attachments.length > 0 || audio || hasAudio) && (
+              <div className="flex flex-wrap gap-2 text-[11.5px] font-mono-tabular">
+                {attachments.map((a, i) => (
+                  <span
+                    key={`${a.name}-${i}`}
+                    className="pl-2 pr-1 py-0.5 rounded bg-raised border border-line text-npu flex items-center gap-1.5"
+                  >
+                    <img src={a.dataUrl} alt="" className="w-4 h-4 object-cover rounded-[2px]" />
+                    {a.name}
+                    <button
+                      type="button"
+                      title={t.remove}
+                      onClick={() => setAttachments((prev) => prev.filter((_, j) => j !== i))}
+                      className="text-muted hover:text-fg cursor-pointer"
+                    >
+                      <X className="w-3 h-3" strokeWidth={1.8} />
+                    </button>
+                  </span>
+                ))}
+                {audio && (
+                  <span className="pl-2 pr-1 py-0.5 rounded bg-raised border border-line text-ok flex items-center gap-1.5">
+                    <FileAudio className="w-3 h-3" strokeWidth={1.6} />
+                    {audio.name} · {formatSeconds(audio.seconds)} ·{" "}
+                    {simple
+                      ? audio.route === "native"
+                        ? bt.audioAttached
+                        : bt.audioAsText
+                      : audio.route === "native"
+                        ? "native input_audio"
+                        : "STT-assisted (whisper.cpp)"}
+                    <button
+                      type="button"
+                      title={t.remove}
+                      onClick={() => setAudio(null)}
+                      className="text-muted hover:text-fg cursor-pointer"
+                    >
+                      <X className="w-3 h-3" strokeWidth={1.8} />
+                    </button>
+                  </span>
+                )}
+                {hasAudio && (
+                  <span className="px-2 py-0.5 rounded bg-raised border border-line text-ok">
+                    Attached: mic_16k.wav (Whisper STT, mock)
                   </span>
                 )}
               </div>
+            )}
 
-              {reasoning && (
-                <details
-                  open={isStreaming && last && !answer}
-                  className="mb-2 border border-line rounded-[4px] bg-canvas px-2.5 py-1.5 text-[12px] text-muted"
-                >
-                  <summary className="cursor-pointer select-none font-medium">
-                    {t.reasoning}
-                  </summary>
-                  <pre className="mt-1.5 whitespace-pre-wrap font-mono-tabular text-[11.5px]">
-                    {reasoning}
-                  </pre>
-                </details>
-              )}
-
-              {turn.role === "user" ? (
-                <div className={`whitespace-pre-wrap break-words ${simple ? "text-[14.5px]" : "text-[13px]"} text-fg leading-relaxed`}>
-                  {turn.content}
-                </div>
-              ) : answer ? (
-                <div className={`md break-words ${simple ? "text-[14.5px]" : "text-[13px]"} text-fg leading-relaxed`}>
-                  <ReactMarkdown
-                    remarkPlugins={REMARK_PLUGINS}
-                    rehypePlugins={[[rehypeHighlight, { detect: true, ignoreMissing: true }]]}
-                    components={MARKDOWN_COMPONENTS}
-                  >
-                    {answer}
-                  </ReactMarkdown>
-                </div>
-              ) : turn.error ? null : (
-                <div className="text-[13px] text-muted">{isStreaming && last ? t.waiting : ""}</div>
-              )}
-
-              {turn.looped && <div className="mt-1.5 text-[12.5px] text-muted">{t.looped}</div>}
-              {turn.truncated && <div className="mt-1.5 text-[12.5px] text-muted">{t.truncated}</div>}
-
-              {turn.error && (
-                <div className="text-[12.5px] text-warn whitespace-pre-wrap break-words">
-                  {simple ? chatErrorText(turn.error, bt) : turn.error.replace(/^[A-Z_]+: /, "")}
-                  {!simple && turn.error.startsWith("RUNTIME_MISSING") && (
-                    <button
-                      onClick={() => setSetupOpen(true)}
-                      className="ml-2 underline text-npu cursor-pointer"
-                    >
-                      Open Runtime Setup
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="px-4 py-2.5 border-t border-line bg-pane">
-        <div className="border border-line-strong rounded-[6px] bg-canvas p-2.5 space-y-2">
-          {(attachments.length > 0 || audio || hasAudio) && (
-            <div className="flex flex-wrap gap-2 text-[11.5px] font-mono-tabular">
-              {attachments.map((a, i) => (
-                <span
-                  key={`${a.name}-${i}`}
-                  className="pl-2 pr-1 py-0.5 rounded bg-raised border border-line text-npu flex items-center gap-1.5"
-                >
-                  <img src={a.dataUrl} alt="" className="w-4 h-4 object-cover rounded-[2px]" />
-                  {a.name}
-                  <button
-                    type="button"
-                    title={t.remove}
-                    onClick={() => setAttachments((prev) => prev.filter((_, j) => j !== i))}
-                    className="text-muted hover:text-fg cursor-pointer"
-                  >
-                    <X className="w-3 h-3" strokeWidth={1.8} />
-                  </button>
-                </span>
-              ))}
-              {audio && (
-                <span className="pl-2 pr-1 py-0.5 rounded bg-raised border border-line text-ok flex items-center gap-1.5">
-                  <FileAudio className="w-3 h-3" strokeWidth={1.6} />
-                  {audio.name} · {formatSeconds(audio.seconds)} ·{" "}
-                  {simple
-                    ? audio.route === "native"
-                      ? bt.audioAttached
-                      : bt.audioAsText
-                    : audio.route === "native"
-                      ? "native input_audio"
-                      : "STT-assisted (whisper.cpp)"}
-                  <button
-                    type="button"
-                    title={t.remove}
-                    onClick={() => setAudio(null)}
-                    className="text-muted hover:text-fg cursor-pointer"
-                  >
-                    <X className="w-3 h-3" strokeWidth={1.8} />
-                  </button>
-                </span>
-              )}
-              {hasAudio && (
-                <span className="px-2 py-0.5 rounded bg-raised border border-line text-ok">
-                  Attached: mic_16k.wav (Whisper STT, mock)
-                </span>
-              )}
-            </div>
-          )}
-
-          {(notice || busy) && (
-            <div
-              className={`${simple ? "text-[13px]" : "text-[11.5px]"} leading-relaxed ${busy ? "text-npu" : "text-warn"}`}
-              role="status"
-            >
-              {busy ?? notice}
-              {!busy && setupHint && (
-                <button
-                  onClick={openSetup}
-                  className="ml-2 underline text-npu cursor-pointer"
-                >
-                  {t.openSetup}
-                </button>
-              )}
-            </div>
-          )}
-
-          <textarea
-            ref={inputRef}
-            rows={2}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onPaste={(e) => {
-              const files = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/"));
-              if (files.length) {
-                e.preventDefault();
-                void handleImageFiles(files);
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                void handleSend();
-              }
-            }}
-            placeholder={simple && stage !== "ready" ? bt.notReady : t.placeholder}
-            className={`w-full bg-transparent outline-none resize-none ${simple ? "text-[14.5px]" : "text-[13px]"} text-fg placeholder:text-muted/60`}
-          />
-
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                multiple
-                hidden
-                onChange={(e) => void handleImageFiles(Array.from(e.target.files ?? []))}
-              />
-              <input
-                ref={audioFileRef}
-                type="file"
-                accept=".wav,.mp3,.flac,audio/wav,audio/mpeg,audio/flac"
-                hidden
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void attachAudio(f, f.name);
-                  e.target.value = "";
-                }}
-              />
-              <button
-                type="button"
-                disabled={!!imageBlock}
-                title={imageBlock ?? t.imageTitle}
-                onClick={() => fileRef.current?.click()}
-                className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 ${
-                  imageBlock ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
-                } ${
-                  attachments.length
-                    ? "border-npu bg-npu/10 text-fg"
-                    : "border-line bg-raised text-muted hover:text-fg"
-                }`}
+            {(notice || busy) && (
+              <div
+                className={`${simple ? "text-[13px]" : "text-[11.5px]"} leading-relaxed ${busy ? "text-npu" : "text-warn"}`}
+                role="status"
               >
-                <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
-                {t.image}
-              </button>
-              <button
-                type="button"
-                disabled={!!imageBlock || !live || busy !== null}
-                title={
-                  !live
-                    ? "Screen capture needs the live runtime"
-                    : (imageBlock ?? t.screenTitle)
+                {busy ?? notice}
+                {!busy && setupHint && (
+                  <button
+                    onClick={openSetup}
+                    className="ml-2 underline text-npu cursor-pointer"
+                  >
+                    {t.openSetup}
+                  </button>
+                )}
+              </div>
+            )}
+
+            <textarea
+              ref={inputRef}
+              rows={2}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onPaste={(e) => {
+                const files = Array.from(e.clipboardData.files).filter(
+                  (f) => f.type.startsWith("image/") || DOCUMENT_FILE.test(f.name),
+                );
+                if (files.length) {
+                  e.preventDefault();
+                  handleDropped(files);
                 }
-                onClick={() => void startScreenCapture()}
-                className={`px-2.5 py-1 rounded-[4px] border border-line bg-raised text-muted hover:text-fg ${tool} flex items-center gap-1.5 ${
-                  imageBlock || !live ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
-                }`}
-              >
-                <Monitor className="w-3.5 h-3.5" strokeWidth={1.6} />
-                {t.screen}
-              </button>
-              {live ? (
-                <>
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void handleSend();
+                }
+              }}
+              placeholder={simple && stage !== "ready" ? bt.notReady : doc ? t.documentPlaceholder : t.placeholder}
+              className={`w-full bg-transparent outline-none resize-none ${simple ? "text-[14.5px]" : "text-[13px]"} text-fg placeholder:text-muted/60`}
+            />
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  hidden
+                  onChange={(e) => void handleImageFiles(Array.from(e.target.files ?? []))}
+                />
+                <input
+                  ref={audioFileRef}
+                  type="file"
+                  accept=".wav,.mp3,.flac,audio/wav,audio/mpeg,audio/flac"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void attachAudio(f, f.name);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={attach.reading !== null}
+                  title={t.documentTitle}
+                  onClick={() => void attach.pick()}
+                  className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                    doc ? "border-npu bg-npu/10 text-fg" : "border-line bg-raised text-muted hover:text-fg"
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  {t.document}
+                </button>
+                <button
+                  type="button"
+                  disabled={!!imageBlock}
+                  title={imageBlock ?? t.imageTitle}
+                  onClick={() => fileRef.current?.click()}
+                  className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 ${
+                    imageBlock ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
+                  } ${
+                    attachments.length
+                      ? "border-npu bg-npu/10 text-fg"
+                      : "border-line bg-raised text-muted hover:text-fg"
+                  }`}
+                >
+                  <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  {t.image}
+                </button>
+                <button
+                  type="button"
+                  disabled={!!imageBlock || !live || busy !== null}
+                  title={
+                    !live
+                      ? "Screen capture needs the live runtime"
+                      : (imageBlock ?? t.screenTitle)
+                  }
+                  onClick={() => void startScreenCapture()}
+                  className={`px-2.5 py-1 rounded-[4px] border border-line bg-raised text-muted hover:text-fg ${tool} flex items-center gap-1.5 ${
+                    imageBlock || !live ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
+                  }`}
+                >
+                  <Monitor className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  {t.screen}
+                </button>
+                {live ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      title={t.audioTitle}
+                      onClick={() => audioFileRef.current?.click()}
+                      className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                        audio
+                          ? "border-ok bg-ok/10 text-fg"
+                          : "border-line bg-raised text-muted hover:text-fg"
+                      }`}
+                    >
+                      <FileAudio className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      {t.audioFile}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      title={recording ? t.micStopTitle : t.micTitle}
+                      onClick={() => void toggleRecording()}
+                      className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                        recording
+                          ? "border-brand bg-brand/15 text-fg"
+                          : "border-line bg-raised text-muted hover:text-fg"
+                      }`}
+                    >
+                      {recording ? (
+                        <Square className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      ) : (
+                        <Mic className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      )}
+                      {recording ? t.micStop : t.mic}
+                    </button>
+                  </>
+                ) : (
                   <button
                     type="button"
-                    disabled={busy !== null}
-                    title={t.audioTitle}
-                    onClick={() => audioFileRef.current?.click()}
-                    className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
-                      audio
+                    title="Mock-only toggle"
+                    onClick={() => setHasAudio((v) => !v)}
+                    className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer ${
+                      hasAudio
                         ? "border-ok bg-ok/10 text-fg"
                         : "border-line bg-raised text-muted hover:text-fg"
                     }`}
                   >
-                    <FileAudio className="w-3.5 h-3.5" strokeWidth={1.6} />
-                    {t.audioFile}
+                    <Mic className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    Voice STT
                   </button>
-                  <button
-                    type="button"
-                    disabled={busy !== null}
-                    title={recording ? t.micStopTitle : t.micTitle}
-                    onClick={() => void toggleRecording()}
-                    className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
-                      recording
-                        ? "border-brand bg-brand/15 text-fg"
-                        : "border-line bg-raised text-muted hover:text-fg"
-                    }`}
-                  >
-                    {recording ? (
-                      <Square className="w-3.5 h-3.5" strokeWidth={1.6} />
-                    ) : (
-                      <Mic className="w-3.5 h-3.5" strokeWidth={1.6} />
-                    )}
-                    {recording ? t.micStop : t.mic}
-                  </button>
-                </>
+                )}
+              </div>
+
+              {isStreaming ? (
+                <button
+                  type="button"
+                  onClick={() => void stopStreaming()}
+                  className="px-3 py-1 rounded-[4px] border border-brand text-fg hover:bg-brand/15 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Square className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  {t.stop}
+                </button>
               ) : (
                 <button
                   type="button"
-                  title="Mock-only toggle"
-                  onClick={() => setHasAudio((v) => !v)}
-                  className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer ${
-                    hasAudio
-                      ? "border-ok bg-ok/10 text-fg"
-                      : "border-line bg-raised text-muted hover:text-fg"
-                  }`}
+                  disabled={!canSend}
+                  onClick={() => void handleSend()}
+                  className="px-3 py-1 rounded-[4px] bg-brand hover:bg-brand-hover disabled:opacity-45 text-white text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Mic className="w-3.5 h-3.5" strokeWidth={1.6} />
-                  Voice STT
+                  <Send className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  {t.send}
                 </button>
               )}
             </div>
-
-            {isStreaming ? (
-              <button
-                type="button"
-                onClick={() => void stopStreaming()}
-                className="px-3 py-1 rounded-[4px] border border-brand text-fg hover:bg-brand/15 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Square className="w-3.5 h-3.5" strokeWidth={1.6} />
-                {t.stop}
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={!canSend}
-                onClick={() => void handleSend()}
-                className="px-3 py-1 rounded-[4px] bg-brand hover:bg-brand-hover disabled:opacity-45 text-white text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Send className="w-3.5 h-3.5" strokeWidth={1.6} />
-                {t.send}
-              </button>
-            )}
           </div>
         </div>
       </div>
+      {shownTurn && (
+        <SourcePanel
+          t={t}
+          sources={shownTurn.sources!}
+          answer={splitThink(shownTurn.content).answer}
+          selected={shown!.n}
+          onSelect={(n) => showSource(shownTurn.id, n)}
+          onClose={() => {
+            wantSources.current = false;
+            setShown(null);
+          }}
+        />
+      )}
     </div>
   );
 }

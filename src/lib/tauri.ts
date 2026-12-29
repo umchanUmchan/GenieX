@@ -9,6 +9,8 @@ import type {
   BenchCell,
   BenchStatus,
   CloudDevice,
+  DocContent,
+  DocErrorCode,
   CloudJob,
   CloudJobDetail,
   CloudStatus,
@@ -300,6 +302,35 @@ export async function dbLoadMessages(sessionId: string): Promise<MessageRow[]> {
 
 export async function dbSaveMessage(message: MessageRow): Promise<void> {
   if (isTauri()) await invoke("db_save_message", { message });
+}
+
+// ---- document attachments ---------------------------------------------------------
+
+export interface DocReadResult {
+  document: DocContent | null;
+  error: DocErrorCode | null;
+}
+
+/** File picker for documents; null when it was closed without a choice. */
+export async function documentPick(title: string, filter: string): Promise<{ name: string; path: string } | null> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke("document_pick", { title, filter });
+}
+
+export async function documentReadPath(path: string, password?: string): Promise<DocReadResult> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke("document_read_path", { path, password: password || null });
+}
+
+export async function documentReadBytes(data: ArrayBuffer, password?: string): Promise<DocReadResult> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  const headers = { "x-password": new TextEncoder().encode(password ?? "").join(",") };
+  return invoke("document_read_bytes", new Uint8Array(data), { headers });
+}
+
+export async function documentOpen(path: string): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  await invoke("document_open", { path });
 }
 
 // ---- M2: AI Hub & Model Store ----------------------------------------------------

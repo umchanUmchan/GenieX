@@ -35,7 +35,7 @@ fn collect(pdf: &Document) -> Builder {
             match block {
                 Block::Paragraph(p) => {
                     let text = unseen.take_from(&plain(p), &mut out);
-                    out.paragraph(&text, p.is_heading());
+                    out.paragraph(&join_units(&text), p.is_heading());
                 }
                 Block::Table(t) => table(t, &mut unseen, &mut out),
                 Block::Code { content } | Block::Raw { content } => {
@@ -69,6 +69,20 @@ fn plain(p: &Paragraph) -> String {
     text
 }
 
+/// "2027 년 2 월" back to "2027년 2월": a PDF has no spaces of its own, and the reader takes the
+/// change of font between figures and Korean letters for one.
+fn join_units(text: &str) -> String {
+    const UNITS: &str = "년월일원만억조천개건명회분시장절항호쪽배";
+    let chars: Vec<char> = text.chars().collect();
+    let extra = |i: usize| {
+        chars[i] == ' '
+            && i > 0
+            && chars[i - 1].is_ascii_digit()
+            && chars.get(i + 1).is_some_and(|c| UNITS.contains(*c))
+    };
+    (0..chars.len()).filter(|&i| !extra(i)).map(|i| chars[i]).collect()
+}
+
 fn table(t: &Table, unseen: &mut Unseen, out: &mut Builder) {
     let cells = t
         .rows
@@ -78,7 +92,7 @@ fn table(t: &Table, unseen: &mut Unseen, out: &mut Builder) {
                 .iter()
                 .map(|c| {
                     let text = c.content.iter().map(plain).collect::<Vec<_>>().join("\n");
-                    Cell { text: unseen.take_from(&text, out), rows: c.rowspan.into(), columns: c.colspan.into() }
+                    Cell { text: join_units(&unseen.take_from(&text, out)), rows: c.rowspan.into(), columns: c.colspan.into() }
                 })
                 .collect()
         })
@@ -129,4 +143,26 @@ impl Unseen {
 
 fn find(text: &[char], part: &[char]) -> Option<usize> {
     text.windows(part.len()).position(|w| w == part)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn figures_get_their_units_back() {
+        assert_eq!(join_units("2027 년 2 월 1 일부터 12 억 4,800 만 원, 제 3 조"), "2027년 2월 1일부터 12억 4,800만 원, 제 3조");
+        assert_eq!(join_units("3 of 5 표 2 참고"), "3 of 5 표 2 참고");
+    }
+
+    #[test]
+    fn hidden_text_is_found_across_lines_and_whatever_the_spaces() {
+        let mut out = Builder::default();
+        let mut unseen = Unseen { left: vec!["숨긴지시문입니다".chars().collect()] };
+        assert_eq!(unseen.take_from("보이는 글. 숨긴 지시문 입니다", &mut out), "보이는 글. ");
+        assert_eq!(unseen.take_from("숨긴 지시문 입니다", &mut out), "숨긴 지시문 입니다", "left out once");
+        let mut unseen = Unseen { left: vec!["첫줄은이렇고둘째줄은저렇다".chars().collect()] };
+        assert_eq!(unseen.take_from("첫 줄은 이렇고", &mut out) + &unseen.take_from("둘째 줄은 저렇다", &mut out), "");
+        assert_eq!(out.doc.hidden_chars, 8 + 13);
+    }
 }
