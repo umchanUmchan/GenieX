@@ -18,6 +18,8 @@ export interface SavedSettings {
   drawerCollapsed: boolean;
   /** Look for a newer app version at start. */
   autoUpdateCheck: boolean;
+  /** Show, greyed out, what this PC cannot use (Snapdragon-only parts on another PC). */
+  showUnsupported: boolean;
   /** The chat model in use; replaced at start when it is no longer on this PC. */
   activeModelId: string;
   activeModelLane: string;
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: SavedSettings = {
   ttsEnabled: false,
   drawerCollapsed: true,
   autoUpdateCheck: true,
+  showUnsupported: false,
   activeModelId: "ai-hub-models/Qwen2.5-VL-7B-Instruct",
   activeModelLane: "QAIRT NPU",
 };
@@ -72,6 +75,7 @@ const VALID: { [K in keyof SavedSettings]: (v: unknown) => boolean } = {
   ttsEnabled: bool,
   drawerCollapsed: bool,
   autoUpdateCheck: bool,
+  showUnsupported: bool,
   activeModelId: text,
   activeModelLane: text,
 };

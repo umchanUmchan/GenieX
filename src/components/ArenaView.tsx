@@ -19,6 +19,7 @@ import { runDelete, runList, runSave, saveTextFile } from "../lib/tauri";
 import { useStudioStore } from "../stores/useStudioStore";
 import type { RunRow, TargetMode } from "../types/studio";
 import { BenchPanel, BenchResults } from "./BenchPanel";
+import { snapdragonOnlyText, useSnapdragonGate } from "./SnapdragonOnly";
 import { BarChart } from "./BarChart";
 
 type SubTab = "arena" | "bench" | "history";
@@ -102,6 +103,8 @@ function LaneCard({
 function ArenaPane({ onSaved }: { onSaved: () => void }) {
   const { models, target, activeModelId, contextLength, powerMode, device, hardware, appendLog, isStreaming } = useStudioStore();
   const installed = useMemo(() => models.filter((m) => m.installed), [models]);
+  const wos = useSnapdragonGate();
+  const ko = useStudioStore((s) => s.language === "ko");
   const [a, setA] = useState<{ target: TargetMode; modelId: string }>({ target, modelId: activeModelId });
   // Same engine as lane A by default: the engine of the other side may not run these models at all.
   const [b, setB] = useState<{ target: TargetMode; modelId: string }>({ target, modelId: "" });
@@ -204,11 +207,14 @@ function ArenaPane({ onSaved }: { onSaved: () => void }) {
         className={field}
         aria-label={`Lane ${id} target`}
       >
-        {TARGETS.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.label}
-          </option>
-        ))}
+        {TARGETS.map((t) => {
+          const gate = t.id === "wos" && v.target !== "wos" ? wos : "show";
+          return gate === "hide" ? null : (
+            <option key={t.id} value={t.id} disabled={gate === "dim"}>
+              {gate === "dim" ? `${t.label} (${snapdragonOnlyText(ko)})` : t.label}
+            </option>
+          );
+        })}
       </select>
       <input
         list={`arena-models-${id}`}

@@ -8,6 +8,7 @@ import { BeginnerSidebar } from "./components/beginner/BeginnerSidebar";
 import { ChatPlayground } from "./components/ChatPlayground";
 import { CloudByomView } from "./components/CloudByomView";
 import { ConsoleDrawer } from "./components/ConsoleDrawer";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ExplorerPane } from "./components/ExplorerPane";
 import { InspectorPane } from "./components/InspectorPane";
 import { RuntimeSetupModal } from "./components/RuntimeSetupModal";
@@ -20,6 +21,7 @@ import { applyTheme } from "./lib/theme";
 import { useTelemetryPolling } from "./lib/useTelemetryPolling";
 import { useEngineUpdateStore } from "./stores/useEngineUpdateStore";
 import { useStudioStore } from "./stores/useStudioStore";
+import { useTelemetryStore } from "./stores/useTelemetryStore";
 import { useUpdateStore } from "./stores/useUpdateStore";
 import type { WorkbenchTab } from "./types/studio";
 
@@ -31,7 +33,8 @@ const TABS: { id: WorkbenchTab; label: string }[] = [
 ];
 
 export function App() {
-  const { activeTab, setActiveTab, init, openPane, closePane, uiMode, language, theme } = useStudioStore();
+  const { activeTab, setActiveTab, init, openPane, closePane, uiMode, language, theme, setSetupOpen } = useStudioStore();
+  const setMonitor = useTelemetryStore((s) => s.setMonitor);
   const beginner = uiMode === "beginner";
 
   useEffect(() => {
@@ -84,16 +87,24 @@ export function App() {
   const visited = useRef(new Set<WorkbenchTab>());
   visited.current.add(activeTab);
   const kept = (tab: WorkbenchTab, view: React.ReactNode) =>
-    visited.current.has(tab) && <div className={activeTab === tab ? "contents" : "hidden"}>{view}</div>;
+    visited.current.has(tab) && (
+      <div className={activeTab === tab ? "contents" : "hidden"}>
+        <ErrorBoundary name={tab}>{view}</ErrorBoundary>
+      </div>
+    );
 
   return (
     <div className="h-screen w-screen flex flex-col bg-canvas text-fg overflow-hidden">
       {beginner ? <BeginnerHeader /> : <TitleBar />}
-      <UpdateNotice />
+      <ErrorBoundary name="update notice" className="shrink-0">
+        <UpdateNotice />
+      </ErrorBoundary>
 
       <div className="flex-1 min-h-0 flex">
         {!beginner && <ActivityRail />}
-        {beginner ? <BeginnerSidebar /> : <ExplorerPane />}
+        <ErrorBoundary key={`side-${uiMode}`} name="sidebar" className="w-[220px] shrink-0">
+          {beginner ? <BeginnerSidebar /> : <ExplorerPane />}
+        </ErrorBoundary>
 
         {/* Center Editor + Docked Console Drawer. Shared by both modes, so a switch keeps the chat draft. */}
         <section className="flex-1 min-w-0 min-h-0 flex flex-col border-r border-line">
@@ -121,15 +132,31 @@ export function App() {
           <div className="flex-1 min-h-0 flex flex-col">
             {kept("chat", <ChatPlayground />)}
             {kept("arena", <ArenaView />)}
-            {activeTab === "models" && (beginner ? <BeginnerModels /> : <ModelStoreView />)}
-            {activeTab === "settings" && <BeginnerSettings />}
+            {activeTab === "models" && (
+              <ErrorBoundary key={`models-${uiMode}`} name="models">
+                {beginner ? <BeginnerModels /> : <ModelStoreView />}
+              </ErrorBoundary>
+            )}
+            {activeTab === "settings" && (
+              <ErrorBoundary name="settings">
+                <BeginnerSettings />
+              </ErrorBoundary>
+            )}
             {kept("cloud", <CloudByomView />)}
           </div>
 
-          {!beginner && <ConsoleDrawer />}
+          {!beginner && (
+            <ErrorBoundary name="console" className="shrink-0">
+              <ConsoleDrawer />
+            </ErrorBoundary>
+          )}
         </section>
 
-        {!beginner && <InspectorPane />}
+        {!beginner && (
+          <ErrorBoundary name="inspector" className="w-[292px] shrink-0">
+            <InspectorPane />
+          </ErrorBoundary>
+        )}
         {openPane && (
           <div
             aria-hidden
@@ -142,8 +169,16 @@ export function App() {
       </div>
 
       {!beginner && <StatusBar />}
-      {!beginner && <RuntimeSetupModal />}
-      {!beginner && <MonitorWindow />}
+      {!beginner && (
+        <ErrorBoundary name="runtime setup" variant="overlay" onClose={() => setSetupOpen(false)}>
+          <RuntimeSetupModal />
+        </ErrorBoundary>
+      )}
+      {!beginner && (
+        <ErrorBoundary name="monitor" variant="overlay" onClose={() => setMonitor(null)}>
+          <MonitorWindow />
+        </ErrorBoundary>
+      )}
     </div>
   );
 }

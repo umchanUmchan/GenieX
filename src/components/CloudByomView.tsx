@@ -8,6 +8,7 @@ import {
   isRunning,
   justFinished,
   kindLabel,
+  maskMessage,
   maskText,
   mergeJobs,
   statusTone,
@@ -32,6 +33,7 @@ import { useModelStore } from "../stores/useModelStore";
 import { useStudioStore } from "../stores/useStudioStore";
 import type { CloudJob, CloudStatus, Downloaded, InstallProgress, SubmittedJobs } from "../types/studio";
 import { ConvertPanel } from "./cloud/ConvertPanel";
+import { snapdragonOnlyText, useSnapdragonGate } from "./SnapdragonOnly";
 import { btn, btnPrimary, field } from "./store/ui";
 
 const TONE: Record<Tone, string> = {
@@ -56,7 +58,12 @@ export function CloudByomView() {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [progress, setProgress] = useState<InstallProgress | null>(null);
-  const [demo, setDemo] = useState(false);
+  const [hideNames, setHideNames] = useState(false);
+  /** Names of the chosen model files, to mask them in messages too. */
+  const [modelNames, setModelNames] = useState<string[]>([]);
+  const ko = useStudioStore((s) => s.language === "ko");
+  /** Importing a bundle into GenieX works on a Snapdragon PC only. */
+  const wos = useSnapdragonGate();
   const [downloads, setDownloads] = useState<Record<string, Downloaded>>({});
   const [picked, setPicked] = useState<string[]>([]);
   const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -174,7 +181,9 @@ export function CloudByomView() {
     if (r) void useModelStore.getState().refresh();
   };
 
-  const mask = (s: string) => (demo ? maskText(s) : s);
+  const mask = (s: string) => (hideNames ? maskText(s) : s);
+  const known = [...(jobs ?? []).flatMap((j) => [j.id, j.name]), ...modelNames];
+  const maskSentence = (s: string) => (hideNames ? maskMessage(s, known) : s);
   const ready = status?.clientReady && status.tokenSaved;
   const stepsDone = [status?.clientReady, status?.tokenSaved].filter(Boolean).length;
 
@@ -188,10 +197,10 @@ export function CloudByomView() {
             Turn your own model into a file for the Snapdragon NPU. Your API token stays in the Windows Credential Manager.
           </p>
         </div>
-        <label className="flex items-center gap-2 text-[12px] text-muted cursor-pointer" title="Hide job ids and names, for customer demos">
+        <label className="flex items-center gap-2 text-[12px] text-muted cursor-pointer" title={ko ? "화면을 보여 줄 때 작업 ID와 이름, 파일 이름, 저장 경로를 가립니다" : "Hide job ids, names, file names and folders while others see your screen"}>
           <EyeOff className="w-3.5 h-3.5" strokeWidth={1.6} />
-          Demo mode
-          <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} className="accent-brand" />
+          {ko ? "이름 가리기" : "Hide names"}
+          <input type="checkbox" checked={hideNames} onChange={(e) => setHideNames(e.target.checked)} className="accent-brand" />
         </label>
       </div>
 
@@ -226,7 +235,7 @@ export function CloudByomView() {
             )}
           </div>
           {busy === "setup" && progress && (
-            <div className="font-mono-tabular text-[11px] text-muted truncate pl-[32px]">{progress.message}</div>
+            <div className="font-mono-tabular text-[11px] text-muted truncate pl-[32px]">{maskSentence(progress.message)}</div>
           )}
 
           <div className="flex flex-wrap items-center gap-3">
@@ -287,7 +296,7 @@ export function CloudByomView() {
         </div>
       </section>
 
-      <ConvertPanel ready={Boolean(ready)} busy={busy} demo={demo} run={run} onProgress={setProgress} onSubmitted={onSubmitted} />
+      <ConvertPanel ready={Boolean(ready)} busy={busy} hideNames={hideNames} onModelNames={setModelNames} run={run} onProgress={setProgress} onSubmitted={onSubmitted} />
 
       {(busy === "convert" || busy === "link" || busy?.startsWith("dl:")) && (
         <div className="flex items-center gap-3 text-[11.5px]" role="status">
@@ -295,7 +304,7 @@ export function CloudByomView() {
             <div className="h-full bg-npu transition-[width]" style={{ width: `${progress?.downloaded ?? 0}%` }} />
           </div>
           <span className="font-mono-tabular text-muted truncate max-w-[50%]">
-            {progress ? `${demo ? "" : `${progress.message} `}${progress.downloaded}%` : "Contacting AI Hub..."}
+            {progress ? `${hideNames ? "" : `${progress.message} `}${progress.downloaded}%` : "Contacting AI Hub..."}
           </span>
           <button className={btn} onClick={() => void storeCancelTransfer()}>
             <X className="w-3 h-3" /> Cancel
@@ -303,7 +312,7 @@ export function CloudByomView() {
         </div>
       )}
 
-      {msg && <div className={`text-[11.5px] font-mono-tabular break-words ${msg.ok ? "text-ok" : "text-brand"}`}>{msg.text}</div>}
+      {msg && <div className={`text-[11.5px] font-mono-tabular break-words ${msg.ok ? "text-ok" : "text-brand"}`}>{maskSentence(msg.text)}</div>}
 
       {/* Jobs */}
       <section className="rounded-[6px] border border-line bg-pane overflow-hidden">
@@ -364,7 +373,7 @@ export function CloudByomView() {
                         />
                       )}
                     </td>
-                    <td className="py-2 px-3" title={demo ? "" : j.url}>{mask(j.id)}</td>
+                    <td className="py-2 px-3" title={hideNames ? "" : j.url}>{mask(j.id)}</td>
                     <td className="py-2 px-3">{kindLabel(j.kind)}</td>
                     <td className="py-2 px-3 font-sans">{mask(j.name)}</td>
                     <td className="py-2 px-3 font-sans">{j.device || "-"}</td>
@@ -377,13 +386,13 @@ export function CloudByomView() {
                             {busy === `why:${j.id}` ? "Asking..." : "Why?"}
                           </button>
                         )}
-                        {d && canImport(d) && (
-                          <button className={btn} disabled={busy !== null} onClick={() => void importBundle(j, d)} title="Register the downloaded bundle with geniex (geniex pull --local-path)">
+                        {d && canImport(d) && wos !== "hide" && (
+                          <button className={btn} disabled={busy !== null || wos === "dim"} onClick={() => void importBundle(j, d)} title={wos === "dim" ? snapdragonOnlyText(ko) : "Register the downloaded bundle with geniex (geniex pull --local-path)"}>
                             Import into GenieX
                           </button>
                         )}
-                        {d && !canImport(d) && (
-                          <button className={btn} onClick={() => void openBundlesDir()} title="The output is not a GenieX bundle ZIP; it is kept in the bundles folder">
+                        {d && (!canImport(d) || wos !== "show") && (
+                          <button className={btn} onClick={() => void openBundlesDir()} title="The downloaded file is kept in the bundles folder">
                             Show folder
                           </button>
                         )}
@@ -403,7 +412,7 @@ export function CloudByomView() {
                     <tr className="border-b border-line last:border-0">
                       <td />
                       <td colSpan={7} className="pb-2 px-3 text-[11.5px] text-brand whitespace-pre-wrap break-words">
-                        {demo ? "Hidden in demo mode." : reasons[j.id]}
+                        {hideNames ? (ko ? "이름 가리기를 켠 동안에는 숨깁니다." : "Hidden while names are hidden.") : reasons[j.id]}
                       </td>
                     </tr>
                   )}
@@ -417,8 +426,8 @@ export function CloudByomView() {
       <p className="text-[11px] text-muted m-0 leading-relaxed">
         A context binary (.bin) is for your own app with the QNN SDK or ONNX Runtime; the chat in this app cannot run it.
         To chat with your own model you need a GenieX bundle ZIP. Export a full bundle with{" "}
-        <span className="font-mono-tabular">qai_hub_models.models.&lt;model&gt;.export --target-runtime geniex_qairt</span>, then use
-        Import Local Bundle in the AI Hub Store. Downloads go to the bundles folder; QAIRT runtime files are never bundled by this app.
+        <span className="font-mono-tabular">qai_hub_models.models.&lt;model&gt;.export --target-runtime geniex_qairt</span>, then{" "}
+        {wos === "show" ? "use Import Local Bundle in the AI Hub Store" : "copy it to a Snapdragon PC and import it in this app there"}. Downloads go to the bundles folder; QAIRT runtime files are never bundled by this app.
       </p>
     </div>
   );

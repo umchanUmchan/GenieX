@@ -15,6 +15,7 @@ import {
 import { useStudioStore } from "../stores/useStudioStore";
 import type { BenchCell, BenchStatus, InstallProgress, MatrixRow } from "../types/studio";
 import { BarChart } from "./BarChart";
+import { SnapdragonOnly } from "./SnapdragonOnly";
 
 const btn =
   "px-2.5 py-1 rounded-[4px] border border-line bg-raised hover:bg-line text-fg text-[11.5px] flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed";
@@ -117,7 +118,7 @@ export function BenchResults({ cells, onSaved }: { cells: BenchCell[]; onSaved?:
 const NEW_ROW: MatrixRow = { cellId: "", plugin: "llama_cpp", device: "npu", model: "" };
 
 export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; visible?: boolean }) {
-  const { models, device, hardware, appendLog } = useStudioStore();
+  const { models, device, hardware, appendLog, language } = useStudioStore();
   const ggufs = useMemo(() => models.filter((m) => m.category === "local"), [models]);
   const [status, setStatus] = useState<BenchStatus | null>(null);
   const [model, setModel] = useState("");
@@ -233,6 +234,7 @@ export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; 
       </section>
 
       {/* geniex-bench */}
+      <SnapdragonOnly>
       <section className="rounded-[6px] border border-line bg-pane">
         <header className="px-3 py-2 border-b border-line flex items-center justify-between text-[12px] font-semibold">
           <span>geniex-bench · NPU / hybrid / CPU matrix</span>
@@ -245,6 +247,13 @@ export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; 
           </span>
         </header>
         <div className="p-3 space-y-2.5 text-[12px]">
+          {hardware?.isWosArm64 && (
+            <div className="leading-relaxed">
+              {language === "ko"
+                ? "같은 모델을 스냅드래곤의 NPU, CPU, GPU에서 돌려 어느 쪽이 빠른지 표로 비교합니다."
+                : "Compares how fast the same model runs on the Snapdragon NPU, CPU and GPU."}
+            </div>
+          )}
           <div className="text-muted leading-relaxed">{status?.geniexBench.note}</div>
           {status?.geniexBench.supported && !status.geniexBench.found && (
             <div className="space-y-2">
@@ -335,6 +344,7 @@ export function BenchPanel({ onSaved, visible = true }: { onSaved?: () => void; 
           </div>
         </div>
       </section>
+      </SnapdragonOnly>
 
       {msg && (
         <div className={`text-[11.5px] font-mono-tabular ${msg.ok ? "text-ok" : "text-brand"}`}>{msg.text}</div>

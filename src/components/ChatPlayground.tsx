@@ -18,6 +18,7 @@ import { useBeginnerText } from "./beginner/useBeginnerText";
 import { useSetupStage } from "./beginner/useSetupStage";
 import { ComposerDocument } from "./document/ComposerDocument";
 import { DocumentStart } from "./document/DocumentStart";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { SourceChoice, SourceNotes, SourceNumber, SourcePanel } from "./document/Sources";
 import { useAttachDocument } from "./document/useAttachDocument";
 import { ScreenCaptureOverlay } from "./ScreenCaptureOverlay";
@@ -803,17 +804,19 @@ export function ChatPlayground() {
         </div>
       </div>
       {shownTurn && (
-        <SourcePanel
-          t={t}
-          sources={shownTurn.sources!}
-          answer={splitThink(shownTurn.content).answer}
-          selected={shown!.n}
-          onSelect={(n) => showSource(shownTurn.id, n)}
-          onClose={() => {
-            wantSources.current = false;
-            setShown(null);
-          }}
-        />
+        <ErrorBoundary key={shownTurn.id} name="source" className="w-[240px] shrink-0 border-l border-line bg-pane" onClose={() => setShown(null)}>
+          <SourcePanel
+            t={t}
+            sources={shownTurn.sources!}
+            answer={splitThink(shownTurn.content).answer}
+            selected={shown!.n}
+            onSelect={(n) => showSource(shownTurn.id, n)}
+            onClose={() => {
+              wantSources.current = false;
+              setShown(null);
+            }}
+          />
+        </ErrorBoundary>
       )}
     </div>
   );

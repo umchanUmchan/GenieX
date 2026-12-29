@@ -10,6 +10,7 @@ import {
   remoteHostStop,
 } from "../lib/tauri";
 import { useStudioStore } from "../stores/useStudioStore";
+import { SnapdragonOnly } from "./SnapdragonOnly";
 import { SttSection } from "./SttSection";
 import type { InstallProgress } from "../types/studio";
 
@@ -161,6 +162,7 @@ export function RuntimeSetupModal() {
 
           <SttSection />
 
+          <SnapdragonOnly>
           <Section
             title="GenieX Local (Snapdragon, Hexagon NPU)"
             badge={<Status ok={!!runtime?.geniex.detected} yes="FOUND" no="NOT FOUND" />}
@@ -174,6 +176,7 @@ export function RuntimeSetupModal() {
               {runtime?.geniex.serving ? "serve running on 127.0.0.1:18181" : "serve not running"}
             </div>
           </Section>
+          </SnapdragonOnly>
 
           <Section
             title="Remote GenieX (use a Snapdragon device from this PC)"
@@ -223,6 +226,7 @@ export function RuntimeSetupModal() {
             )}
           </Section>
 
+          <SnapdragonOnly>
           <Section
             title="Remote Host Mode (share this device's NPU)"
             badge={<Status ok={!!runtime?.remoteHost.active} yes="ACTIVE" no="OFF" />}
@@ -264,6 +268,7 @@ export function RuntimeSetupModal() {
               </button>
             )}
           </Section>
+          </SnapdragonOnly>
 
           {message && (
             <div

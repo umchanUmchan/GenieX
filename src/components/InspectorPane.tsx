@@ -50,6 +50,9 @@ export function InspectorPane() {
     setAutoUpdateCheck,
     theme,
     setTheme,
+    language,
+    showUnsupported,
+    setShowUnsupported,
   } = useStudioStore();
 
   const [licensesOpen, setLicensesOpen] = useState(false);
@@ -301,6 +304,12 @@ export function InspectorPane() {
             <option value="system">Same as Windows</option>
           </select>
         </label>
+        {hardware && !hardware.isWosArm64 && (
+          <label className="flex items-center gap-1.5 pt-1 cursor-pointer">
+            <input type="checkbox" checked={showUnsupported} onChange={(e) => setShowUnsupported(e.target.checked)} />
+            {language === "ko" ? "이 PC에서 쓸 수 없는 기능도 보기" : "Also show features this PC cannot use"}
+          </label>
+        )}
       </div>
       {licensesOpen && <LicensesModal onClose={() => setLicensesOpen(false)} />}
     </aside>

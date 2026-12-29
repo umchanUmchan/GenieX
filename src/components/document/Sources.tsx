@@ -1,4 +1,4 @@
-import { FileText, TriangleAlert, X } from "lucide-react";
+import { FileSearch, FileText, TriangleAlert, X } from "lucide-react";
 import { createContext, useEffect, useRef, useState } from "react";
 import type { ChatText } from "../../lib/chatText";
 import { evidence, passageText, sentences, withoutCitations } from "../../lib/document";
@@ -40,12 +40,22 @@ export function SourceNotes({ t, sources, answer, open, onOpen }: { t: ChatText;
   return (
     <div className="mt-2.5 space-y-1.5 text-[12.5px]">
       {nearest && (
-        <div className="rounded-[6px] border border-line bg-raised px-3 py-2">
-          <div className="font-semibold text-fg">
-            {nearest.head ? `${t.sourceNearest}: ${nearest.head}` : t.sourceNearestNoHead}
+        <section aria-label={t.sourceNearest} className="rounded-[6px] border-2 border-npu bg-npu/5 px-3.5 py-3 text-[13.5px] leading-relaxed">
+          <div className="flex items-center gap-1.5 font-semibold text-[14px] text-fg">
+            <FileSearch className="w-4 h-4 shrink-0 text-npu" strokeWidth={1.8} />
+            {t.sourceNearest}
           </div>
-          <div className="mt-0.5 text-muted whitespace-pre-wrap break-words">{passageText(nearest)}</div>
-        </div>
+          <div className="mt-0.5 text-[12.5px] text-muted">{t.sourceNearestHint}</div>
+          <div className="mt-2 max-h-[240px] overflow-y-auto rounded-[4px] bg-canvas border border-line px-3 py-2 text-fg break-words">
+            {(nearest.head || nearest.page) && (
+              <div className="flex items-start gap-2 font-semibold">
+                <span className="min-w-0 flex-1">{nearest.head}</span>
+                {nearest.page && <span className="shrink-0 text-[12px] font-normal text-muted">{t.sourcePage(nearest.page)}</span>}
+              </div>
+            )}
+            <div className="whitespace-pre-wrap">{passageText(nearest)}</div>
+          </div>
+        </section>
       )}
       {notes.map((n) => (
         <div key={n} className="flex items-start gap-1.5 text-warn break-words min-w-0">
