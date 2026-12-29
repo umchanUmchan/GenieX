@@ -112,6 +112,37 @@ describe("a reply that ran out of room", () => {
   });
 });
 
+describe("a reply that is only thinking", () => {
+  const ask = async (...chunks: Partial<StreamChunk>[]) => {
+    mockChat.mockImplementation(async (_p, onChunk) => chunks.forEach((c) => onChunk(chunk(c))));
+    await studio().sendPrompt("hello");
+    return studio().turns[studio().turns.length - 1];
+  };
+  it("says so instead of offering to go on, also after the chat is opened again", async () => {
+    const reply = await ask({ reasoning: "Hmm, wait." }, { done: true, truncated: true });
+    expect(reply).toMatchObject({ content: "", truncated: undefined, error: expect.stringMatching(/^NO_ANSWER: /) });
+
+    loadMessages.mockResolvedValue([saveMessage.mock.calls[1][0] as MessageRow]);
+    await studio().openSession("s-1");
+    expect(studio().turns[0]).toMatchObject({ content: "", reasoning: "Hmm, wait.", error: reply.error });
+  });
+  it("sees thinking that arrives as text, and leaves real answers alone", async () => {
+    expect((await ask({ token: "<think>Hmm" }, { done: true })).error).toMatch(/^NO_ANSWER/);
+    expect((await ask({ token: "<think>Hmm</think>" }, { done: true })).error).toMatch(/^NO_ANSWER/);
+    expect((await ask({ token: "<think>Hmm</think>Yes." }, { done: true })).error).toBeUndefined();
+    expect((await ask({ reasoning: "Hmm" }, { token: "Yes." }, { done: true })).error).toBeUndefined();
+  });
+  it("says nothing when the user stopped it", async () => {
+    mockChat.mockImplementation(async (_p, onChunk) => {
+      onChunk(chunk({ reasoning: "Hmm" }));
+      await studio().stopStreaming();
+      onChunk(chunk({ done: true }));
+    });
+    await studio().sendPrompt("hello");
+    expect(studio().turns[1].error).toBeUndefined();
+  });
+});
+
 describe("failed replies", () => {
   it("keeps the partial answer and restores it with the error", async () => {
     mockChat.mockImplementation(async (_p, onChunk) => {

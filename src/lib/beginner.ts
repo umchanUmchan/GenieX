@@ -34,7 +34,7 @@ interface PickRule {
 /**
  * Qwen3.5 4B takes about 3.8 GB while it runs, which is most of what Windows leaves free on an
  * 8 GB PC. Qwen3 VL 2B takes about 2.7 GB, but got 12 of 33 Korean picture questions right
- * against 29, so only those PCs get it.
+ * against 29, so only those PCs get it. Both sizes were measured on two PCs.
  */
 const ROOMY_RAM_GB = 10;
 
@@ -107,6 +107,7 @@ export function chatErrorText(error: string, t: BeginnerText): string {
   if (error.startsWith("DEVICE_OUT_OF_MEMORY")) return t.deviceMemory;
   if (error.startsWith("DEVICE_")) return t.deviceFailed;
   if (error.startsWith("CONTEXT_FULL")) return t.contextFull;
+  if (error.startsWith("NO_ANSWER")) return t.onlyThought;
   return t.answerFailed + error.replace(/^[A-Z_]+: /, "");
 }
 

@@ -102,6 +102,7 @@ describe("beginner wording", () => {
       expect(t.imageBlocked).toContain(t.textAndPhotos);
       expect(t.voiceNeeded).toContain(t.voice);
       expect(t.engineMissing).toContain(t.newChat);
+      expect(t.onlyThought).toContain(t.think);
       for (const text of [t.deviceMemory, t.deviceFailed]) {
         expect(text).toContain(t.device);
         expect(text).toContain(t.devices.auto);
@@ -127,6 +128,7 @@ describe("beginner wording", () => {
       expect(chatErrorText("DEVICE_UNAVAILABLE: x", t)).toBe(t.deviceFailed);
       expect(chatErrorText("DEVICE_FAILED: x", t)).toBe(t.deviceFailed);
       expect(chatErrorText("CONTEXT_FULL: 8025 tokens, limit 4096", t)).toBe(t.contextFull);
+      expect(chatErrorText("NO_ANSWER: x", t)).toBe(t.onlyThought);
       expect(chatErrorText("odd failure", t)).toBe(t.answerFailed + "odd failure");
     }
   });
