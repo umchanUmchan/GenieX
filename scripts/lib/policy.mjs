@@ -6,6 +6,7 @@ export const ALLOWED = new Set([
   "MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "0BSD", "Unlicense",
   "CC0-1.0", "BSL-1.0", "Unicode-3.0", "Unicode-DFS-2016", "OpenSSL", "CDLA-Permissive-2.0",
   "BlueOak-1.0.0", "Python-2.0", "MPL-2.0", "WTFPL", "IJG",
+  "bzip2-1.0.6", // BSD-style; libbz2-rs-sys, by way of the HWPX reader
 ]);
 
 /** Licenses that require a sentence in the product documentation (added to the notices). */

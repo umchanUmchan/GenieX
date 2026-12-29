@@ -42,6 +42,9 @@ pub struct MessageRow {
     pub decode_tps: Option<f64>,
     #[serde(default)]
     pub total_tokens: Option<i64>,
+    /// The document passages an answer rests on (JSON of the screen's own shape).
+    #[serde(default)]
+    pub sources: Option<String>,
 }
 
 const SCHEMA: &str = "
@@ -68,6 +71,10 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at       INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER) * 1000)
 );
 CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, seq);
+CREATE TABLE IF NOT EXISTS message_sources (
+    message_id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
+    data       TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS runs (
     id         TEXT PRIMARY KEY,
     kind       TEXT NOT NULL,
@@ -211,6 +218,13 @@ impl Storage {
                     m.total_tokens
                 ],
             )?;
+            if let Some(data) = &m.sources {
+                c.execute(
+                    "INSERT INTO message_sources (message_id, data) VALUES (?1, ?2)
+                     ON CONFLICT(message_id) DO UPDATE SET data = excluded.data",
+                    params![m.id, data],
+                )?;
+            }
             c.execute(
                 "UPDATE sessions SET updated_at = CAST(strftime('%s','now') AS INTEGER) * 1000 WHERE id = ?1",
                 params![m.session_id],
@@ -223,7 +237,8 @@ impl Storage {
         self.with(|c| {
             let mut stmt = c.prepare(
                 "SELECT id, session_id, role, content, reasoning, attachment_label, engine_badge,
-                        ttft_ms, decode_tps, total_tokens
+                        ttft_ms, decode_tps, total_tokens,
+                        (SELECT data FROM message_sources WHERE message_id = messages.id)
                  FROM messages WHERE session_id = ?1 ORDER BY seq ASC",
             )?;
             let rows = stmt.query_map(params![session_id], |r| {
@@ -238,6 +253,7 @@ impl Storage {
                     ttft_ms: r.get(7)?,
                     decode_tps: r.get(8)?,
                     total_tokens: r.get(9)?,
+                    sources: r.get(10)?,
                 })
             })?;
             rows.collect()
@@ -349,6 +365,7 @@ mod tests {
             ttft_ms: None,
             decode_tps: None,
             total_tokens: None,
+            sources: None,
         }
     }
 
@@ -436,6 +453,21 @@ mod tests {
         db.delete_session("s1").unwrap();
         assert!(db.load_messages("s1").unwrap().is_empty());
         assert!(!db.session_exists("s1").unwrap());
+    }
+
+    #[test]
+    fn the_sources_of_an_answer_live_and_die_with_it() {
+        let db = Storage::open_in_memory().unwrap();
+        db.create_session("s1", "t", "m", "x64").unwrap();
+        let mut a = msg("a1", "s1", "assistant", "15,400,000원 [1]");
+        a.sources = Some(r#"{"name":"계약서.hwpx"}"#.into());
+        db.save_message(&msg("u1", "s1", "user", "중도금은?")).unwrap();
+        db.save_message(&a).unwrap();
+        let rows = db.load_messages("s1").unwrap();
+        assert_eq!((rows[0].sources.as_deref(), rows[1].sources.clone()), (None, a.sources));
+        db.delete_session("s1").unwrap();
+        let left: i64 = db.with(|c| c.query_row("SELECT COUNT(*) FROM message_sources", [], |r| r.get(0))).unwrap();
+        assert_eq!(left, 0);
     }
 
     #[test]

@@ -17,6 +17,7 @@
   --color-ok: var(--status-ok);
   --color-warn: var(--status-warn);
   --color-danger: var(--status-danger);
+  --color-mark: var(--bg-mark);
 }
 
 :root,
@@ -37,6 +38,7 @@
   --status-ok: #34d399;
   --status-warn: #fbbf24;
   --status-danger: #f87171;
+  --bg-mark: #41361c;
 }
 
 /* The accents are darker here: they are also used for small text. */
@@ -57,6 +59,7 @@
   --status-ok: #046845;
   --status-warn: #92400e;
   --status-danger: #b91c1c;
+  --bg-mark: #fdf0c4;
 }
 
 * {

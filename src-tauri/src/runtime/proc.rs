@@ -204,7 +204,7 @@ pub struct CliOutput {
     pub tail: Vec<String>,
 }
 
-fn hide_window(cmd: &mut Command) {
+pub fn hide_window(cmd: &mut Command) {
     #[cfg(windows)]
     cmd.creation_flags(0x0800_0000);
     #[cfg(not(windows))]

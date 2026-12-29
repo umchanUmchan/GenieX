@@ -105,7 +105,96 @@ export interface ChatTurn {
   looped?: boolean;
   /** The reply ran out of room before it was finished. */
   truncated?: boolean;
+  /** What a reply about an attached document rests on. */
+  sources?: AnswerSources;
 }
+
+// ---- document attachments ---------------------------------------------------------
+
+export type DocBlock =
+  | { kind: "heading"; text: string; page: number | null }
+  | { kind: "text"; text: string; page: number | null }
+  | { kind: "table"; rows: string[][]; page: number | null };
+
+export interface DocContent {
+  pages: number | null;
+  blocks: DocBlock[];
+  chars: number;
+  /** Characters left out because the document does not show them. */
+  hiddenChars: number;
+  /** Part of the document is missing: too long, or a part could not be read. */
+  incomplete: boolean;
+  /** Pages of a PDF whose text could not be read, or only a part of it. */
+  unreadPages: number[];
+}
+
+export type DocErrorCode =
+  | "scanned"
+  | "needsPassword"
+  | "wrongPassword"
+  | "encrypted"
+  | "lockedHwp"
+  | "oldHwp"
+  | "empty"
+  | "tooBig"
+  | "unsupported"
+  | "broken"
+  | "missing"
+  | "tooSlow";
+
+/** A piece of a document short enough to show a model next to others. */
+export interface Passage {
+  head: string;
+  text: string;
+  rows?: string[][];
+  page: number | null;
+}
+
+export interface AttachedDocument {
+  name: string;
+  /** Only known when it was picked with the button, not dropped into the window. */
+  path?: string;
+  title: string;
+  pages: number | null;
+  chars: number;
+  hiddenChars: number;
+  incomplete: boolean;
+  unreadPages: number[];
+  passages: Passage[];
+}
+
+export interface AnswerSources {
+  name: string;
+  path?: string;
+  /** What to show beside the reply; `n` is the number the model was given for it. */
+  passages: (Passage & { n: number })[];
+  /** cited: the reply names them. similar: it names none, these are the closest. missing: not in the document. */
+  basis: "cited" | "similar" | "missing";
+  /** Share of the document the model was shown, in percent, when that matters for the reply. */
+  readPercent?: number;
+  /** A sentence meant for an AI, not for the reader. It was not shown to the model. */
+  leftOut?: string;
+  /** Figures in the reply that the document does not have as they are written. */
+  unfound?: string[];
+  /** Nothing was found, and the question was not in the language of the document. */
+  otherLanguage?: boolean;
+}
+
+/** A stretch of text with one formatting, as the Word writer takes it. */
+export interface WordRun {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  strike?: boolean;
+  code?: boolean;
+}
+
+export type WordBlock =
+  | { kind: "heading"; level: number; runs: WordRun[] }
+  | { kind: "text" | "quote" | "code"; runs: WordRun[] }
+  /** `list` tells one list from the next; `number` is null for bullets. */
+  | { kind: "item"; level: number; list: number; number: number | null; runs: WordRun[] }
+  | { kind: "table"; rows: WordRun[][][] };
 
 export interface LogLine {
   id: string;
@@ -184,6 +273,8 @@ export interface MessageRow {
   ttftMs?: number | null;
   decodeTps?: number | null;
   totalTokens?: number | null;
+  /** `AnswerSources` as JSON. */
+  sources?: string | null;
 }
 
 export interface HistoryMessage {

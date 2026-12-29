@@ -1,21 +1,21 @@
 {
   "rustTarget": "x86_64-pc-windows-msvc",
   "counts": {
-    "cargo": 330,
+    "cargo": 383,
     "npm": 113
   },
   "byLicense": [
     {
-      "license": "MIT",
-      "count": 172
+      "license": "MIT OR Apache-2.0",
+      "count": 190
     },
     {
-      "license": "MIT OR Apache-2.0",
-      "count": 171
+      "license": "MIT",
+      "count": 182
     },
     {
       "license": "Apache-2.0 OR MIT",
-      "count": 28
+      "count": 38
     },
     {
       "license": "Unicode-3.0",
@@ -23,10 +23,18 @@
     },
     {
       "license": "MIT/Apache-2.0",
-      "count": 8
+      "count": 10
     },
     {
       "license": "BSD-3-Clause",
+      "count": 7
+    },
+    {
+      "license": "Unlicense OR MIT",
+      "count": 6
+    },
+    {
+      "license": "Apache-2.0",
       "count": 5
     },
     {
@@ -38,20 +46,20 @@
       "count": 4
     },
     {
-      "license": "Unlicense OR MIT",
-      "count": 4
-    },
-    {
-      "license": "Apache-2.0",
-      "count": 3
-    },
-    {
       "license": "Apache-2.0 OR ISC OR MIT",
       "count": 3
     },
     {
       "license": "MIT OR Apache-2.0 OR Zlib",
       "count": 3
+    },
+    {
+      "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "count": 2
+    },
+    {
+      "license": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "count": 2
     },
     {
       "license": "MIT OR Zlib OR Apache-2.0",
@@ -66,11 +74,11 @@
       "count": 2
     },
     {
-      "license": "(MIT OR Apache-2.0) AND IJG",
+      "license": "(Apache-2.0 OR MIT) AND BSD-3-Clause",
       "count": 1
     },
     {
-      "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "license": "(MIT OR Apache-2.0) AND IJG",
       "count": 1
     },
     {
@@ -98,6 +106,10 @@
       "count": 1
     },
     {
+      "license": "BSD-3-Clause AND BSD-2-Clause",
+      "count": 1
+    },
+    {
       "license": "BSD-3-Clause AND MIT",
       "count": 1
     },
@@ -106,7 +118,11 @@
       "count": 1
     },
     {
-      "license": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "license": "bzip2-1.0.6",
+      "count": 1
+    },
+    {
+      "license": "CC0-1.0 OR MIT-0",
       "count": 1
     },
     {

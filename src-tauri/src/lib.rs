@@ -1,11 +1,13 @@
 mod bench;
 mod capture;
 mod commands_cloud;
+mod commands_docs;
 mod commands_engine;
 mod commands_media;
 mod commands_perf;
 mod commands_store;
 mod commands_update;
+pub mod docs;
 mod hardware;
 mod modelstore;
 mod runtime;
@@ -510,6 +512,11 @@ pub fn run() {
             db_delete_session,
             db_load_messages,
             db_save_message,
+            commands_docs::document_pick,
+            commands_docs::document_read_path,
+            commands_docs::document_read_bytes,
+            commands_docs::document_open,
+            commands_docs::document_save_word,
             commands_store::store_snapshot,
             commands_store::store_cancel_transfer,
             commands_store::store_download_gguf,
