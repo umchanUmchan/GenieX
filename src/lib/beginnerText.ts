@@ -80,6 +80,14 @@ const KO = {
   picks: {
     daily: { title: "일상 대화", why: "질문, 글쓰기, 요약에 두루 쓰기 좋습니다." },
     photos: { title: "사진 이해", why: "사진이나 화면을 보여 주고 물어볼 수 있습니다." },
+    photosPc: {
+      title: "사진 이해",
+      why: "사진이나 화면을 보여 주고 물어볼 수 있습니다. 외장 GPU가 없으면 첫 답까지 20초쯤 걸립니다. 숫자 계산은 틀릴 수 있습니다.",
+    },
+    photosLight: {
+      title: "사진 이해 (작은 모델)",
+      why: "메모리가 적은 이 PC에 맞춘 모델입니다. 사진에 대해 틀린 답을 자주 하므로 중요한 내용은 직접 확인해 주세요.",
+    },
     light: { title: "가벼운 모델", why: "크기가 작습니다. 대신 답변이 단순할 수 있습니다." },
     tiny: { title: "가벼운 모델", why: "크기가 아주 작습니다. 대신 답변이 단순할 수 있습니다." },
   },
@@ -235,6 +243,14 @@ const EN: BeginnerText = {
   picks: {
     daily: { title: "Everyday chat", why: "Good for questions, writing and summaries." },
     photos: { title: "Understands photos", why: "Show it a photo or your screen and ask about it." },
+    photosPc: {
+      title: "Understands photos",
+      why: "Show it a photo or your screen and ask about it. Without a graphics card the first answer takes about 20 seconds. It can get sums wrong.",
+    },
+    photosLight: {
+      title: "Understands photos (small model)",
+      why: "Chosen because this PC has little memory. It is often wrong about photos, so check anything important yourself.",
+    },
     light: { title: "Light model", why: "A smaller download, but the answers can be simpler." },
     tiny: { title: "Light model", why: "A very small download, but the answers can be simpler." },
   },
