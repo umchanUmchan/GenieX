@@ -34,6 +34,15 @@ rfd = "0.15"
 base64 = "0.22"
 jpeg-encoder = "0.6"
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
+# Document attachments. The three readers are young and move fast: pinned, and checked with
+# tests/fixtures/documents before a new version is taken.
+undoc = { version = "=0.39.0", default-features = false, features = ["docx", "doc", "codepages"] }
+unhwp = "=0.29.0"
+# Without its default features: they include a client for an online AI service.
+unpdf = { version = "=0.67.0", default-features = false }
+encoding_rs = "0.8"
+chardetng = "1"
+unicode-normalization = "0.1"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.58", features = [
