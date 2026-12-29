@@ -29,6 +29,7 @@ const doc = attachDocument("계약서.hwpx", {
   chars: 60,
   hiddenChars: 0,
   incomplete: false,
+  unreadPages: [],
   blocks: [
     { kind: "text", text: "계약서", page: 1 },
     { kind: "heading", text: "제3조 (금액)", page: 1 },
@@ -72,6 +73,14 @@ it("asks about the document, and keeps the sources with the reply", async () => 
   expect(studio().document).toBeNull();
   await studio().openSession(id);
   expect(studio().turns[1].sources).toEqual(reply.sources);
+});
+
+it("shows and saves the passage when the reply is only its number", async () => {
+  studio().setDocument(doc);
+  fake.reply = "[1]";
+  await studio().sendPrompt("금액은?");
+  expect(studio().turns[1].content).toContain("> 계약 금액은 38,500,000원으로 한다.");
+  expect(fake.saved[fake.saved.length - 1].content).toContain("38,500,000원");
 });
 
 it("leaves the document out of a question about a picture, and out of the next chat", async () => {

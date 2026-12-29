@@ -782,7 +782,7 @@ export function ChatPlayground() {
                 <button
                   type="button"
                   onClick={() => void stopStreaming()}
-                  className="px-3 py-1 rounded-[4px] border border-brand text-fg hover:bg-brand/15 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1 rounded-[4px] border border-brand text-fg hover:bg-brand/15 text-[12px] font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
                 >
                   <Square className="w-3.5 h-3.5" strokeWidth={1.6} />
                   {t.stop}
@@ -792,7 +792,7 @@ export function ChatPlayground() {
                   type="button"
                   disabled={!canSend}
                   onClick={() => void handleSend()}
-                  className="px-3 py-1 rounded-[4px] bg-brand hover:bg-brand-hover disabled:opacity-45 text-white text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1 rounded-[4px] bg-brand hover:bg-brand-hover disabled:opacity-45 text-white text-[12px] font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" strokeWidth={1.6} />
                   {t.send}

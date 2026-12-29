@@ -38,6 +38,7 @@ export function ComposerDocument({
         withMedia && t.documentPicture,
         doc.hiddenChars > 0 && t.documentHidden(doc.hiddenChars),
         doc.incomplete && t.documentIncomplete,
+        doc.unreadPages.length > 0 && t.documentUnreadPages(doc.unreadPages.slice(0, 5).join(", "), doc.unreadPages.length - 5),
       ].filter((n): n is string => Boolean(n))
     : [];
 

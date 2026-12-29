@@ -30,6 +30,7 @@ export function SourceNumber({ n, active, title, onClick }: { n: number; active:
 export function SourceNotes({ t, sources, answer, open, onOpen }: { t: ChatText; sources: AnswerSources; answer: string; open: boolean; onOpen: () => void }) {
   const nearest = sources.basis === "missing" ? sources.passages[0] : undefined;
   const notes = [
+    sources.otherLanguage && t.sourceOtherLanguage,
     sources.leftOut && t.sourceLeftOut(sources.leftOut),
     sources.readPercent && t.sourcePart(sources.readPercent),
     sources.unfound?.length

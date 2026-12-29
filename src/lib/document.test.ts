@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ChatTurn, DocBlock } from "../types/studio";
+import type { AttachedDocument, ChatTurn, DocBlock } from "../types/studio";
+import { chatText } from "./chatText";
 import {
   answerSources,
   attachDocument,
@@ -10,6 +11,7 @@ import {
   isForAi,
   isSmallModel,
   linkCitations,
+  quoteFor,
   taskOf,
   toPassages,
   withoutCitations,
@@ -39,7 +41,7 @@ const contract: DocBlock[] = [
 ];
 
 const doc = (blocks = contract, chars = 500) =>
-  attachDocument("계약서.hwpx", { pages: null, chars, hiddenChars: 0, incomplete: false, blocks }, "C:\\계약서.hwpx");
+  attachDocument("계약서.hwpx", { pages: null, chars, hiddenChars: 0, incomplete: false, unreadPages: [], blocks }, "C:\\계약서.hwpx");
 /** So long that only some passages go along. */
 const long = (blocks = contract) => doc(blocks, 1_000_000);
 const ask = (question: string, d = doc()) => documentRequest(d, question, [], 4096);
@@ -93,6 +95,10 @@ describe("asking", () => {
   it("tells a summary and a letter from a question", () => {
     expect(taskOf("이 문서를 요약해 줘")).toBe("summary");
     expect(taskOf("이 문서 내용으로 답장 메일을 써 줘")).toBe("write");
+    for (const language of ["ko", "en"] as const) {
+      const { summary, write } = chatText("beginner", language).documentCards;
+      expect([taskOf(summary.prompt), taskOf(write.prompt)]).toEqual(["summary", "write"]);
+    }
     expect(taskOf("Summarize this document")).toBe("summary");
     expect(taskOf("중도금은 얼마야?")).toBe("ask");
     expect(taskOf("계약 요약서의 날짜는?")).toBe("ask");
@@ -162,6 +168,31 @@ describe("what an answer rests on", () => {
     expect(s.passages[0]).toMatchObject({ head: "제3조 (계약 금액과 지급)", n: late });
   });
 
+  it("shows the passage with the words when the reply names the number of the section", () => {
+    const r = ask("납품이 늦으면 어떻게 돼?");
+    const n = r.shown.findIndex((i) => r.document.passages[i].head.startsWith("제3조")) + 1;
+    const s = answerSources(r, `납품 기한을 넘기면 지체 1일마다 계약 금액의 일부를 지급합니다. [${n}]`);
+    expect(s.passages).toMatchObject([{ n, head: "제6조 (지체상금)" }]);
+    const below = `지체 1일마다 1,000분의 1.5를 지급합니다.\n\n[${n}]`;
+    expect(answerSources(r, below).passages[0].head).toBe("제6조 (지체상금)");
+    expect(evidence(answerSources(r, below).passages[0], below).sentence).toBe(0);
+    expect(answerSources(r, `네, 가능합니다. [${n}]`).passages[0].head).toBe("제3조 (계약 금액과 지급)");
+  });
+
+  it("quotes the passage when the reply is only its number, or that of the section", () => {
+    const six = [...contract.slice(0, 5), heading("제4조 (납품)"), text("5월 20일까지 *원본*을 낸다."), heading("제5조 (수정)"), text("3회까지 고친다."), ...contract.slice(5)];
+    const r = ask("늦으면 지체상금은?", doc(six));
+    const place = (head: string) => r.shown.findIndex((i) => r.document.passages[i].head.startsWith(head)) + 1;
+    for (const n of [6, place("제6조")]) {
+      const quote = quoteFor(r, ` [${n}]. `)!;
+      expect(quote).toContain("> 납품 기한을 넘긴 경우");
+      expect(answerSources(r, quote)).toMatchObject({ basis: "cited", passages: [{ head: "제6조 (지체상금)" }] });
+      expect(answerSources(r, quote).unfound).toBeUndefined();
+    }
+    expect(quoteFor(r, `[${place("제4조")}]`)).toContain("\\*원본\\*");
+    for (const answer of ["10%입니다. [6]", "네 [6]", "[99]", "", "..."]) expect(quoteFor(r, answer), answer).toBeNull();
+  });
+
   it("points out figures that the document does not have", () => {
     expect(answerSources(r, "중도금은 15,400,000원, 잔금은 99,000,000원입니다. [1]").unfound).toEqual(["99,000,000"]);
     expect(answerSources(r, "1. 총 38500000원\n2. 10일 이내 [2]").unfound).toBeUndefined();
@@ -173,10 +204,33 @@ describe("what an answer rests on", () => {
     expect(s.passages[0].n).toBe(table);
   });
 
+  it("knows a reply that repeats the question before it says so", () => {
+    for (const a of ["보험은 누가 들어 없습니다. 문서에 없습니다.", "야근 수당은 문단에 없습니다.\n문서에 없습니다", "The sponsor is not named. Not in the document."]) {
+      expect(answerSources(ask("보험은 누가 들어?"), a).basis, a).toBe("missing");
+    }
+    expect(answerSources(ask("해지는?"), "14일 뒤 해지합니다. [1] 위약금은 문서에 없습니다.").basis).toBe("cited");
+  });
+
   it("knows a reply that found nothing", () => {
     const q = ask("계약 해지는 어느 법원에서 하나요?");
     expect(answerSources(q, "문서에 없습니다.")).toMatchObject({ basis: "missing", passages: [{ head: "제9조 (계약 해지)" }] });
     expect(answerSources(ask("Which court?"), "Not in the document.").basis).toBe("missing");
+  });
+
+  it("points out a date that the document does not have, even if its figures are there", () => {
+    const d = doc([...contract, text("2027년 5월 20일까지 납품한다. 기한은 30일이다.")]);
+    expect(answerSources(ask("납품일은?", d), "5월 30일까지입니다. [1]").unfound).toEqual(["5월 30일"]);
+    expect(answerSources(ask("납품일은?", d), "5월27일까지입니다. [1]").unfound).toEqual(["5월 27일"]);
+    expect(answerSources(ask("납품일은?", d), "2027년 5월 20일까지입니다. [1]").unfound).toBeUndefined();
+  });
+
+  it("says when the question and a long document are in different languages", () => {
+    const manual = [text("Press Record to measure the impulse response of the room. ".repeat(6)), heading("Calibration"), text("Connect the microphone. ".repeat(15))];
+    const missing = (question: string, d: AttachedDocument) => answerSources(ask(question, d), "문서에 없습니다.").otherLanguage;
+    expect(missing("임펄스 응답을 어떻게 측정해?", long([...manual, ...Array.from({ length: 30 }, () => manual).flat()]))).toBe(true);
+    expect(missing("Where is the court?", long(Array.from({ length: 30 }, () => contract).flat()))).toBe(true);
+    expect(missing("법원은 어디야?", long(Array.from({ length: 30 }, () => contract).flat()))).toBeUndefined();
+    expect(missing("임펄스 응답을 어떻게 측정해?", doc(manual))).toBeUndefined();
   });
 
   it("says how much of a long document a summary read", () => {

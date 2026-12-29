@@ -23,7 +23,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { installedModels, modelsForTarget, replacementModel } from "../lib/storeLogic";
 import { loadSettings, saveSettings, settingsChanged } from "../lib/settings";
 import { requestDevice } from "../lib/device";
-import { answerSources, documentHistory, documentRequest, withoutCitations } from "../lib/document";
+import { answerSources, documentHistory, documentRequest, quoteFor, withoutCitations } from "../lib/document";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
 import { replyRecorder } from "./useTelemetryStore";
@@ -646,8 +646,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     } finally {
       const reply = get().turns.find((t) => t.id === assistantId);
       if (about && reply?.content.trim()) {
-        const sources = answerSources(about, splitAnswer(reply.content));
-        set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, sources } : t)) }));
+        const content = quoteFor(about, splitAnswer(reply.content)) ?? reply.content;
+        const sources = answerSources(about, splitAnswer(content));
+        set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, content, sources } : t)) }));
       }
       const final = get().turns.find((t) => t.id === assistantId);
       if (final && sessionId) {

@@ -1,5 +1,5 @@
 import { Check, Copy, Download, Mail } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ChatText } from "../../lib/chatText";
 import { withoutCitations } from "../../lib/document";
 import { fileNameFor, toBlocks, toMailHtml, toPlainText } from "../../lib/richText";
@@ -13,11 +13,15 @@ type Action = "copy" | "mail" | "word";
 export function AnswerActions({ t, answer, sources, question }: { t: ChatText; answer: string; sources?: AnswerSources; question: string }) {
   const [done, setDone] = useState<Action | null>(null);
   const [failed, setFailed] = useState<Action | null>(null);
+  /** The dialog for the Word file is open. */
+  const busy = useRef(false);
   const simple = useStudioStore((s) => s.uiMode) === "beginner";
   const appendLog = useStudioStore((s) => s.appendLog);
   const text = sources ? withoutCitations(answer) : answer;
 
   const run = async (action: Action, work: () => Promise<unknown>) => {
+    if (busy.current) return;
+    busy.current = true;
     setDone(null);
     setFailed(null);
     try {
@@ -25,6 +29,8 @@ export function AnswerActions({ t, answer, sources, question }: { t: ChatText; a
     } catch (err) {
       setFailed(action);
       appendLog("export", `${action} failed: ${String(err)}`);
+    } finally {
+      busy.current = false;
     }
   };
 

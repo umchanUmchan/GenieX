@@ -63,6 +63,8 @@ pub struct Document {
     pub hidden_chars: usize,
     /// Part of the document is missing: too long, or a part of it could not be read.
     pub incomplete: bool,
+    /// Pages of a PDF whose text could not be read, or only a part of it: a scanned page, for example.
+    pub unread_pages: Vec<u32>,
 }
 
 pub fn read(data: &[u8], password: Option<&str>) -> Result<Document, DocError> {

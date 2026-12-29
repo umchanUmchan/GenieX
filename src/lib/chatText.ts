@@ -61,6 +61,8 @@ const EN = {
   documentPicture: "A question with a picture or a recording is about that, not about the document.",
   documentHidden: (n: number) => `Left out ${n} characters that the document does not show.`,
   documentIncomplete: "Part of the document was too long or could not be read.",
+  documentUnreadPages: (pages: string, more: number) =>
+    `Page ${pages}${more > 0 ? ` and ${more} more` : ""}: the text could not be read. It may be a picture.`,
   documentSmallModel: "This model is small and often gets documents wrong. A model of 4B or more works better.",
   documentChangeModel: "Change model",
   documentAgain: "Documents are not kept with a chat. Attach it again to ask more about it.",
@@ -69,7 +71,7 @@ const EN = {
   documentCards: {
     summary: { title: "Summarize", note: "Only the main points, in short", prompt: "Summarize this document" },
     ask: { title: "Ask about it", note: "Answers come with the source text" },
-    write: { title: "Write a reply", note: "An email based on the document", prompt: "Write a reply email based on this document" },
+    write: { title: "Write a reply", note: "An email based on the document", prompt: "Write a short reply email to the person who sent this document" },
   },
   documentDrop: "You can also drop a Word, PDF, HWP, HWPX or text file on this window.",
   documentOther: "Choose another file",
@@ -100,6 +102,7 @@ const EN = {
   sourceUnfound: (figures: string) => `These numbers are not in the document as written: ${figures}. Compare them with the source.`,
   sourceNearest: "Closest part",
   sourceNearestNoHead: "The closest part of the document",
+  sourceOtherLanguage: "The question and the document are in different languages, so the right part may have been missed. Ask again in the language of the document.",
   sourcePart: (percent: number) => `The document is long: about ${percent}% of it was read for this reply.`,
   sourceLeftOut: (text: string) => `Left out a sentence that seems meant for an AI: "${text}"`,
 };
@@ -166,6 +169,8 @@ const KO: ChatText = {
   documentPicture: "사진이나 음성과 함께 보낸 질문은 문서가 아니라 그 사진이나 음성을 보고 답합니다.",
   documentHidden: (n) => `문서에서 보이지 않게 숨긴 글자 ${n}자는 빼고 읽었습니다.`,
   documentIncomplete: "문서가 너무 길거나 읽을 수 없는 부분이 있어 일부만 읽었습니다.",
+  documentUnreadPages: (pages, more) =>
+    `글자를 읽지 못한 쪽이 있습니다: ${pages}쪽${more > 0 ? ` 외 ${more}개 쪽` : ""}. 그림으로 된 쪽일 수 있습니다.`,
   documentSmallModel: "지금 모델은 작아서 문서 질문에 자주 틀립니다. 4B 이상 모델을 추천합니다.",
   documentChangeModel: "모델 바꾸기",
   documentAgain: "문서는 대화와 함께 보관하지 않습니다. 이어서 물어보려면 다시 첨부해 주세요.",
@@ -174,7 +179,7 @@ const KO: ChatText = {
   documentCards: {
     summary: { title: "요약하기", note: "중요한 내용만 짧게 정리합니다", prompt: "이 문서를 요약해 줘" },
     ask: { title: "내용 물어보기", note: "답과 함께 원문을 보여 줍니다" },
-    write: { title: "답장 쓰기", note: "문서 내용으로 메일을 씁니다", prompt: "이 문서 내용으로 답장 메일을 써 줘" },
+    write: { title: "답장 쓰기", note: "문서 내용으로 메일을 씁니다", prompt: "이 문서를 보낸 사람에게 보낼 답장 메일을 짧게 써 줘" },
   },
   documentDrop: "Word, PDF, 한글(HWPX, HWP), 텍스트 파일을 창에 끌어다 놓아도 됩니다.",
   documentOther: "다른 파일 고르기",
@@ -205,6 +210,7 @@ const KO: ChatText = {
   sourceUnfound: (figures) => `문서에 그대로 나오지 않는 숫자가 답변에 있습니다: ${figures}. 원문과 비교해 주세요.`,
   sourceNearest: "가장 비슷한 부분",
   sourceNearestNoHead: "문서에서 가장 비슷한 부분",
+  sourceOtherLanguage: "질문과 문서의 언어가 달라서 관련된 부분을 찾지 못했을 수 있습니다. 문서에 쓰인 언어로 다시 물어봐 주세요.",
   sourcePart: (percent) => `문서가 길어서 전체의 ${percent}% 정도만 읽고 답했습니다.`,
   sourceLeftOut: (text) => `AI에게 하는 지시처럼 보이는 문장이 문서에 있어 빼고 읽었습니다: "${text}"`,
 };

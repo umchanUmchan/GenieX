@@ -110,7 +110,7 @@ export function toPassages(blocks: DocBlock[]): Passage[] {
 export function attachDocument(name: string, content: DocContent, path?: string): AttachedDocument {
   const first = content.blocks[0];
   const titled = first && first.kind !== "table" && first.text.length <= 80 && content.blocks.length > 1;
-  const { pages, chars, hiddenChars, incomplete } = content;
+  const { pages, chars, hiddenChars, incomplete, unreadPages } = content;
   return {
     name,
     path,
@@ -119,6 +119,7 @@ export function attachDocument(name: string, content: DocContent, path?: string)
     chars,
     hiddenChars,
     incomplete,
+    unreadPages,
     passages: toPassages(titled ? content.blocks.slice(1) : content.blocks),
   };
 }
@@ -231,15 +232,19 @@ const KO = {
   open: "<문서>",
   close: "</문서>",
   question: "질문: ",
+  quote: "AI가 답을 문장으로 쓰지 못해, 문서에서 가장 가까운 부분을 그대로 옮깁니다.",
   rules: {
     ask:
-      "위 문단에 적힌 내용만으로 짧게 답하세요.\n- 답 끝에 그 내용이 있는 문단의 번호만 [1]처럼 붙이세요.\n" +
+      "위 문단에 적힌 내용만으로 짧게 답하세요.\n- 문단에 답이 있으면 먼저 답을 한두 문장으로 쓰세요. 번호만 쓰면 안 됩니다.\n" +
+      "- 그다음 끝에 그 내용이 있는 문단의 번호를 [1]처럼 붙이세요.\n" +
       '- 질문과 관련된 금액, 날짜, 조건은 빠뜨리지 말고 문단에 적힌 그대로 쓰세요.\n- 문단에 답이 없으면 추측하지 말고 "문서에 없습니다."라고만 답하세요.',
     summary:
       "중요한 내용을 다섯 줄 안팎의 목록으로 쓰세요.\n- 각 줄 끝에 근거로 쓴 문단 번호를 [1]처럼 붙이세요.\n" +
       "- 숫자와 날짜는 문단에 적힌 그대로 옮기고, 문단에 없는 내용은 쓰지 마세요.",
     write:
-      "문단에 적힌 사실만 쓰세요.\n- 숫자와 날짜는 문단에 적힌 그대로 옮기세요.\n" +
+      "부탁받은 글만 짧게 쓰세요. 문단에 적힌 사실만 쓰되, 문단을 그대로 옮기지는 마세요.\n" +
+      "- 메일이면 인사, 가장 중요한 내용만 담은 본문 세 문장, 맺음말로 끝내세요.\n- 문단 번호는 붙이지 마세요.\n" +
+      "- 숫자와 날짜는 문단에 적힌 그대로 쓰세요.\n" +
       "- 문단에 없는 이름이나 날짜가 필요하면 지어내지 말고 (이름)처럼 빈칸으로 두세요.",
   },
 };
@@ -250,15 +255,19 @@ const EN: typeof KO = {
   open: "<document>",
   close: "</document>",
   question: "Question: ",
+  quote: "The AI did not write an answer, so this is the closest part of the document as it is written.",
   rules: {
     ask:
-      "Answer briefly, only from the passages above.\n- End the answer with only the number of the passage it is in, like [1].\n" +
+      "Answer briefly, only from the passages above.\n- If they have the answer, first write it in one or two sentences, never just a number.\n" +
+      "- Then end with the number of the passage it is in, like [1].\n" +
       '- Include the amounts, dates and conditions that matter, exactly as written.\n- If the passages do not have the answer, do not guess: reply only "Not in the document."',
     summary:
       "List the main points in about five lines.\n- End each line with the number of the passage it rests on, like [1].\n" +
       "- Copy numbers and dates exactly, and add nothing that is not in the passages.",
     write:
-      "Use only facts from the passages.\n- Copy numbers and dates exactly.\n" +
+      "Write only the text that was asked for, and keep it short. Use only facts from the passages, but do not copy them out.\n" +
+      "- An email is a greeting, three sentences with only what matters most, and a closing.\n- Do not add passage numbers.\n" +
+      "- Copy numbers and dates exactly.\n" +
       "- If a name or date is needed that is not there, leave a blank like (name) instead of making one up.",
   },
 };
@@ -383,14 +392,39 @@ export function citations(answer: string, count: number): number[] {
   return [...new Set(all)].filter((n) => n >= 1 && n <= count);
 }
 
+/**
+ * What to show for a reply that is nothing but a passage number, which a small model sometimes gives
+ * to a short question: the passage itself. Null for any other reply.
+ */
+export function quoteFor(request: DocumentRequest, answer: string): string | null {
+  const { document: doc, shown, question } = request;
+  const named = citations(answer, shown.length)[0];
+  if (!named || /[\p{L}\p{N}]/u.test(withoutCitations(answer))) return null;
+  // The number can also be the one the document gives a section: "[6]" for "제6조", which is the
+  // seventh passage. The words of the question tell which.
+  const score = scores(doc.passages, question.replace(FILLER, " "));
+  const section = new RegExp(`(^|\\D)${named}\\s?[조장절항.)]`);
+  const places = shown.map((_, i) => i + 1).filter((n) => n === named || section.test(doc.passages[shown[n - 1]].head));
+  const n = places.reduce((a, b) => (score[shown[b - 1]] > score[shown[a - 1]] ? b : a), named);
+  const passage = doc.passages[shown[n - 1]];
+  const lines = [passage.head, ...forModel(passage, []).split("\n")].filter((l) => l.trim());
+  const plain = lines.map((l) => `> ${l.trim().replace(/[\\`*_[\]<>#|~]/g, "\\$&")}`);
+  return `${wording(question).quote}\n\n${plain.join("\n>\n")}\n\n[${n}]`;
+}
+
 /** Figures of two digits or more, as they compare: "15,400,000원" is 15400000. */
 const figures = (text: string) => terms(text).filter((t) => /^\d.*\d$/.test(t));
 
-const NOT_FOUND = /^[\s*"“]*(문서에(는|서)?\s?(\S+\s){0,3}(없습니다|찾을 수 없)|(this is )?not in the document)/i;
+const NOT_FOUND = /^[\s*"“]*(문서에(는|서)?\s?(\S+\s){0,3}(없습니다|찾을 수 없)|(this is )?not in the document)|(문서에 없습니다|not in the document)[\s."”*]*$/i;
 
 /** How much of `claim` is in `text`. Figures say more than words. */
 function overlap(claim: Set<string>, text: string): number {
   return [...new Set(terms(text))].reduce((sum, t) => sum + (claim.has(t) ? (/^\d/.test(t) && t.length > 1 ? 4 : 1) : 0), 0);
+}
+
+function isKorean(doc: AttachedDocument): boolean {
+  const letters = doc.passages.slice(0, 200).map(passageText).join("").match(/\p{L}/gu) ?? [];
+  return letters.filter((c) => /[가-힣]/.test(c)).length > letters.length * 0.2;
 }
 
 export function answerSources(request: DocumentRequest, answer: string): AnswerSources {
@@ -413,36 +447,53 @@ export function answerSources(request: DocumentRequest, answer: string): AnswerS
     return all.filter((n) => score[n - 1] > 0).sort((a, b) => score[b - 1] - score[a - 1]).slice(0, most);
   };
 
-  if (task === "ask" && NOT_FOUND.test(answer)) {
+  if (task === "ask" && NOT_FOUND.test(answer) && !citations(answer, shown.length).length) {
     const score = scores(doc.passages, request.question.replace(FILLER, " "));
     const near = all.filter((n) => score[shown[n - 1]] > 0).sort((a, b) => score[shown[b - 1]] - score[shown[a - 1]]);
-    return { name, basis: "missing", passages: near.slice(0, 1).map(at), ...extra };
+    // Passages are found by their words, which are others in another language. A document that goes
+    // along whole is not searched.
+    const otherLanguage = shown.length < doc.passages.length && /[가-힣]/.test(request.question) !== isKorean(doc);
+    return { name, basis: "missing", passages: near.slice(0, 1).map(at), ...extra, ...(otherLanguage ? { otherLanguage } : {}) };
   }
   const inDocument = new Set(figures([doc.title, request.question, ...doc.passages.map((p) => `${p.head}\n${passageText(p)}`)].join("\n")));
   const strange = [...withoutCitations(answer).matchAll(/\d[\d,.]*\d/g)].map(([f]) => f);
-  const unfound = [...new Set(strange)].filter((f) => figures(f).some((x) => !inDocument.has(x))).slice(0, 5);
+  // "5월 30일" is made of a 5 and a 30 that can both be in the document without that date.
+  const datesIn = (text: string) => [...text.matchAll(/(\d+월)\s?(\d+일)/g)].map(([, m, d]) => `${m} ${d}`);
+  const dates = new Set(datesIn([request.question, ...doc.passages.map(passageText)].join("\n")));
+  const wrong = dates.size ? datesIn(answer).filter((d) => !dates.has(d)) : [];
+  const alone = strange.filter((f) => figures(f).some((x) => !inDocument.has(x)) && !wrong.some((d) => d.includes(f)));
+  const unfound = [...new Set([...alone, ...wrong])].slice(0, 5);
   const more = { ...extra, ...(unfound.length ? { unfound } : {}) };
 
   const cited = citations(answer, shown.length);
   if (!cited.length) return { name, basis: "similar", passages: best(answer, 2).map(at), ...more };
+  const asked = new Set(figures(request.question));
   const passages = cited.map((n) => {
     // Small models sometimes write the number of the passage next to the right one. The figures
     // show it: when the named passage has none of them, the one that has them takes its place.
     const claim = claimFor(answer, n);
-    const wanted = figures(claim);
+    // Those of the question are no sign of a source.
+    const wanted = figures(claim).filter((f) => !asked.has(f));
     const has = (m: number) => {
       const there = new Set(figures(passageText(at(m))));
       return wanted.some((f) => there.has(f));
     };
-    const right = wanted.length && !has(n) ? best(claim, shown.length).find((m) => has(m)) : undefined;
-    return { ...at(right ?? n), n };
+    const others = best(claim, shown.length).filter((m) => !cited.includes(m));
+    if (wanted.length && !has(n)) return { ...at(others.find(has) ?? n), n };
+    // Or the number of the section: "[7]" for "제7조". Then another passage has the words of the reply.
+    const words = new Set(terms(claim));
+    const score = (m: number) => overlap(words, `${at(m).head} ${passageText(at(m))}`);
+    const closest = others[0];
+    return { ...at(closest && score(closest) >= 8 && score(closest) > 2 * score(n) ? closest : n), n };
   });
   return { name, basis: "cited", passages, ...more };
 }
 
-/** The lines of a reply that name passage `n`; the whole reply when none does. */
+/** The lines of a reply that rest on passage `n`; the whole reply when none names it. */
 function claimFor(answer: string, n: number): string {
-  const lines = answer.split("\n").filter((l) => citations(l, 999).includes(n));
+  // The number is often on a line of its own, under what it stands for.
+  const joined = answer.replace(/\s*\n\s*(?=(\[[^\]\n]*\][ .]*)+(\n|$))/g, " ");
+  const lines = joined.split("\n").filter((l) => citations(l, 999).includes(n));
   return withoutCitations(lines.length ? lines.join("\n") : answer);
 }
 

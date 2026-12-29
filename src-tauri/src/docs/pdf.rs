@@ -1,5 +1,5 @@
 use super::{Builder, Cell, DocError};
-use unpdf::model::{Block, Document, InlineContent, Paragraph, Table, UnseenText};
+use unpdf::model::{Block, Document, InlineContent, Page, Paragraph, Table, UnseenText};
 
 pub(super) fn read(data: &[u8], password: Option<&str>) -> Result<Builder, DocError> {
     let mut options = unpdf::ParseOptions::new().lenient().with_resources(false);
@@ -18,8 +18,19 @@ pub(super) fn read(data: &[u8], password: Option<&str>) -> Result<Builder, DocEr
         return Err(DocError::Scanned);
     }
     out.doc.pages = Some(pdf.pages.len() as u32);
-    out.doc.incomplete |= pdf.extraction_quality.pages_incomplete || pdf.extraction_quality.suppressed_text_runs > 0;
+    out.doc.incomplete |= pdf.extraction_quality.pages_incomplete;
+    out.doc.unread_pages = pdf.pages.iter().filter(|p| is_unread(p)).map(|p| p.number).collect();
     Ok(out)
+}
+
+/// Whether a question about this page could go wrong: a picture of text, or a good part of the text
+/// in a font without letters. Most long PDFs have a bullet, a sign or a drawn line here and there
+/// that cannot be read, which is no reason for a warning.
+fn is_unread(page: &Page) -> bool {
+    let read = page.painted_text_chars + page.invisible_text_chars;
+    page.undecodable_content_streams > 0
+        || page.suppressed_text_codes * 3 > read.max(60)
+        || (read == 0 && page.image_op_count > 0)
 }
 
 fn collect(pdf: &Document) -> Builder {
@@ -148,6 +159,17 @@ fn find(text: &[char], part: &[char]) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_few_unreadable_signs_do_not_make_a_page_unread() {
+        let page = |read, lost, images| {
+            let mut page = Page::new(1, 595.0, 842.0);
+            (page.painted_text_chars, page.suppressed_text_codes, page.image_op_count) = (read, lost, images);
+            is_unread(&page)
+        };
+        assert!(!page(2437, 2, 0) && !page(1027, 225, 0) && !page(0, 0, 0) && !page(30, 0, 4));
+        assert!(page(200, 900, 0) && page(0, 80, 0) && page(0, 0, 1));
+    }
 
     #[test]
     fn figures_get_their_units_back() {

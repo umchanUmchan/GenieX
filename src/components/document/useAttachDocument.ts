@@ -20,6 +20,7 @@ export function useAttachDocument(t: ChatText) {
   const [problem, setProblem] = useState<DocumentProblem | null>(null);
   /** The newest file wins: an earlier one may take long to read. */
   const ticket = useRef(0);
+  const picking = useRef(false);
   const { setDocument, appendLog } = useStudioStore();
 
   async function read(file: DocumentFile, password?: string) {
@@ -49,11 +50,15 @@ export function useAttachDocument(t: ChatText) {
   }
 
   async function pick() {
+    if (picking.current) return;
+    picking.current = true;
     try {
       const file = await documentPick(t.documentPickTitle, t.documentFilter);
       if (file) await read(file);
     } catch (err) {
       appendLog("attachment", `File picker failed: ${String(err)}`);
+    } finally {
+      picking.current = false;
     }
   }
 

@@ -124,6 +124,8 @@ export interface DocContent {
   hiddenChars: number;
   /** Part of the document is missing: too long, or a part could not be read. */
   incomplete: boolean;
+  /** Pages of a PDF whose text could not be read, or only a part of it. */
+  unreadPages: number[];
 }
 
 export type DocErrorCode =
@@ -157,6 +159,7 @@ export interface AttachedDocument {
   chars: number;
   hiddenChars: number;
   incomplete: boolean;
+  unreadPages: number[];
   passages: Passage[];
 }
 
@@ -173,6 +176,8 @@ export interface AnswerSources {
   leftOut?: string;
   /** Figures in the reply that the document does not have as they are written. */
   unfound?: string[];
+  /** Nothing was found, and the question was not in the language of the document. */
+  otherLanguage?: boolean;
 }
 
 /** A stretch of text with one formatting, as the Word writer takes it. */
