@@ -93,6 +93,24 @@ function readSaved(store: Store | null): Record<string, unknown> {
   return {};
 }
 
+const THINK_RESET = "geniex-studio.think-reset.v1";
+
+/**
+ * Up to 0.4.2 thinking was on unless turned off, and every setting was saved together, so people who
+ * never chose it have it saved as on; on a plain PC it makes a reply several times slower. True
+ * once, on the first start that asks: then it is turned off where a new install has it off, and
+ * whoever turns it on after that keeps it.
+ */
+export function takeThinkReset(store: Store | null = webStorage()): boolean {
+  try {
+    if (!store || store.getItem(THINK_RESET)) return false;
+    store.setItem(THINK_RESET, "done");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** False on a fresh install: `enableThink` then starts as suits the PC, once that is known. */
 export function thinkIsSaved(store: Store | null = webStorage()): boolean {
   return VALID.enableThink(readSaved(store).enableThink);

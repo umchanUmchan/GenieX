@@ -22,7 +22,7 @@ import {
 } from "../lib/tauri";
 import { isTauri } from "@tauri-apps/api/core";
 import { installedModels, modelsForTarget, replacementModel } from "../lib/storeLogic";
-import { loadSettings, saveSettings, settingsChanged, thinkIsSaved } from "../lib/settings";
+import { loadSettings, saveSettings, settingsChanged, takeThinkReset, thinkIsSaved } from "../lib/settings";
 import { requestDevice } from "../lib/device";
 import {
   answerSources,
@@ -293,10 +293,12 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     try {
       const hw = await fetchHardwareInfo();
       const autoTarget: TargetMode = hw.isWosArm64 ? "wos" : "x64";
+      // Once after an update from 0.4.2 or older: see `takeThinkReset`.
+      const reset = !get().hardware && takeThinkReset() && !hw.isWosArm64;
       set((s) => ({
         hardware: hw,
         target: s.hardware ? s.target : autoTarget,
-        enableThink: s.hardware || thinkChosen ? s.enableThink : hw.isWosArm64,
+        enableThink: reset ? false : s.hardware || thinkChosen ? s.enableThink : hw.isWosArm64,
       }));
       get().appendLog(
         "hardware_probe",
@@ -414,6 +416,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setContextLength: (contextLength) => set({ contextLength }),
   setEnableThink: (enableThink) => {
     thinkChosen = true;
+    // Chosen now, so there is nothing left to take back.
+    takeThinkReset();
     set({ enableThink });
   },
   setSetupOpen: (setupOpen) => set({ setupOpen }),
