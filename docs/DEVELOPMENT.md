@@ -1,0 +1,39 @@
+# GenieX Studio: development
+
+The user guide is [README.md](../README.md) (Korean). This page is for building, testing and releasing the app.
+
+GenieX Studio is a Tauri v2 (Rust) + React 19 desktop app.
+
+- **Windows on Snapdragon**: drives the `geniex` CLI/server (Hexagon NPU via QAIRT bundles, GGUF via llama.cpp).
+- **x64 Windows PCs**: manages a downloaded `llama-server` (Vulkan/CPU) as the "x64 Compat Engine", and can connect to a remote `geniex serve`.
+- **AI Hub & Model Store**: curated catalog, live Qualcomm AI Hub catalog and NPU metrics through `qai_hub_models_cli` (isolated Python venv), Hugging Face GGUF download with SHA256 verification, and offline bundle/GGUF import.
+
+Most tests run against test doubles (fake `llama-server`, fake `llama-bench`, fake `geniex`, fake `whisper-cli`, fake `qai-hub` client, mock Hugging Face server). What has been tried on real PCs, and what has not, is listed in the user guide.
+
+## Prerequisites (Windows)
+
+- Node.js and pnpm, Rust (`rustup`), Visual Studio 2022 Build Tools with the "Desktop development with C++" workload and a Windows 11 SDK, and WebView2 (included in Windows 11).
+- **Building for ARM64** (on a Snapdragon PC, or cross-compiling from x64): also `rustup target add aarch64-pc-windows-msvc`, the "MSVC v143 ARM64/ARM64EC build tools" component, and **LLVM `clang` on `PATH`**. The `ring` crate (pulled in by `reqwest`/rustls) compiles its ARM64 code with clang, so without it the build stops with `failed to find tool "clang"`. Check `clang --version` in a new terminal before building.
+- The app detects Windows on Snapdragon at compile time. Build for ARM64 to use the GenieX/NPU path; an x64 build running under emulation uses the x64 compat engine instead.
+
+## Develop
+
+```powershell
+pnpm install
+pnpm tauri dev          # desktop app
+pnpm test               # frontend unit tests (vitest)
+pnpm sbom               # SBOM + THIRD_PARTY_NOTICES.md (also enforces the license policy)
+pnpm check:qairt        # fails if QAIRT/QNN/Genie/Hexagon files could ship
+cd src-tauri; cargo test
+python src-tauri\bridge\test_aihub_jobs.py   # AI Hub bridge script, with a fake client
+```
+
+Installers: `powershell -File scripts\build-installers.ps1 -Arch x64` (or `arm64`, `both`). The installer never contains QAIRT/QNN runtime files, the GenieX CLI, `llama.cpp` binaries or model weights.
+
+App updates: the app looks for a newer version in the GitHub releases of this repository at start (can be turned off) and installs it only when asked. It accepts only files signed with the private updater key, which is not in the repository. To prepare a release, raise the version in `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `Cargo.lock`, commit, and run `powershell -File scripts\release.ps1`. Upload the three files from `release\<version>\` to a release tagged `v<version>`.
+
+GenieX CLI and AI Hub updates: at the same time the app compares the installed GenieX CLI and `qai_hub_models_cli` with the newest published versions. The CLI is updated by its own `geniex update` (Qualcomm's installer, SHA-256 checked by the CLI), the package with pip; both only when asked.
+
+Set `GENIEX_STUDIO_HOME` to point the app at a scratch data folder instead of `%LOCALAPPDATA%\GenieXStudio`.
+
+QAIRT binaries are never bundled or redistributed: runtimes and models are downloaded by the user from their official sources.

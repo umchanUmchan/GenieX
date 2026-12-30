@@ -1,43 +1,106 @@
 # GenieX Studio
 
-An on-device multimodal AI studio for Qualcomm GenieX and Qualcomm AI Hub: a Tauri v2 (Rust) + React 19 desktop workbench in the style of LM Studio.
+**설치하면 바로 쓰는, 내 PC 안의 문서 비서**
 
-- **Windows on Snapdragon**: drives the `geniex` CLI/server (Hexagon NPU via QAIRT bundles, GGUF via llama.cpp).
-- **x64 Windows PCs**: manages a downloaded `llama-server` (Vulkan/CPU) as the "x64 Compat Engine", and can connect to a remote `geniex serve`.
-- **AI Hub & Model Store**: curated catalog, live Qualcomm AI Hub catalog and NPU metrics through `qai_hub_models_cli` (isolated Python venv), Hugging Face GGUF download with SHA256 verification, and offline bundle/GGUF import.
-- **Convert your own model** (Expert mode, `Cloud_Jobs.qai`): with your AI Hub API token, uploads an ONNX, PyTorch (`.pt2`, TorchScript) or DLC file to Qualcomm AI Hub, compiles it to a DLC and links it into a context binary for the chosen Hexagon NPU, or links several DLC jobs into one. It shows which files are sent and asks before uploading. Chat models (GGUF, safetensors) are not covered, and the resulting `.bin` is for your own QNN or ONNX Runtime app.
-- **Two screens in one app**: a short beginner screen (chat, models, settings, first-run guide) is the default, in Korean on a Korean Windows and in English elsewhere (Settings > Language changes it); "Expert mode" (전문가 모드) opens the full English workbench, and "Easy mode" (쉬운 모드) goes back. Preferences are kept between launches.
-- **"Answer looks wrong"** ("답이 이상해요") under the last reply: answer again (the earlier reply is folded, and the model no longer sees it), ask the next larger model on this PC, or take the question to a new chat, with its document or picture. If there is no larger model yet, it only points to the Models page and downloads nothing; if the larger model gives no answer, the one before is used again.
-- **Compute device**: Settings > Run on (Inspector > Compute Device in Expert mode): automatic (default), or only the CPU, graphics card, integrated GPU (experimental) or Snapdragon NPU. Only what this PC, engine and model can use is listed, and a picked device never falls back to another one.
-- **Hardware use and logs** (Expert mode): Inspector > "Details, history and log" shows the speed of every reply (prefill, decode, time to first token, token counts), the load and memory of the CPU, RAM and every GPU and NPU over time (up to 3 hours), the PC's hardware and driver versions, how much memory the loaded model takes on each device (read from llama.cpp's log), and the whole engine log with a search. "Save as .txt" writes all of it to one file, without the conversation or the Windows account name. A value that cannot be measured is shown as "n/a", not 0. For GGUF models on a Snapdragon PC, turn on Advanced > "Detailed engine log" first.
-- **Dark and light colors**: Settings > Colors (Inspector > Theme in Expert mode): dark, light or the same as Windows.
+> A Windows desktop app that runs AI models on your own PC: chat, ask about documents and photos, and search your own folders. It supports Snapdragon PCs (NPU) and ordinary x64 PCs. The app speaks Korean and English; this page is in Korean. Developers: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-Status: M0 (scaffold) through M5 (multimodal: images, screen capture, audio with a native/whisper.cpp hybrid router, local TTS; document questions: Word, PDF, HWP, HWPX and text files are read on this PC in a separate process, and the source is shown beside the answer; live telemetry HUD, A/B arena, `llama-bench`/`geniex-bench` runner with charts and CSV/Markdown/JSON export, advanced `geniex serve` flags; AI Hub cloud bridge with the API token in Windows Credential Manager, per-model license consent, SBOM and third-party notices, NSIS installer configuration) are implemented. They are covered by unit tests and test doubles (fake `llama-server`, fake `llama-bench`, fake `geniex`, fake `whisper-cli`, fake `qai-hub` client, mock Hugging Face server). Validation on a real Windows on Snapdragon device, with the real `geniex` CLI and real model downloads, is still pending.
+GenieX Studio는 AI 모델을 내 PC에서 직접 돌리는 Windows 앱입니다. 메일을 쓰고, 문서를 붙여 물어보고, 사진을 보여 주고, 내 문서 폴더 전체에서 답을 찾을 수 있습니다.
 
-## Prerequisites (Windows)
+**설치 파일은 아직 공개하지 않았습니다.** 지금은 [소스에서 직접 빌드](docs/DEVELOPMENT.md)해야 써 볼 수 있습니다. 이 글은 0.5.0 기준입니다.
 
-- Node.js and pnpm, Rust (`rustup`), Visual Studio 2022 Build Tools with the "Desktop development with C++" workload and a Windows 11 SDK, and WebView2 (included in Windows 11).
-- **Building for ARM64** (on a Snapdragon PC, or cross-compiling from x64): also `rustup target add aarch64-pc-windows-msvc`, the "MSVC v143 ARM64/ARM64EC build tools" component, and **LLVM `clang` on `PATH`**. The `ring` crate (pulled in by `reqwest`/rustls) compiles its ARM64 code with clang, so without it the build stops with `failed to find tool "clang"`. Check `clang --version` in a new terminal before building.
-- The app detects Windows on Snapdragon at compile time. Build for ARM64 to use the GenieX/NPU path; an x64 build running under emulation uses the x64 compat engine instead.
+## 왜 필요한가
 
-## Develop
+- **문서를 밖으로 보내기 어려울 때.** 모델이 내 PC에서 돌기 때문에 대화와 문서를 AI 서비스에 올리지 않습니다.
+- **답의 근거를 확인해야 할 때.** 문서를 보고 답하면 원문 문단을 옆에 함께 보여 줍니다.
+- **설정이 어려울 때.** 처음 켜면 필요한 것을 순서대로 안내하고, PC에 맞는 모델을 "추천"으로 보여 줍니다.
 
-```powershell
-pnpm install
-pnpm tauri dev          # desktop app
-pnpm test               # frontend unit tests (vitest)
-pnpm sbom               # SBOM + THIRD_PARTY_NOTICES.md (also enforces the license policy)
-pnpm check:qairt        # fails if QAIRT/QNN/Genie/Hexagon files could ship
-cd src-tauri; cargo test
-python src-tauri\bridge\test_aihub_jobs.py   # AI Hub bridge script, with a fake client
-```
+## 무엇을 할 수 있나
 
-Installers: `powershell -File scripts\build-installers.ps1 -Arch x64` (or `arm64`, `both`). The installer never contains QAIRT/QNN runtime files, the GenieX CLI, `llama.cpp` binaries or model weights.
+| 하고 싶은 일 | 앱에서 하는 방법 |
+|---|---|
+| 메일, 요약, 정중한 말투로 고치기 | 대화 화면에 그대로 적습니다. |
+| 문서 하나를 놓고 묻기 | "문서"를 누르거나 파일을 끌어다 놓습니다. Word, PDF, 한글(HWP, HWPX), 텍스트를 50MB까지 읽습니다. "요약하기", "내용 물어보기", "답장 쓰기"를 고를 수 있습니다. |
+| 폴더 안 문서 전체에서 찾기 | "내 문서"에서 폴더를 한 번 고릅니다. 답과 함께 파일 이름과 원문을 보여 줍니다. |
+| 사진이나 화면에 대해 묻기 | "사진" 또는 "화면 찍기"를 누릅니다. 사진을 볼 수 있는 모델이 필요합니다. |
+| 말로 묻고 소리로 듣기 | 설정에서 "말로 입력하기"를 설치합니다(약 150MB). "답변 읽어 주기"는 Windows 음성을 씁니다. |
+| 답을 다른 곳에 옮기기 | "복사", "메일로 복사"(표와 굵은 글씨 유지), "Word로 저장" |
+| 답이 이상할 때 | "답이 이상해요"에서 다시 답하기, 더 큰 모델에 묻기, 새 대화에서 묻기 등을 고릅니다. |
 
-GenieX CLI and AI Hub updates: at the same time the app compares the installed GenieX CLI and `qai_hub_models_cli` with the newest published versions. The CLI is updated by its own `geniex update` (Qualcomm's installer, SHA-256 checked by the CLI), the package with pip; both only when asked.
+## 누가, 언제 쓰면 좋은가
 
-App updates: the app looks for a newer version in the GitHub releases of this repository at start (can be turned off) and installs it only when asked. It accepts only files signed with the private updater key, which is not in the repository. To prepare a release, raise the version in `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `Cargo.lock`, commit, and run `powershell -File scripts\release.ps1`. Upload the three files from `release\<version>\` to a release tagged `v<version>`.
+- **사무 일을 하는 사람** (운영, 마케팅, 영업 등): 거래처에 답장을 써야 할 때, 긴 계약서나 안내문에서 날짜와 조건을 찾아야 할 때.
+- **문서가 여러 폴더에 쌓인 사람:** "그 규정이 어느 파일에 있었지?" 싶을 때.
+- **학생과 자료를 읽는 사람:** 긴 자료를 먼저 훑거나 궁금한 부분을 물어볼 때.
+- **회사 밖으로 내용을 보내면 안 되는 자료를 다룰 때:** 받아 둔 모델이 PC에서 답하므로 AI 서비스에 접속하지 않습니다.
+- **개발자와 실험하는 사람:** 전문가 모드에서 모델 비교(A/B), 속도 측정, 장치 사용량과 로그를 봅니다.
 
-Set `GENIEX_STUDIO_HOME` to point the app at a scratch data folder instead of `%LOCALAPPDATA%\GenieXStudio`.
+## 어떤 PC에서 쓰나
 
-QAIRT binaries are never bundled or redistributed: runtimes and models are downloaded by the user from their official sources.
+Windows 11에서 시험했습니다. 앱이 PC를 보고 맞는 장치를 고르며, 설정의 "실행 장치"에서 바꿀 수 있습니다.
+
+| 내 PC | "자동"이 고르는 장치 | 알아 둘 점 |
+|---|---|---|
+| **내장 그래픽만 있는 PC** (x64) | CPU | 내장 그래픽은 "실험용"으로 직접 고를 수 있지만, 시험한 인텔 PC에서는 CPU보다 느렸습니다. |
+| **외장 그래픽이 있는 PC** (x64) | 외장 GPU | 모델이 그래픽 메모리보다 크면 일부를 CPU로 돌립니다. 시험한 PC 중에서 가장 빨랐습니다. |
+| **스냅드래곤 PC** (ARM64) | NPU | Qualcomm [GenieX CLI](https://geniex.aihub.qualcomm.com/en/run/cli/install)를 따로 설치해야 합니다. "내 문서"는 단어로 찾기만 됩니다. |
+| **AMD PC** | 시험하지 않음 | x64용으로 동작하게 만들었지만 확인하지 못했습니다. |
+
+- NPU는 **스냅드래곤 PC에서만** 씁니다. 다른 회사의 NPU는 쓰지 않습니다.
+- 메모리는 **16GB 이상을 권합니다.** 시험은 모두 32GB PC에서 했고, 8GB나 12GB PC에서는 확인하지 못했습니다. 메모리가 10GB보다 적으면 더 작은 모델을 추천합니다.
+- 모델 하나가 수백 MB에서 몇 GB이므로 디스크 여유가 필요합니다.
+
+### 시험한 PC와 속도
+
+| PC | 잰 것 |
+|---|---|
+| 노트북: Intel Core i7-11850H, 내장 그래픽(Intel UHD), 32GB | Qwen3 4B가 CPU로 초당 약 12토큰, 내장 그래픽으로 약 8토큰. Qwen3.5 4B로 사진의 첫 답까지 7~14초, 글씨가 빽빽한 문서 사진은 27~41초. |
+| 데스크톱: AMD Ryzen 5 4600G, GeForce GTX 1660 SUPER 6GB, 32GB | 메일·요약·설명이 끝날 때까지 Qwen3.5 4B가 외장 GPU로 약 2초, CPU만으로 약 10초. |
+| 노트북: Snapdragon X Elite, 32GB | Qwen3 4B가 NPU로 초당 약 21토큰, 짧은 질문의 첫 답 0.2초 안팎. |
+
+PC와 질문에 따라 달라지는 값입니다. 첫 답은 모델을 여느라 더 걸립니다.
+
+## 어떻게 시작하나
+
+1. 앱을 켭니다. 처음에는 쉬운 화면이 나오고 Windows 언어에 따라 한국어나 영어로 표시됩니다.
+2. **AI 실행 프로그램 준비:** x64 PC는 "내려받기"를 누르면 llama.cpp를 받습니다. 스냅드래곤 PC는 GenieX CLI를 설치한 뒤 "설치했어요, 다시 확인"을 누릅니다.
+3. **모델 받기:** "추천"이 붙은 모델의 "받기"를 누르고 라이선스를 확인합니다.
+4. 대화를 시작합니다.
+
+| PC | 처음 추천하는 모델 |
+|---|---|
+| x64, 메모리 10GB 이상 | Qwen3.5 4B 하나로 글, 문서, 사진 (약 3.3GB) |
+| x64, 메모리 10GB 미만 | 글은 Qwen3 4B, 사진은 Qwen3-VL 2B |
+| 스냅드래곤 | 글은 Qwen3 4B Instruct (약 3GB), 사진은 Qwen3-VL 4B (약 4GB) |
+
+"내 문서"에서 **뜻으로 찾기**(다른 말로 물어도 찾기)를 쓰려면 검색 모델(Google EmbeddingGemma, 278MB)을 약관에 동의하고 한 번 받습니다. 받지 않아도 단어로 찾기는 됩니다.
+
+## 전문가 모드
+
+오른쪽 위 "전문가 모드"를 누르면 영어로 된 전체 화면이 열립니다. "쉬운 모드"로 돌아올 수 있습니다.
+
+- 모델 저장소: Qualcomm AI Hub와 Hugging Face의 모델 받기, 파일 가져오기, 모델 지우기
+- A/B 비교와 벤치마크 (CSV, Markdown, JSON 내보내기)
+- CPU, RAM, GPU, NPU 사용량, 답 속도, 엔진 로그 보기와 .txt 저장
+- **내 모델 변환** (AI Hub Cloud): 내 ONNX, PyTorch, DLC 파일을 Qualcomm AI Hub에서 NPU용으로 바꿉니다. AI Hub API 토큰과 Python 3.10~3.13이 필요하고, 올리기 전에 어떤 파일을 보내는지 묻습니다. 대화 모델(GGUF, safetensors)은 대상이 아닙니다.
+- 원격 연결: 다른 PC에서 스냅드래곤 PC의 모델을 빌려 씁니다. 암호화하지 않는 연결이므로 믿을 수 있는 내부망이나 VPN에서만 쓰세요.
+
+## 개인 정보와 인터넷 연결
+
+- 모델 실행, 문서 읽기, 말을 글로 바꾸기는 내 PC에서 합니다.
+- 인터넷을 쓰는 때: 실행 프로그램과 모델을 내려받을 때, 모델 목록을 볼 때, 앱을 켤 때 새 버전이 있는지 확인할 때(설정에서 끌 수 있음), 그리고 직접 AI Hub 변환을 시킬 때.
+- 원격 연결을 켜면 질문과 답에 필요한 문서 문단이 **연결한 PC로 전송됩니다.**
+- 지난 대화와 "내 문서"의 찾기용 자료는 이 PC에 **암호화하지 않고** 저장합니다. AI Hub 토큰은 Windows 자격 증명 관리자에 보관합니다.
+
+## 알아 둘 한계
+
+- **작은 모델은 틀립니다.** 모르는 것을 아는 것처럼 지어낼 때가 있고, 한국 상식도 자주 틀립니다. 날짜와 숫자는 원문으로 확인하세요.
+- 사진을 잘못 볼 때가 있습니다. 질문을 길고 구체적으로 쓰면 낫습니다.
+- 글자가 없는 스캔 문서(그림으로 된 PDF)는 읽지 못합니다.
+- 문서는 한 번에 하나만 첨부합니다. 여러 문서는 "내 문서"를 쓰세요.
+- "내 문서"는 최근에 고친 문서 5,000개까지 찾고, OneDrive에만 있는 파일은 읽지 않습니다.
+- 스냅드래곤에서 문서를 붙인 채 사진에 대해 이어 물으면 답하지 않을 수 있습니다. "답이 이상해요"의 "문서 빼고 다시 묻기"를 누르세요.
+- 아직 시험하지 않은 것: AMD PC, 실제 마이크, 앱 안에서 하는 업데이트, 8GB PC, 인터넷을 끊은 상태.
+
+## 개발
+
+빌드, 시험, 배포 방법은 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)에 있습니다. QAIRT/QNN 실행 파일과 모델 파일은 앱에 넣거나 다시 배포하지 않으며, 사용자가 공식 배포처에서 받습니다.
