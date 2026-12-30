@@ -25,6 +25,8 @@ interface LibraryState {
   removeFolder: (id: number) => Promise<void>;
   pauseFolder: (id: number, paused: boolean) => Promise<void>;
   clear: () => Promise<void>;
+  /** Forgets what went wrong. */
+  dismiss: () => void;
   retry: () => Promise<void>;
   goOnWithBattery: () => Promise<void>;
 }
@@ -68,6 +70,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
     removeFolder: (id) => change(() => libraryRemoveFolder(id)),
     pauseFolder: (id, paused) => change(() => libraryPauseFolder(id, paused)),
     clear: () => change(libraryClear),
+    dismiss: () => set({ error: null, folderProblem: null }),
     retry: () => change(libraryRetry),
     goOnWithBattery: () => change(libraryUseBattery),
   };

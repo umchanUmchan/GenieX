@@ -1,5 +1,5 @@
 import { Check, Download, FolderPlus, MessageSquare, Pause, Play, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { noticeText } from "../../lib/beginner";
 import { chatText } from "../../lib/chatText";
 import { searchable } from "../../lib/library";
@@ -17,7 +17,13 @@ export function LibraryView() {
   const { uiMode, language, isStreaming, newSession, setLibrary } = useStudioStore();
   const t = libraryText(uiMode, language);
   const status = useLibraryStatus(true);
-  const { addFolder, folderProblem, error } = useLibraryStore();
+  const { addFolder, folderProblem, error, dismiss } = useLibraryStore();
+  const dismissNotice = useModelStore((s) => s.dismissNotice);
+  // What went wrong on an earlier visit, or on the Models page.
+  useEffect(() => {
+    dismiss();
+    dismissNotice();
+  }, [dismiss, dismissNotice]);
   if (!status) return <div className="flex-1">{error && <p className="p-5 text-[13.5px] text-warn">{t.failed(error)}</p>}</div>;
 
   const none = status.folders.length === 0;
@@ -43,7 +49,7 @@ export function LibraryView() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-[20px] font-semibold">{t.title}</h1>
-            <p className="mt-1 text-[13.5px] text-muted">{none || searchable(status) === 0 ? t.intro : t.introBusy}</p>
+            <p className="mt-1 text-[13.5px] text-muted">{searchable(status) > 0 && (status.reading || status.meaning === "working") ? t.introBusy : t.intro}</p>
           </div>
           {!none && (
             <button className={`${bigPrimary} shrink-0`} disabled={isStreaming || searchable(status) === 0} onClick={ask}>

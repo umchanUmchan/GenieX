@@ -4,14 +4,14 @@
  * its sources, each with the file it is from.
  */
 import type { AnswerSources, AttachedDocument, ChatTurn, LibraryFile, LibraryFound, LibraryHit, LibraryStatus, Passage } from "../types/studio";
-import { ASK_TOKENS, answerSources, cost, forModel, passageText, questionBefore, searchWords, taskOf, wording, type DocumentRequest } from "./document";
+import { ASK_TOKENS, answerSources, cost, forModel, passageText, questionBefore, searchWords, taskOf, withoutCitations, wording, type DocumentRequest } from "./document";
 
 /** Tried with 130 questions: the right passage was among the first eight for 127 of them. */
 const MAX_PASSAGES = 8;
 /** A reply has at most this many other files with something similar beside it. */
 const MAX_OTHERS = 2;
 /** How much less close than the passage of the reply such a file may be. */
-const CLOSE = 0.08;
+const CLOSE = 0.09;
 /** Passages to read when nothing answers the question. */
 const NEAREST = 3;
 
@@ -22,9 +22,16 @@ export interface LibraryRequest extends DocumentRequest {
 /** Files that can be searched now. */
 export const searchable = (status: LibraryStatus | null) => status?.folders.reduce((sum, f) => sum + f.read - f.failed, 0) ?? 0;
 
+/**
+ * "얼마야?" and "급속은?" mean nothing without the question before. With it, a longer question about
+ * something new was found less well: tried with 18 that go on and 10 that do not.
+ */
+const SHORT = 10;
+
 export function libraryQuery(question: string, turns: ChatTurn[], tries = 0, path: string | null = null) {
+  const goesOn = question.replace(/\s/g, "").length <= SHORT;
   return {
-    question,
+    question: goesOn ? `${questionBefore(turns)} ${question}`.trim() : question,
     words: searchWords(question),
     before: searchWords(questionBefore(turns)),
     path,
@@ -78,9 +85,22 @@ export function libraryRequest(found: LibraryFound, question: string, nCtx: numb
 /** What to reply without asking the model when no document has anything like the question. */
 export const nothingFound = (question: string) => wording(question).library.none;
 
+/**
+ * One sentence that names a document and says that it does not have the answer. Asked to begin with
+ * the name, the model says it this way, often with the number of a passage behind it.
+ */
+const NOT_THERE =
+  /^[^.\n]*(내용|정보|언급|기록|금액|조건|규정|기준|설명|안내|번호)\S{0,4}\s?([^.\n]{0,20}\s)?(없습니다|없다|(포함되어|나와|적혀|언급되어|명시되어|기재되어)\s?있지 않습니다)[^가-힣a-z]*$|^[^.\n]*\b(does not|do not|doesn't|don't|no) (contain|mention|include|say|have|provide|information|mention of)\b[^.\n]*\W*$/i;
+
+function saysNotThere(answer: string): boolean {
+  const plain = withoutCitations(answer).replace(/[["“]*(문서에 없습니다|not in the document)[.\s"”\]]*$/i, "").trim();
+  return !/\d/.test(plain) && NOT_THERE.test(plain);
+}
+
 export function librarySources(request: LibraryRequest, answer: string): AnswerSources {
   const { hits, leftOut, task } = request;
-  const { readAll: _all, otherLanguage: _other, ...sources } = answerSources(request, answer);
+  const none = task === "ask" && saysNotThere(answer) ? nothingFound(request.question) : answer;
+  const { readAll: _all, otherLanguage: _other, ...sources } = answerSources(request, none);
   const missing = sources.basis === "missing";
   const from = leftOut.length ? hits.find((h) => passageText(h).includes(leftOut[0]))?.file.name : undefined;
   return {

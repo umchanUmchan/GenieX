@@ -43,6 +43,10 @@ describe("a question about 내 문서", () => {
     const turns = [{ id: "u", role: "user" as const, content: "계약금 내용 알려줘" }];
     expect(libraryQuery("잔금은 문서에서 찾아서 설명 부탁", turns, 1)).toMatchObject({ before: expect.not.stringMatching(/내용|알려/), limit: 16, path: null });
     expect(libraryQuery("잔금은 문서에서", []).words).not.toContain("문서");
+    // Short ones go on from the question before.
+    expect(libraryQuery("언제 줘?", turns).question).toBe("계약금 내용 알려줘 언제 줘?");
+    expect(libraryQuery("노트북을 잃어버리면 어떻게 해?", turns).question).toBe("노트북을 잃어버리면 어떻게 해?");
+    expect(libraryQuery("언제 줘?", []).question).toBe("언제 줘?");
   });
 });
 
@@ -68,6 +72,18 @@ describe("the sources of a reply", () => {
     expect(sources.passages.map((p) => p.file?.name)).toEqual(["임대 계약서.docx", "2024 임대 계약서.docx", "취업규칙.pdf"]);
     const none = librarySources(libraryRequest(found(), "주차비는?", 4096), "문서에 없습니다.");
     expect(none).toMatchObject({ basis: "missing", passages: [] });
+  });
+
+  it.each([
+    ["취업규칙에 따르면 신입 사원 연봉에 대한 구체적인 금액이나 조건은 문서에 명시되어 있지 않습니다. [1]", "missing"],
+    ["제공된 문단에는 사고 접수 번호에 대한 내용이 없습니다. [문서에 없습니다.]", "missing"],
+    ["임대 계약서에는 주차비에 대한 내용이 없습니다. [1]", "missing"],
+    ["According to the lease, the document does not mention a parking fee. [1]", "missing"],
+    ["취업규칙에 따르면 연차가 없습니다. [3]", "cited"],
+    ["임대 계약서에 따르면 월세는 1,540,000원이며 관리비에 대한 내용은 없습니다. [1]", "cited"],
+    ["취업규칙에 따르면 수습 기간에는 연차를 쓸 수 없습니다. [3]", "cited"],
+  ])("know a reply that says there is nothing: %s", (answer, basis) => {
+    expect(librarySources(request, answer).basis).toBe(basis);
   });
 
   it("tell which file has a sentence meant for an AI", () => {
