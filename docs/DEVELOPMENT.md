@@ -37,3 +37,12 @@ GenieX CLI and AI Hub updates: at the same time the app compares the installed G
 Set `GENIEX_STUDIO_HOME` to point the app at a scratch data folder instead of `%LOCALAPPDATA%\GenieXStudio`.
 
 QAIRT binaries are never bundled or redistributed: runtimes and models are downloaded by the user from their official sources.
+
+## Known weakness: small models depend on the wording
+
+The app cannot fix a model, only what it says to it. `src/lib/pictureAgain.ts` is a stopgap of that kind: with a document attached, on Snapdragon, the model is first asked whether a question is about the picture. It was chosen and checked with 134 questions of our own, and people ask in far more ways than that, so expect misses. With Qwen3-VL-4B on the NPU it missed 23 of 67 questions about a picture and mistook 1 of 67 others.
+
+- **Try English for instructions to the model.** The questions stayed Korean, but the best wording was in English: 0 of 46 mistaken, against 12 of 46 for the Korean one. This is not proof that the language did it, because the choices in the two wordings differ as well ("picture" or "other", not "picture" or "document"). Another English wording, asked with the picture itself, mistook 26 of 46.
+- **Questions asked in English** are expected to do better too. That has not been measured.
+- **Measure on the device.** The GGUF of the same model in the cloud did not predict what the NPU model does.
+- A lasting fix is a better model, not more wording. Try the questions again when the recommended Snapdragon model changes, and remove this step if it is no longer needed.
