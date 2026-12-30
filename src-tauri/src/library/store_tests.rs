@@ -74,7 +74,7 @@ fn filled(dir: &Dir, files: &[(&str, &[&str])]) -> (Store, i64, Vec<Found>) {
 }
 
 fn ask(store: &Store, words: &str) -> Vec<String> {
-    let hits = store.search(&Query { words: question.into(), limit: 8, ..Default::default() }).unwrap();
+    let hits = store.search(&Query { words: words.into(), limit: 8, ..Default::default() }).unwrap();
     hits.into_iter().map(|h| h.passage.text).collect()
 }
 
