@@ -59,13 +59,15 @@ it("asks which one a question is about, with the picture in words", () => {
     { role: "user", content: "뭐야?", images: ["data:image/png;base64,AA"] },
     { role: "assistant", content: "펭귄입니다." + "가".repeat(400) },
   ];
-  const asked = whichOne("부리는 무슨 색이야?", view, ask("부리는?"));
-  expect(asked).toContain("사진 설명: 펭귄입니다.가");
-  expect(asked).not.toContain("가".repeat(300));
-  expect(asked).toContain("문서: 계약서");
-  expect(whichOne("What color?", view, ask("What color?"))).toContain('Reply only "picture" or "document"');
-  for (const reply of ["사진", '"사진"', "사진.", "사진에 대한 질문입니다.", "picture", "The picture."]) expect(saysPicture(reply), reply).toBe(true);
-  for (const reply of ["", "문서", "문서.", "사진이 아니라 문서", "document", "모르겠습니다"]) expect(saysPicture(reply), reply).toBe(false);
+  const [short, long] = whichOne("부리는 무슨 색이야?", view, ask("부리는?"));
+  expect(short).toContain("The picture: 펭귄입니다.가");
+  expect(long).toContain("First the user asked about the picture: 뭐야?\nThe answer was: 펭귄입니다.가");
+  for (const asked of [short, long]) {
+    expect(asked).not.toContain("가".repeat(300));
+    expect(asked).toContain("The document: 계약서\n\nQuestion: 부리는 무슨 색이야?");
+  }
+  for (const reply of ["picture", '"Picture"', "The picture.", "**picture**"]) expect(saysPicture(reply), reply).toBe(true);
+  for (const reply of ["", "other", "Other.", "picture or other", "document", "사진", "모르겠습니다"]) expect(saysPicture(reply), reply).toBe(false);
 });
 
 it("leaves the questions about a document out of a look at the picture", () => {

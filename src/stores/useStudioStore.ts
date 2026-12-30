@@ -677,10 +677,14 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       return failed || stopPressed ? null : answer;
     };
     /** A question that follows one about a picture, when the documents had no answer to it. */
-    const lookAtPicture = async (request: ChatRequestPayload, sort: ChatRequestPayload | null) => {
+    const lookAtPicture = async (request: ChatRequestPayload, sort: ChatRequestPayload[]) => {
       patch({ looking: true });
-      const which = sort && (await askQuietly(sort));
-      const isAboutIt = !sort || (which !== null && saysPicture(splitAnswer(which)));
+      let isAboutIt = !sort.length;
+      for (const which of sort) {
+        const said = await askQuietly(which);
+        isAboutIt = said !== null && saysPicture(splitAnswer(said));
+        if (isAboutIt || said === null) break;
+      }
       const answer = isAboutIt ? await askQuietly(request) : null;
       patch({ looking: undefined });
       if (answer === null || cannotTell(splitAnswer(answer))) return;
@@ -776,8 +780,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             device: requestDevice(state, target, activeModelId),
           };
           // One word is enough of a reply.
-          const which = { ...request, prompt: whichOne(clean, view, about), history: [], temperature: 0, maxTokens: 8 };
-          await lookAtPicture(request, sort ? which : null);
+          const which = sort ? whichOne(clean, view, about).map((prompt) => ({ ...request, prompt, history: [], temperature: 0, maxTokens: 8 })) : [];
+          await lookAtPicture(request, which);
         }
       }
     } catch (err) {
