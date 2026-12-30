@@ -1,4 +1,4 @@
-import { FileSearch, FileText, FileX, FolderPlus, MessageSquare, TriangleAlert, X } from "lucide-react";
+import { FileSearch, FileText, FileX, FolderPlus, ImageIcon, MessageSquare, TriangleAlert, X } from "lucide-react";
 import { createContext, useEffect, useRef, useState } from "react";
 import type { ChatText } from "../../lib/chatText";
 import { evidence, passageText, sentences, withoutCitations } from "../../lib/document";
@@ -51,7 +51,14 @@ export function SourceNotes({
   /** Offered when no document in "내 문서" had an answer. */
   library?: { reword: () => void; addFolder: () => void };
 }) {
-  if (sources.basis === "none") return null;
+  if (sources.basis === "none") {
+    return sources.fromPicture ? (
+      <div className="mt-2.5 flex items-start gap-1.5 text-[12.5px] text-muted">
+        <ImageIcon className="w-3.5 h-3.5 mt-[3px] shrink-0" strokeWidth={1.6} />
+        <span className="min-w-0">{sources.library ? t.libraryFromPicture : t.sourceFromPicture}</span>
+      </div>
+    ) : null;
+  }
   const missing = sources.basis === "missing";
   const nearest = missing && !sources.library ? sources.passages[0] : undefined;
   const others = sources.library?.others.length ?? 0;

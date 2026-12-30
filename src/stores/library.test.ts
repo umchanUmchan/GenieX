@@ -134,3 +134,15 @@ it("does not give a file as the source of what was seen in a picture", async () 
   await studio().sendPrompt("이 동물은 어디에서 살아?");
   expect(studio().turns[3].sources).toEqual({ name: expect.any(String), basis: "none", passages: [], library: { others: [] } });
 });
+
+it("looks at the picture when no document has anything close", async () => {
+  studio().setLibrary(false);
+  fake.reply = "고양이입니다.";
+  await studio().sendPrompt("이 사진은?", { images: ["data:image/png;base64,AA"] });
+  studio().setLibrary(true);
+  fake.found = { hits: [], byMeaning: false };
+  fake.reply = "갈색입니다.";
+  await studio().sendPrompt("무슨 색이야?");
+  expect(fake.asked).toHaveLength(2);
+  expect(studio().turns[3]).toMatchObject({ content: "갈색입니다.", sources: { fromPicture: true, library: { others: [] } } });
+});

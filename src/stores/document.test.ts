@@ -7,6 +7,8 @@ const fake = vi.hoisted(() => ({
   asked: [] as ChatRequestPayload[],
   saved: [] as MessageRow[],
   reply: "",
+  /** Replies to hand out first, one a request. */
+  next: [] as string[],
 }));
 
 vi.mock("../lib/tauri", async (original) => ({
@@ -18,7 +20,7 @@ vi.mock("../lib/tauri", async (original) => ({
   readAhead: async (_target: string, request: ChatRequestPayload) => void fake.read.push(request),
   streamChat: async (_target: string, request: ChatRequestPayload, onChunk: (c: StreamChunk) => void) => {
     fake.asked.push(request);
-    onChunk({ token: fake.reply, reasoning: "", done: true } as StreamChunk);
+    onChunk({ token: fake.next.shift() ?? fake.reply, reasoning: "", done: true } as StreamChunk);
   },
 }));
 
@@ -38,7 +40,7 @@ const doc = attachDocument("계약서.hwpx", {
 });
 
 beforeEach(() => {
-  Object.assign(fake, { read: [], asked: [], saved: [], reply: "38,500,000원입니다. [1]" });
+  Object.assign(fake, { read: [], asked: [], saved: [], next: [], reply: "38,500,000원입니다. [1]" });
   useStudioStore.setState({
     turns: [],
     activeSessionId: null,
@@ -131,7 +133,8 @@ it("asks the same question without the document, looking at the picture before i
 
   fake.reply = "바다에서 삽니다.";
   await studio().askAgain(undefined, "nothing");
-  const asked = fake.asked[2];
+  // Asked about the document, then about the picture by itself (declined too), and now.
+  const asked = fake.asked[3];
   expect(asked.prompt).toBe("이 동물은 어디에서 살아?");
   expect(asked.history.find((m) => m.images)?.images).toEqual(images);
   expect(JSON.stringify(asked)).not.toContain("38,500,000");
@@ -142,7 +145,7 @@ it("asks the same question without the document, looking at the picture before i
   expect(studio().turns[4].sources).toBeUndefined();
   // The next question goes on from the new reply, not from "not in the document".
   await studio().sendPrompt("무엇을 먹어?");
-  expect(JSON.stringify(fake.asked[3].history)).not.toContain("문서에 없습니다");
+  expect(JSON.stringify(fake.asked[4].history)).not.toContain("문서에 없습니다");
   const saved = fake.saved.filter((m) => m.id === studio().turns[2].id);
   expect(saved.map((m) => m.attachmentLabel)).toEqual(["DOC 계약서.hwpx", null]);
 });
@@ -182,4 +185,49 @@ it("does not give the document as the source of what was seen in a picture", asy
   fake.reply = "집에서 삽니다. [1]";
   await studio().sendPrompt("어디에서 살아?");
   expect(studio().turns[7].sources?.basis).toBe("none");
+});
+
+it("asks once about the picture when the document had no answer", async () => {
+  const images = ["data:image/png;base64,AA"];
+  studio().setDocument(doc);
+  fake.reply = "고양이입니다.";
+  await studio().sendPrompt("이 사진은?", { images });
+
+  fake.next = ["문서에 없습니다.", "눈 위에 앉아 있습니다."];
+  await studio().sendPrompt("지금 뭐 해?");
+  const [, first, second] = fake.asked;
+  expect(first.history[0].content).toContain("38,500,000");
+  expect(second.prompt).toContain("지금 뭐 해?\n\n(앞의 사진을 보고 답하세요.");
+  expect(second.history.find((m) => m.images)?.images).toEqual(images);
+  expect(JSON.stringify(second)).not.toContain("38,500,000");
+  const reply = studio().turns[3];
+  expect(reply.content).toBe("눈 위에 앉아 있습니다.");
+  expect(reply.sources).toMatchObject({ basis: "none", fromPicture: true, passages: [] });
+  expect(reply.looking).toBeUndefined();
+  expect(fake.saved[fake.saved.length - 1]).toMatchObject({ content: "눈 위에 앉아 있습니다.", sources: expect.stringContaining("fromPicture") });
+
+  // Asked again, the look at the picture has some room for another reply.
+  expect(second.temperature).toBe(0);
+  fake.next = ["문서에 없습니다.", "눈을 뜨고 앞을 봅니다."];
+  await studio().askAgain();
+  expect(fake.asked[4].temperature).toBeGreaterThan(0);
+  fake.asked.splice(3, 2);
+  useStudioStore.setState((s) => ({ turns: s.turns.slice(0, 4) }));
+
+  // The picture cannot tell either: "not in the document" stays.
+  fake.next = ["문서에 없습니다.", "사진에서 알 수 없습니다."];
+  await studio().sendPrompt("위약금은?");
+  expect(fake.asked).toHaveLength(5);
+  expect(studio().turns[5]).toMatchObject({ content: "문서에 없습니다.", sources: { basis: "missing" } });
+
+  // Answered by the document, or with a reopened chat that has no picture any more: asked once.
+  await studio().sendPrompt("계약 금액은?");
+  expect(fake.asked).toHaveLength(6);
+  const id = studio().activeSessionId!;
+  studio().newSession();
+  await studio().openSession(id);
+  studio().setDocument(doc);
+  fake.next = ["문서에 없습니다."];
+  await studio().sendPrompt("무슨 색이야?");
+  expect(fake.asked).toHaveLength(7);
 });
