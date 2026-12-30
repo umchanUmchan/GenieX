@@ -24,7 +24,6 @@ describe("a question about 내 문서", () => {
     const { prompt, system, shown } = libraryRequest(found(LEASE, OLD, RULES), "월세는 얼마야?", 4096);
     expect(shown).toEqual([0, 1, 2]);
     expect(prompt).toContain("[2] 문서: 2024 임대 계약서 › 제3조\n월세는 1,320,000원이다.");
-    expect(prompt.indexOf("문서 이름으로 시작")).toBeLessThan(prompt.indexOf("문서에 없습니다."));
     expect(system).toContain("여러 문서");
     expect(libraryRequest(found(LEASE), "What is the rent?", 4096).prompt).toContain("[1] Document: 임대 계약서");
   });
@@ -53,7 +52,7 @@ describe("a question about 내 문서", () => {
 describe("the sources of a reply", () => {
   const request = libraryRequest(found(LEASE, OLD, RULES), "월세는 얼마야?", 4096);
 
-  it("name their files, and other files that say something similar", () => {
+  it("name their files, and other files that were found", () => {
     const sources = librarySources(request, "임대 계약서 문서에 따르면 1,540,000원입니다. [1]");
     expect(sources).toMatchObject({ basis: "cited", passages: [{ n: 1, file: { name: "임대 계약서.docx" } }] });
     expect(sources.library?.others.map((p) => p.file?.name)).toEqual(["2024 임대 계약서.docx"]);
@@ -74,9 +73,17 @@ describe("the sources of a reply", () => {
     expect(none).toMatchObject({ basis: "missing", passages: [] });
   });
 
+  it("are the ones with the figures of the reply", () => {
+    const desk = libraryRequest(found(hit("안내서.docx", "의자는 입사 후 1회에 한해 지원한다."), hit("policy.docx", "Up to 400 dollars for a desk.")), "책상 살 돈을 주나요?", 4096);
+    const { passages } = librarySources(desk, "책상은 1회에 한해 400달러까지 지원합니다. [1]");
+    expect(passages.map((p) => p.file?.name)).toEqual(["policy.docx"]);
+  });
+
   it.each([
     ["취업규칙에 따르면 신입 사원 연봉에 대한 구체적인 금액이나 조건은 문서에 명시되어 있지 않습니다. [1]", "missing"],
     ["제공된 문단에는 사고 접수 번호에 대한 내용이 없습니다. [문서에 없습니다.]", "missing"],
+    ["제공된 문단에는 환불 규정이 포함되어 있지 않습니다. [1] 문서에는 휴가 5일에 대한 내용이 나옵니다. 문서에 없습니다.", "missing"],
+    ["월세는 1,540,000원입니다. [1] 관리비는 문서에 없습니다.", "cited"],
     ["임대 계약서에는 주차비에 대한 내용이 없습니다. [1]", "missing"],
     ["According to the lease, the document does not mention a parking fee. [1]", "missing"],
     ["취업규칙에 따르면 연차가 없습니다. [3]", "cited"],

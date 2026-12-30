@@ -8,10 +8,12 @@ import { ASK_TOKENS, answerSources, cost, forModel, passageText, questionBefore,
 
 /** Tried with 130 questions: the right passage was among the first eight for 127 of them. */
 const MAX_PASSAGES = 8;
-/** A reply has at most this many other files with something similar beside it. */
+/** A reply has at most this many of the other files that were found beside it. */
 const MAX_OTHERS = 2;
 /** How much less close than the passage of the reply such a file may be. */
 const CLOSE = 0.09;
+/** Below this, the files that come next in the order have nothing to do with the question. */
+const FAR = 0.4;
 /** Passages to read when nothing answers the question. */
 const NEAREST = 3;
 
@@ -58,8 +60,6 @@ export function libraryRequest(found: LibraryFound, question: string, nCtx: numb
     return `[${i + 1}] ${head}\n${forModel(h, leftOut)}`;
   });
   const task = taskOf(question);
-  const lines = rules[task].split("\n");
-  if (task === "ask") lines.splice(-1, 0, t.byName);
   const document: AttachedDocument = {
     name: t.name,
     title: hits.map((h) => h.title).join("\n"),
@@ -72,7 +72,7 @@ export function libraryRequest(found: LibraryFound, question: string, nCtx: numb
   };
   return {
     system: t.system,
-    prompt: `${open}\n${body.join("\n\n")}\n${close}\n\n${ask}${question}\n\n${lines.join("\n")}`,
+    prompt: `${open}\n${body.join("\n\n")}\n${close}\n\n${ask}${question}\n\n${rules[task]}`,
     document,
     question,
     task,
@@ -86,13 +86,17 @@ export function libraryRequest(found: LibraryFound, question: string, nCtx: numb
 export const nothingFound = (question: string) => wording(question).library.none;
 
 /**
- * One sentence that names a document and says that it does not have the answer. Asked to begin with
- * the name, the model says it this way, often with the number of a passage behind it.
+ * One sentence that says in the model's own words that the documents do not have the answer, often
+ * with the number of a passage behind it.
  */
 const NOT_THERE =
   /^[^.\n]*(내용|정보|언급|기록|금액|조건|규정|기준|설명|안내|번호)\S{0,4}\s?([^.\n]{0,20}\s)?(없습니다|없다|(포함되어|나와|적혀|언급되어|명시되어|기재되어)\s?있지 않습니다)[^가-힣a-z]*$|^[^.\n]*\b(does not|do not|doesn't|don't|no) (contain|mention|include|say|have|provide|information|mention of)\b[^.\n]*\W*$/i;
 
+/** After telling what the passages are about instead, the reply ends with the words it was given. */
+const ENDS_NOT_THERE = /(^|[.\n\]])\s*["“[(]?(문서에 없습니다|not in the document)[.\s"”\])]*$/i;
+
 function saysNotThere(answer: string): boolean {
+  if (ENDS_NOT_THERE.test(withoutCitations(answer))) return true;
   const plain = withoutCitations(answer).replace(/[["“]*(문서에 없습니다|not in the document)[.\s"”\]]*$/i, "").trim();
   return !/\d/.test(plain) && NOT_THERE.test(plain);
 }
@@ -125,7 +129,7 @@ function othersLike(hits: LibraryHit[], used: Passage[]): Passage[] {
   const others: Passage[] = [];
   for (const h of hits) {
     if (others.length === MAX_OTHERS) break;
-    if (files.has(h.file.path) || h.closeness === null || h.closeness < closeness - CLOSE) continue;
+    if (files.has(h.file.path) || h.closeness === null || h.closeness < Math.max(FAR, closeness - CLOSE)) continue;
     files.add(h.file.path);
     others.push(plain(h));
   }
