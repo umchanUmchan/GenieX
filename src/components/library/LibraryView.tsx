@@ -141,7 +141,7 @@ function Bar({ label, part, whole, note }: { label: string; part: number; whole:
 function Folder({ t, folder: f, status }: { t: LibraryText; folder: LibraryFolder; status: LibraryStatus }) {
   const { removeFolder, pauseFolder } = useLibraryStore();
   const readable = f.total - f.failed;
-  const hasMeaning = ["working", "battery", "ready"].includes(status.meaning);
+  const hasMeaning = ["working", "battery", "paused", "ready"].includes(status.meaning);
   const complete = f.read === f.total && (!hasMeaning || f.understood === readable);
   const looking = f.total === 0 && status.reading && !f.missing && !f.paused;
   const ready = (n: number, whole: number) => (n === whole ? t.allReady(n) : t.someReady(n));
@@ -207,6 +207,7 @@ function Meaning({ t, status }: { t: LibraryText; status: LibraryStatus }) {
     working: t.meaningWorking,
     battery: t.meaningBattery,
     failed: t.meaningFailed,
+    paused: t.meaningPaused,
     ready: t.meaningReady,
   }[meaning];
   const mine = transfer?.key === SEARCH_MODEL.id;
@@ -237,7 +238,7 @@ function Meaning({ t, status }: { t: LibraryText; status: LibraryStatus }) {
             {t.meaningAgain}
           </button>
         )}
-        {["working", "battery", "failed", "ready"].includes(meaning) && (
+        {["working", "battery", "failed", "paused", "ready"].includes(meaning) && (
           <Sure label={t.modelRemove} question={t.modelRemoveAsk} cancel={t.cancel} onYes={() => void removeSearchModel().then(() => refresh())} />
         )}
       </div>

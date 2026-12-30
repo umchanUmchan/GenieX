@@ -167,6 +167,16 @@ fn a_changed_file_is_read_again_and_keeps_its_vectors() {
 }
 
 #[test]
+fn a_very_long_file_does_not_hold_back_the_others() {
+    let dir = Dir::new("long");
+    let lines: Vec<String> = (0..150).map(|i| format!("기록 {i}")).collect();
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let (store, ..) = filled(&dir, &[("log.txt", &lines), ("b.txt", &["내용"])]);
+    let order: Vec<String> = store.without_vector(200).unwrap().into_iter().map(|(_, _, p)| p.text).collect();
+    assert_eq!((order.len(), order[99].as_str(), order[100].as_str(), order[101].as_str()), (151, "기록 99", "내용", "기록 100"));
+}
+
+#[test]
 fn a_renamed_file_is_not_read_again() {
     let dir = Dir::new("renamed");
     let (mut store, id, found) = filled(&dir, &[("a.txt", &["내용 하나"])]);

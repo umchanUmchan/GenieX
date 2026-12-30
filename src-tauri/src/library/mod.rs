@@ -51,6 +51,8 @@ pub enum Meaning {
     /// Waits for the PC to be plugged in.
     Battery,
     Failed,
+    /// The rest is in folders that the user has paused.
+    Paused,
     Ready,
 }
 
@@ -154,6 +156,7 @@ impl Library {
             (store.folders()?, store.problems(MAX_PROBLEMS)?, store.size())
         };
         let active = || folders.iter().filter(|f| !f.paused && !f.missing);
+        let done = |f: &store::Folder| f.understood + f.failed == f.total;
         let settled = self.settled.load(Ordering::SeqCst) >= self.wanted.load(Ordering::SeqCst);
         let reading = !settled && active().next().is_some();
         let pace = self.pace();
@@ -163,8 +166,8 @@ impl Library {
             Meaning::NoEngine
         } else if !self.embedder.has_model() {
             Meaning::NoModel
-        } else if active().all(|f| f.understood + f.failed == f.total) {
-            Meaning::Ready
+        } else if active().all(done) {
+            if folders.iter().all(|f| f.missing || done(f)) { Meaning::Ready } else { Meaning::Paused }
         } else if pace.failed.is_some() {
             Meaning::Failed
         } else if self.waits_for_power() {

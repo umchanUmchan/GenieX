@@ -61,6 +61,8 @@ pub const CLOUD_ONLY: &str = "cloudOnly";
 /// Open in another program, or not allowed.
 pub const UNREADABLE: &str = "unreadable";
 
+/// Passages, about 25 pages.
+const BEGINNING: i64 = 100;
 /// What the two ways of searching look at.
 const CANDIDATES: usize = 100;
 
@@ -477,15 +479,16 @@ impl Store {
         self.db.execute("INSERT OR REPLACE INTO facts VALUES ('model', ?1)", [model]).map(|_| ()).map_err(text)
     }
 
-    /// Passages without a vector, of the newest files first: id, title and passage.
+    /// Passages without a vector, of the newest files first: id, title and passage. What comes after
+    /// the beginning of a very long file waits for the other files: a log of a few MB takes minutes.
     pub fn without_vector(&self, most: usize) -> Result<Vec<(i64, String, Passage)>> {
         let mut found = self
             .db
-            .prepare_cached(
+            .prepare_cached(&format!(
                 "SELECT p.id, f.title, p.content FROM passages p JOIN files f ON f.id = p.file_id JOIN folders d ON d.id = f.folder_id
                  WHERE NOT d.paused AND p.id NOT IN (SELECT passage_id FROM vectors)
-                 ORDER BY f.modified DESC, p.id LIMIT ?1",
-            )
+                 ORDER BY p.seq >= {BEGINNING}, f.modified DESC, p.id LIMIT ?1",
+            ))
             .map_err(text)?;
         let rows = found
             .query_map([most as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, String>(2)?)))

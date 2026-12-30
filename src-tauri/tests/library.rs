@@ -92,6 +92,26 @@ async fn reads_a_folder_and_follows_its_changes() {
 }
 
 #[tokio::test]
+async fn a_paused_folder_is_not_ready() {
+    let dir = Dir::new("paused");
+    dir.put("메모.txt", "회의는 목요일에 한다.");
+    let library = dir.library();
+    library.add_folder(&dir.0.join("자료")).unwrap();
+    settle(&library).await;
+    // They only have to be there.
+    let engine = dir.0.join("no-engine");
+    std::fs::create_dir_all(&engine).unwrap();
+    std::fs::write(engine.join(if cfg!(windows) { "llama-server.exe" } else { "llama-server" }), "").unwrap();
+    std::fs::write(library.embedder().model(), "").unwrap();
+    if cfg!(target_arch = "aarch64") {
+        return;
+    }
+    assert_ne!(library.status().unwrap().meaning, Meaning::Ready);
+    library.pause_folder(library.status().unwrap().folders[0].id, true).unwrap();
+    assert_eq!(library.status().unwrap().meaning, Meaning::Paused);
+}
+
+#[tokio::test]
 async fn waits_while_a_reply_is_written_but_not_for_long_at_a_question() {
     let dir = Dir::new("busy");
     dir.put("메모.txt", "회의는 목요일에 한다.");
