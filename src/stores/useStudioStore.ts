@@ -492,7 +492,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     void readAhead(target, {
       model: activeModelId,
       prompt: "",
-      history: documentHistory(about, turns, caps?.vision, contextLength),
+      history: documentHistory(about, turns, caps?.vision, contextLength, activeModelId),
       images: [],
       audios: [],
       temperature,
@@ -677,7 +677,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         about = documentRequest(doc, clean, past, state.contextLength, tries, found ? placesIn(doc, found) : []);
       }
       const history = about
-        ? documentHistory(about, past, state.caps?.vision, state.contextLength)
+        ? documentHistory(about, past, state.caps?.vision, state.contextLength, activeModelId)
         : chatHistory(past, hasImage, state.caps?.vision, clean, state.contextLength, activeModelId);
       get().appendLog("ipc_channel", `POST ${backendMode} stream target=${target} model=${activeModelId} history=${history.length}`);
 
@@ -809,7 +809,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       if (sent && final?.content.trim() && !final.error && !stopPressed && sent.powerMode !== "efficiency") {
         // The next question is taken to be about as long as this one.
         const next = about
-          ? documentHistory(about, get().turns, get().caps?.vision, sent.nCtx)
+          ? documentHistory(about, get().turns, get().caps?.vision, sent.nCtx, sent.model)
           : chatHistory(get().turns, false, get().caps?.vision, clean, sent.nCtx, sent.model);
         void readAhead(target, { ...sent, history: next, images: [], audios: [] }).catch((err) =>
           get().appendLog("orchestrator", `Reading ahead failed: ${String(err)}`),

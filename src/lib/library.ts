@@ -4,7 +4,7 @@
  * its sources, each with the file it is from.
  */
 import type { AnswerSources, AttachedDocument, ChatTurn, LibraryFile, LibraryFound, LibraryHit, LibraryStatus, Passage } from "../types/studio";
-import { ASK_TOKENS, answerSources, cost, forModel, passageText, questionBefore, searchWords, taskOf, withoutCitations, wording, type DocumentRequest } from "./document";
+import { ASK_TOKENS, NONE, answerSources, cost, forModel, passageText, questionBefore, searchWords, taskOf, withoutCitations, wording, type DocumentRequest } from "./document";
 
 /** Tried with 130 questions: the right passage was among the first eight for 127 of them. */
 const MAX_PASSAGES = 8;
@@ -90,14 +90,15 @@ export const nothingFound = (question: string) => wording(question).library.none
  * with the number of a passage behind it.
  */
 const NOT_THERE =
-  /^[^.\n]*((내용|정보|언급|기록|금액|가격|조건|규정|기준|설명|안내|번호)\S{0,4}\s?([^.\n]{0,20}\s)?(없습니다|없다)|(포함|언급|명시|기재|기록|제시|표시|안내|설명|나와|나타나|적혀|쓰여)(되어|돼)?\s?있지\s?(않습니다|않다|않아요))[^가-힣a-z]*$|^[^.\n]*\b(does not|do not|doesn't|don't|no) (contain|mention|include|say|have|provide|information|mention of)\b[^.\n]*\W*$/i;
+  /^[^.\n]*((내용|정보|언급|기록|금액|가격|조건|규정|기준|설명|안내|번호|답)\S{0,4}\s?([^.\n]{0,20}\s)?(없습니다|없음|없다)|(포함|언급|명시|기재|기록|제시|표시|안내|설명|나와|나타나|적혀|쓰여)(되어|돼)?\s?있지\s?(않습니다|않다|않아요))[^가-힣a-z]*$|^[^.\n]*\b(does not|do not|doesn't|don't|no) (contain|mention|include|say|have|provide|information|mention of)\b[^.\n]*\W*$/i;
 
 /** After telling what the passages are about instead, the reply ends with the words it was given. */
-const ENDS_NOT_THERE = /(^|[.\n\]])\s*["“[(]?(문서에 없습니다|not in the document)[.\s"”\])]*$/i;
+const SAID = `((문서|문단)에 (답이 )?${NONE}|not in the document)`;
+const ENDS_NOT_THERE = new RegExp(`(^|[.\\n\\]])\\s*["“[(]?${SAID}[.\\s"”\\])]*$`, "i");
 
 export function saysNotThere(answer: string, question: string): boolean {
   if (ENDS_NOT_THERE.test(withoutCitations(answer))) return true;
-  const plain = withoutCitations(answer).replace(/[["“]*(문서에 없습니다|not in the document)[.\s"”\]]*$/i, "").trim();
+  const plain = withoutCitations(answer).replace(new RegExp(`[["“]*${SAID}[.\\s"”\\]]*$`, "i"), "").trim();
   // With a figure that was not asked about, the sentence may well give an answer first.
   const told = (plain.match(/\d+/g) ?? []).filter((f) => !question.includes(f));
   return !told.length && NOT_THERE.test(plain);

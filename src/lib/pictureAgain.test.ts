@@ -14,6 +14,13 @@ it("sees when a reply says the document does not have it", () => {
     expect(notInDocument(ask("이 동물은 어디에서 살아?"), reply), reply).toBe(true);
   }
   expect(notInDocument(ask("계약 금액은?"), "38,500,000원입니다. [1]")).toBe(false);
+  // Qwen3-VL takes its words from "문단" in what it is told, and often leaves the sentence short.
+  for (const reply of ["문단에 답이 없음.", "문단에 답이 없음. [1]", "문단에 없습니다.", "문서에 없음", "위 문단에는 동물에 대한 내용이 없음. [1]", "주어진 문단에 답이 없어요."]) {
+    expect(notInDocument(ask("이 동물은 어디에서 살아?"), reply), reply).toBe(true);
+  }
+  for (const reply of ["문서에 따르면 결석이 없다면 수당을 준다. [1]", "문서에 따르면 위약금은 없다고 합니다.", "문단에 따르면 추가 비용은 없습니다만 5만 원이 듭니다. [1]"]) {
+    expect(notInDocument(ask("위약금은?"), reply), reply).toBe(false);
+  }
   expect(notInDocument(ask("요약해 줘"), "문서에 없습니다.")).toBe(false);
 });
 

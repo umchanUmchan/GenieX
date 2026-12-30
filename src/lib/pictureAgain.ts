@@ -23,7 +23,7 @@ export const pictureOnly = (question: string) =>
  * doubtful one counts as declined: then "not in the document" stays, as before.
  */
 const CANNOT =
-  /(알|확인할|판단할|파악할)\s?수(가|는)?\s?없|(정보|내용)[은는이가]?\s?([^.\n]{0,20}\s)?(없|포함되(어 있)?지 않)|문서에(는)?\s?없|not in the document|picture does not tell|(cannot|can't|can not) (be )?(tell|told|know|known|determined?)|no (such )?information/i;
+  /(알|확인할|판단할|파악할)\s?수(가|는)?\s?없|(정보|내용)[은는이가]?\s?([^.\n]{0,20}\s)?(없|포함되(어 있)?지 않)|(문서|문단)에(는)?\s?(답이\s)?없|not in the document|picture does not tell|(cannot|can't|can not) (be )?(tell|told|know|known|determined?)|no (such )?information/i;
 
 export const cannotTell = (answer: string) => !answer.trim() || CANNOT.test(answer);
 
