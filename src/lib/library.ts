@@ -95,7 +95,7 @@ const NOT_THERE =
 /** After telling what the passages are about instead, the reply ends with the words it was given. */
 const ENDS_NOT_THERE = /(^|[.\n\]])\s*["“[(]?(문서에 없습니다|not in the document)[.\s"”\])]*$/i;
 
-function saysNotThere(answer: string, question: string): boolean {
+export function saysNotThere(answer: string, question: string): boolean {
   if (ENDS_NOT_THERE.test(withoutCitations(answer))) return true;
   const plain = withoutCitations(answer).replace(/[["“]*(문서에 없습니다|not in the document)[.\s"”\]]*$/i, "").trim();
   // With a figure that was not asked about, the sentence may well give an answer first.

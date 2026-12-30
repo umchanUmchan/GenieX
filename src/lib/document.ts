@@ -583,6 +583,8 @@ const COMMON = new Set(
     "합니 한다 하는 해야 해서 했습 됩니 되는 수있 때문 경우 대한 대해 따라 따른 아래 위에 정도 가장 모두 함께 " +
     "무엇 무슨 어떤 어떻 어디 누가 누구 언제 얼마 이건 이것 그것 저것 이런 그런 여기 거기 지금 현재 오늘 말해 알려 자세 " +
     "같이 같은 다음 이하 관하 좋은 " +
+    // Said of any picture, and the start of many a name: "푸른색" is not "푸른결 디자인".
+    "배경 색상 색깔 푸른 파란 파랑 빨간 빨강 노란 노랑 검은 검정 하얀 하양 흰색 초록 녹색 회색 갈색 분홍 주황 보라 연두 " +
     "the and are this that these those what where who how when which with from for does its his her their " +
     "there here not can you document passage picture photo image"
   ).split(" "),

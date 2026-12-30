@@ -34,6 +34,7 @@ import {
   withoutCitations,
   type DocumentRequest,
 } from "../lib/document";
+import { cannotTell, fromPictureSources, notInDocument, pictureOnly } from "../lib/pictureAgain";
 import { aboutOther, AGAIN_TEMPERATURE, hasPicture, lastQuestion } from "../lib/askAgain";
 import { libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, searchable, type LibraryRequest } from "../lib/library";
 import { loopCut } from "../lib/replyLoop";
@@ -637,6 +638,35 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     stopSpeaking();
     let sent: ChatRequestPayload | undefined;
     let about: DocumentRequest | LibraryRequest | null = null;
+    let fromPicture = false;
+    const patch = (change: Partial<ChatTurn>) => set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, ...change } : t)) }));
+    /** A question that follows one about a picture, when the documents had no answer to it. */
+    const lookAtPicture = async (request: ChatRequestPayload) => {
+      let answer = "";
+      let failed: string | undefined;
+      patch({ looking: true });
+      const record = replyRecorder({ source: "chat", target, model: request.model, device: request.device, contextLength: request.nCtx });
+      try {
+        await streamChat(target, request, (chunk) => {
+          record(chunk);
+          if (chunk.error) failed = chunk.error;
+          if (!chunk.token || looped) return;
+          answer += chunk.token;
+          const cut = loopCut(answer);
+          if (cut === null) return;
+          looped = true;
+          answer = answer.slice(0, cut).trimEnd();
+          if (!chunk.done) void cancelChat().catch((err) => get().appendLog("orchestrator", `Cancel failed: ${String(err)}`));
+        });
+      } catch (err) {
+        failed = String(err);
+      }
+      patch({ looking: undefined });
+      if (failed) get().appendLog("orchestrator", `Looking at the picture failed: ${failed}`);
+      if (failed || stopPressed || cannotTell(splitAnswer(answer))) return;
+      fromPicture = true;
+      patch({ content: answer, reasoning: undefined, truncated: undefined });
+    };
     try {
       if (inLibrary) {
         about = libraryRequest(await librarySearch(libraryQuery(clean, past, tries)), clean, state.contextLength, tries);
@@ -705,6 +735,27 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         const error = 'NO_ANSWER: The reply ended while the model was still thinking. Turn off "Thinking (enable_think)" in the Inspector and ask again.';
         set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, error, truncated: undefined } : t)) }));
       }
+      // Once, and only where the model can be shown the picture: a reopened chat has none.
+      const reply = get().turns.find((t) => t.id === assistantId);
+      if (about && backendMode !== "mock" && !stopPressed && reply && !reply.error && past.some(hasPicture)) {
+        const view = chatHistory(past, false, state.caps?.vision, clean, state.contextLength, activeModelId);
+        if (view.some((m) => m.images?.length) && notInDocument(about, splitAnswer(reply.content))) {
+          await lookAtPicture({
+            model: activeModelId,
+            prompt: `${clean}\n\n${pictureOnly(clean)}`,
+            history: view,
+            images: [],
+            audios: [],
+            // Whether it can tell from the picture is not left to chance, except when the question
+            // is asked again: the same reply would be no use then.
+            temperature: tries ? AGAIN_TEMPERATURE : 0,
+            nCtx: state.contextLength,
+            powerMode: state.powerMode,
+            enableThink: false,
+            device: requestDevice(state, target, activeModelId),
+          });
+        }
+      }
     } catch (err) {
       apply({
         token: "",
@@ -724,7 +775,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       get().appendLog("ipc_channel", `Stream error: ${String(err)}`);
     } finally {
       const reply = get().turns.find((t) => t.id === assistantId);
-      if (about && reply?.content.trim()) {
+      if (about && fromPicture) {
+        patch({ sources: fromPictureSources(about) });
+      } else if (about && reply?.content.trim()) {
         const content = quoteFor(about, splitAnswer(reply.content)) ?? reply.content;
         const found = "hits" in about ? librarySources(about, splitAnswer(content)) : answerSources(about, splitAnswer(content));
         const sources = past.some(hasPicture) ? sourcesBesidePicture(found, clean, splitAnswer(content)) : found;

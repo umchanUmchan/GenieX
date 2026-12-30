@@ -677,6 +677,8 @@ export function ChatPlayground() {
                   <div className="text-[13px] text-muted">{isStreaming && last ? t.waiting : ""}</div>
                 )}
 
+                {turn.looking && <div className="mt-2 text-[12.5px] text-muted">{t.lookingAtPicture}</div>}
+
                 {sources && !turn.error && (
                   <SourceNotes
                     t={t}

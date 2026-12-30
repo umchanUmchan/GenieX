@@ -107,6 +107,8 @@ export interface ChatTurn {
   looped?: boolean;
   /** The reply ran out of room before it was finished. */
   truncated?: boolean;
+  /** The document had no answer, and the picture is being asked about. */
+  looking?: boolean;
   /** What a reply about an attached document rests on. */
   sources?: AnswerSources;
 }
@@ -177,6 +179,8 @@ export interface AnswerSources {
    * document. none: the reply does not come from the document, so there is nothing to show.
    */
   basis: "cited" | "similar" | "missing" | "none";
+  /** The document had no answer, so the model was asked again about the picture: this is that reply. */
+  fromPicture?: boolean;
   /** The model was shown all of the document to find the answer, so asking again shows it nothing new. */
   readAll?: boolean;
   /** Share of the document the model was shown, in percent, when that matters for the reply. */
