@@ -84,6 +84,10 @@ describe("the sources of a reply", () => {
     ["제공된 문단에는 사고 접수 번호에 대한 내용이 없습니다. [문서에 없습니다.]", "missing"],
     ["제공된 문단에는 환불 규정이 포함되어 있지 않습니다. [1] 문서에는 휴가 5일에 대한 내용이 나옵니다. 문서에 없습니다.", "missing"],
     ["월세는 1,540,000원입니다. [1] 관리비는 문서에 없습니다.", "cited"],
+    ["제공된 문단에는 공기청정기 가격이 명시되어 있지 않습니다. [1]", "missing"],
+    ["소음은 문서에 적혀 있지 않습니다. [1]", "missing"],
+    ["월세는 1,540,000원이며 관리비는 명시되어 있지 않습니다. [1]", "cited"],
+    ["취업규칙에 따르면 주말은 연차에 포함되지 않습니다. [3]", "cited"],
     ["임대 계약서에는 주차비에 대한 내용이 없습니다. [1]", "missing"],
     ["According to the lease, the document does not mention a parking fee. [1]", "missing"],
     ["취업규칙에 따르면 연차가 없습니다. [3]", "cited"],
@@ -91,6 +95,12 @@ describe("the sources of a reply", () => {
     ["취업규칙에 따르면 수습 기간에는 연차를 쓸 수 없습니다. [3]", "cited"],
   ])("know a reply that says there is nothing: %s", (answer, basis) => {
     expect(librarySources(request, answer).basis).toBe(basis);
+  });
+
+  it("know it also when the reply repeats a figure of the question", () => {
+    const asked = libraryRequest(found(LEASE, RULES), "AP-200 가격은 얼마야?", 4096);
+    expect(librarySources(asked, "AP-200의 가격은 명시되어 있지 않습니다. [1]").basis).toBe("missing");
+    expect(librarySources(asked, "AP-300의 가격은 명시되어 있지 않습니다. [1]").basis).toBe("cited");
   });
 
   it("tell which file has a sentence meant for an AI", () => {

@@ -90,20 +90,22 @@ export const nothingFound = (question: string) => wording(question).library.none
  * with the number of a passage behind it.
  */
 const NOT_THERE =
-  /^[^.\n]*(내용|정보|언급|기록|금액|조건|규정|기준|설명|안내|번호)\S{0,4}\s?([^.\n]{0,20}\s)?(없습니다|없다|(포함되어|나와|적혀|언급되어|명시되어|기재되어)\s?있지 않습니다)[^가-힣a-z]*$|^[^.\n]*\b(does not|do not|doesn't|don't|no) (contain|mention|include|say|have|provide|information|mention of)\b[^.\n]*\W*$/i;
+  /^[^.\n]*((내용|정보|언급|기록|금액|가격|조건|규정|기준|설명|안내|번호)\S{0,4}\s?([^.\n]{0,20}\s)?(없습니다|없다)|(포함|언급|명시|기재|기록|제시|표시|안내|설명|나와|나타나|적혀|쓰여)(되어|돼)?\s?있지\s?(않습니다|않다|않아요))[^가-힣a-z]*$|^[^.\n]*\b(does not|do not|doesn't|don't|no) (contain|mention|include|say|have|provide|information|mention of)\b[^.\n]*\W*$/i;
 
 /** After telling what the passages are about instead, the reply ends with the words it was given. */
 const ENDS_NOT_THERE = /(^|[.\n\]])\s*["“[(]?(문서에 없습니다|not in the document)[.\s"”\])]*$/i;
 
-function saysNotThere(answer: string): boolean {
+function saysNotThere(answer: string, question: string): boolean {
   if (ENDS_NOT_THERE.test(withoutCitations(answer))) return true;
   const plain = withoutCitations(answer).replace(/[["“]*(문서에 없습니다|not in the document)[.\s"”\]]*$/i, "").trim();
-  return !/\d/.test(plain) && NOT_THERE.test(plain);
+  // With a figure that was not asked about, the sentence may well give an answer first.
+  const told = (plain.match(/\d+/g) ?? []).filter((f) => !question.includes(f));
+  return !told.length && NOT_THERE.test(plain);
 }
 
 export function librarySources(request: LibraryRequest, answer: string): AnswerSources {
   const { hits, leftOut, task } = request;
-  const none = task === "ask" && saysNotThere(answer) ? nothingFound(request.question) : answer;
+  const none = task === "ask" && saysNotThere(answer, request.question) ? nothingFound(request.question) : answer;
   const { readAll: _all, otherLanguage: _other, ...sources } = answerSources(request, none);
   const missing = sources.basis === "missing";
   const from = leftOut.length ? hits.find((h) => passageText(h).includes(leftOut[0]))?.file.name : undefined;
