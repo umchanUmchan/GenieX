@@ -16,6 +16,8 @@ async function start(onSnapdragon: boolean) {
   return useStudioStore;
 }
 
+const localStorage = () => (globalThis as unknown as { window: { localStorage: Storage } }).window.localStorage;
+
 beforeEach(() => {
   const data = new Map<string, string>();
   vi.stubGlobal("window", {
@@ -31,7 +33,39 @@ it("starts without thinking on a PC and with it on Snapdragon", async () => {
   }
 });
 
-it("keeps what was saved, on either PC", async () => {
+it("turns a saved thinking off once on a plain PC, as 0.4.2 saved it for everyone", async () => {
+  saveSettings({ ...DEFAULT_SETTINGS, enableThink: true });
+  let store = await start(false);
+  await store.getState().refreshHardware();
+  expect(store.getState().enableThink).toBe(false);
+  expect(loadSettings().enableThink).toBe(false);
+
+  // Turned on again by hand: it stays on from now on.
+  store.getState().setEnableThink(true);
+  store = await start(false);
+  await store.getState().refreshHardware();
+  expect(store.getState().enableThink).toBe(true);
+});
+
+it("has nothing to turn off on a new install, or after a choice made in this version", async () => {
+  let store = await start(false);
+  store.getState().setEnableThink(true);
+  await store.getState().refreshHardware();
+  expect(store.getState().enableThink).toBe(true);
+  store = await start(false);
+  await store.getState().refreshHardware();
+  expect(store.getState().enableThink).toBe(true);
+});
+
+it("leaves it on for Snapdragon, which has it on anyway", async () => {
+  saveSettings({ ...DEFAULT_SETTINGS, enableThink: true });
+  const store = await start(true);
+  await store.getState().refreshHardware();
+  expect(store.getState().enableThink).toBe(true);
+});
+
+it("keeps what was saved in this version, on either PC", async () => {
+  localStorage().setItem("geniex-studio.think-reset.v1", "done");
   for (const onSnapdragon of [false, true]) {
     for (const enableThink of [true, false]) {
       saveSettings({ ...DEFAULT_SETTINGS, enableThink });

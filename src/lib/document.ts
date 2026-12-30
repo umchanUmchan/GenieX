@@ -12,7 +12,7 @@ import type {
   Passage,
 } from "../types/studio";
 import { chatHistory, textTokens } from "./chatHistory";
-import { modelBillions } from "./storeLogic";
+import { modelBillions, readsDocumentsWithoutPictures } from "./storeLogic";
 
 /** Labels of a question about an attached document ("DOC 계약서.pdf") and about "내 문서" ("DOCS 412"). */
 export const isAboutDocuments = (label?: string) => /^DOCS? /.test(label ?? "");
@@ -446,11 +446,16 @@ export function withoutCitations(text: string): string {
   return text.replace(CITATION, "");
 }
 
-/** The chat so far for a request about a document. */
-export function documentHistory(request: DocumentRequest, turns: ChatTurn[], vision: boolean | null | undefined, nCtx: number): HistoryMessage[] {
+/**
+ * The chat so far for a request about a document.
+ *
+ * @param model the id of the model that is asked: some read documents better without the pictures
+ */
+export function documentHistory(request: DocumentRequest, turns: ChatTurn[], vision: boolean | null | undefined, nCtx: number, model = ""): HistoryMessage[] {
   // The numbers of an earlier answer mean other passages now.
   const plain = turns.map((t) => (t.sources ? { ...t, content: withoutCitations(t.content) } : t));
-  const history = chatHistory(plain, false, vision, request.system + request.prompt, nCtx);
+  const seen = readsDocumentsWithoutPictures(model) ? false : vision;
+  const history = chatHistory(plain, false, seen, request.system + request.prompt, nCtx);
   return [{ role: "system", content: request.system }, ...history.filter((m) => m.role !== "system")];
 }
 
@@ -485,14 +490,24 @@ export function quoteFor(request: DocumentRequest, answer: string): string | nul
 /** Figures of two digits or more, as they compare: "15,400,000원" is 15400000. */
 const figures = (text: string) => terms(text).filter((t) => /^\d.*\d$/.test(t));
 
-const NOT_FOUND = /^[\s*"“]*(문서에(는|서)?\s?(\S+\s){0,3}(없습니다|찾을 수 없)|(this is )?not in the document)|(문서에 없습니다|not in the document)[\s."”*]*$/i;
+/**
+ * Models say it of the passages too, the word their instructions use, and Qwen3 VL 4B in notes:
+ * "문단에 답이 없음".
+ */
+export const NONE = "없(?:습니다|음|어요|다(?![가-힣]))";
+const NOT_FOUND = new RegExp(
+  `^[\\s*"“]*((문서|문단)에(는|서)?\\s?(\\S+\\s){0,3}(${NONE}|찾을 수 없)|(this is )?not in the document)|((문서|문단)에 (답이 )?${NONE}|not in the document)[\\s."”*]*$`,
+  "i",
+);
 
 /**
  * One sentence that says so, in the words asked for or in the model's own. The number of a passage
  * after it means nothing then.
  */
-const ONLY_NOT_FOUND =
-  /^[\s*"“]*(((제공된|주어진|해당|이)\s)?문서에(는|서|서는)?\s(([^\s.]+\s){0,10}(내용|정보|언급)[이가은는]\s)?(없습니다|찾을 수 없습니다|(포함되어|나와|적혀|언급되어|명시되어)\s?있지 않습니다)|(this is )?not in the document)[\s."”*]*$/i;
+const ONLY_NOT_FOUND = new RegExp(
+  `^[\\s*"“]*(((제공된|주어진|해당|이|위)\\s)?(문서|문단)에(는|서|서는)?\\s(([^\\s.]+\\s){0,10}(내용|정보|언급|답)[이가은는]\\s)?(${NONE}|찾을 수 없습니다|(포함되어|나와|적혀|언급되어|명시되어)\\s?있지 않습니다)|(this is )?not in the document)[\\s."”*]*$`,
+  "i",
+);
 
 /** How much of `claim` is in `text`. Figures say more than words. */
 function overlap(claim: Set<string>, text: string): number {

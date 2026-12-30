@@ -22,7 +22,7 @@ import {
 } from "../lib/tauri";
 import { isTauri } from "@tauri-apps/api/core";
 import { installedModels, modelsForTarget, replacementModel } from "../lib/storeLogic";
-import { loadSettings, saveSettings, settingsChanged, thinkIsSaved } from "../lib/settings";
+import { loadSettings, saveSettings, settingsChanged, takeThinkReset, thinkIsSaved } from "../lib/settings";
 import { requestDevice } from "../lib/device";
 import {
   answerSources,
@@ -293,10 +293,12 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     try {
       const hw = await fetchHardwareInfo();
       const autoTarget: TargetMode = hw.isWosArm64 ? "wos" : "x64";
+      // Once after an update from 0.4.2 or older: see `takeThinkReset`.
+      const reset = !get().hardware && takeThinkReset() && !hw.isWosArm64;
       set((s) => ({
         hardware: hw,
         target: s.hardware ? s.target : autoTarget,
-        enableThink: s.hardware || thinkChosen ? s.enableThink : hw.isWosArm64,
+        enableThink: reset ? false : s.hardware || thinkChosen ? s.enableThink : hw.isWosArm64,
       }));
       get().appendLog(
         "hardware_probe",
@@ -414,6 +416,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setContextLength: (contextLength) => set({ contextLength }),
   setEnableThink: (enableThink) => {
     thinkChosen = true;
+    // Chosen now, so there is nothing left to take back.
+    takeThinkReset();
     set({ enableThink });
   },
   setSetupOpen: (setupOpen) => set({ setupOpen }),
@@ -492,7 +496,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     void readAhead(target, {
       model: activeModelId,
       prompt: "",
-      history: documentHistory(about, turns, caps?.vision, contextLength),
+      history: documentHistory(about, turns, caps?.vision, contextLength, activeModelId),
       images: [],
       audios: [],
       temperature,
@@ -677,7 +681,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         about = documentRequest(doc, clean, past, state.contextLength, tries, found ? placesIn(doc, found) : []);
       }
       const history = about
-        ? documentHistory(about, past, state.caps?.vision, state.contextLength)
+        ? documentHistory(about, past, state.caps?.vision, state.contextLength, activeModelId)
         : chatHistory(past, hasImage, state.caps?.vision, clean, state.contextLength, activeModelId);
       get().appendLog("ipc_channel", `POST ${backendMode} stream target=${target} model=${activeModelId} history=${history.length}`);
 
@@ -809,7 +813,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       if (sent && final?.content.trim() && !final.error && !stopPressed && sent.powerMode !== "efficiency") {
         // The next question is taken to be about as long as this one.
         const next = about
-          ? documentHistory(about, get().turns, get().caps?.vision, sent.nCtx)
+          ? documentHistory(about, get().turns, get().caps?.vision, sent.nCtx, sent.model)
           : chatHistory(get().turns, false, get().caps?.vision, clean, sent.nCtx, sent.model);
         void readAhead(target, { ...sent, history: next, images: [], audios: [] }).catch((err) =>
           get().appendLog("orchestrator", `Reading ahead failed: ${String(err)}`),

@@ -231,3 +231,31 @@ it("asks once about the picture when the document had no answer", async () => {
   await studio().sendPrompt("무슨 색이야?");
   expect(fake.asked).toHaveLength(7);
 });
+
+it("asks Qwen3-VL about the document without the earlier picture, and still looks at it after", async () => {
+  const images = ["data:image/png;base64,AA"];
+  const askedAfterPicture = async (model: string) => {
+    fake.asked = [];
+    fake.read = [];
+    useStudioStore.setState({ turns: [], activeSessionId: null, document: null, activeModelId: model, caps: { vision: true } as never });
+    studio().setDocument(doc);
+    fake.next = ["고양이입니다."];
+    await studio().sendPrompt("이 사진은?", { images });
+    fake.next = ["문서에 없습니다.", "갈색입니다."];
+    await studio().sendPrompt("무슨 색이야?");
+    return fake.asked.slice(1);
+  };
+
+  const [document, look] = await askedAfterPicture("ai-hub-models/Qwen3-VL-4B-Instruct");
+  expect(document.history.some((m) => m.images)).toBe(false);
+  // What was said about the picture stays in the chat.
+  expect(document.history.map((m) => m.content)).toContain("고양이입니다.");
+  expect(look.history.find((m) => m.images)?.images).toEqual(images);
+  // What is read ahead for the next question about the document is the same.
+  const ahead = fake.read[fake.read.length - 1].history;
+  expect(ahead[0].content).toContain("38,500,000");
+  expect(ahead.some((m) => m.images)).toBe(false);
+
+  const [other] = await askedAfterPicture("local-gguf/unsloth__Qwen3.5-4B-GGUF/Qwen3.5-4B-Q4_0.gguf");
+  expect(other.history.find((m) => m.images)?.images).toEqual(images);
+});

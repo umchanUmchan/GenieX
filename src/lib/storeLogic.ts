@@ -193,6 +193,16 @@ export function isOneForAll(id: string): boolean {
   return /qwen3\.5[-_ ]4b(?![a-z\d])/i.test(id);
 }
 
+/**
+ * A question about a document goes to this model without the earlier pictures. With one in front,
+ * Qwen3-VL-4B on the Snapdragon NPU said the document did not have what it did, and took far longer
+ * to read its first follow-up. Qwen3.5 4B is left as it was: without the picture it missed two
+ * answers in a handbook that it found with it.
+ */
+export function readsDocumentsWithoutPictures(id: string): boolean {
+  return /qwen3-?vl/i.test(id);
+}
+
 /** Whether a model file of this size leaves Windows and other programs enough room. */
 export function fitsMemory(sizeGb: number, ramGb: number | null): boolean {
   return ramGb === null || sizeGb + 2 <= ramGb * 0.8;
