@@ -526,7 +526,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     // Taken before the new turn is added.
     const history = about
       ? documentHistory(about, past, state.caps?.vision, state.contextLength)
-      : chatHistory(past, hasImage, state.caps?.vision, clean, state.contextLength);
+      : chatHistory(past, hasImage, state.caps?.vision, clean, state.contextLength, activeModelId);
 
     // Mark as streaming before the first await, so a double Enter cannot send twice.
     stopPressed = false;
@@ -723,7 +723,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         // The next question is taken to be about as long as this one.
         const next = about
           ? documentHistory(about, get().turns, get().caps?.vision, sent.nCtx)
-          : chatHistory(get().turns, false, get().caps?.vision, clean, sent.nCtx);
+          : chatHistory(get().turns, false, get().caps?.vision, clean, sent.nCtx, sent.model);
         void readAhead(target, { ...sent, history: next, images: [], audios: [] }).catch((err) =>
           get().appendLog("orchestrator", `Reading ahead failed: ${String(err)}`),
         );

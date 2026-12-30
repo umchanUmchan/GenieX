@@ -81,9 +81,9 @@ const KO = {
   picks: {
     daily: { title: "일상 대화", why: "질문, 글쓰기, 요약에 두루 쓰기 좋습니다." },
     photos: { title: "사진 이해", why: "사진이나 화면을 보여 주고 물어볼 수 있습니다." },
-    photosPc: {
-      title: "사진 이해",
-      why: "사진이나 화면을 보여 주고 물어볼 수 있습니다. 외장 GPU가 없으면 첫 답까지 작은 사진은 10초, 휴대폰 사진이나 문서는 30~40초쯤 걸립니다. 사진 속 대상이나 숫자 계산은 틀릴 수 있습니다.",
+    all: {
+      title: "대화, 문서, 사진을 하나로",
+      why: "이 모델 하나만 받으면 글쓰기, 요약, 문서 질문, 사진 질문을 모두 할 수 있습니다. 모르는 것을 아는 것처럼 답할 때가 있으니 중요한 내용은 확인해 주세요. 외장 GPU가 없으면 사진을 보고 답하기까지 10~40초쯤 걸립니다.",
     },
     photosLight: {
       title: "사진 이해 (작은 모델)",
@@ -246,9 +246,9 @@ const EN: BeginnerText = {
   picks: {
     daily: { title: "Everyday chat", why: "Good for questions, writing and summaries." },
     photos: { title: "Understands photos", why: "Show it a photo or your screen and ask about it." },
-    photosPc: {
-      title: "Understands photos",
-      why: "Show it a photo or your screen and ask about it. Without a graphics card the first answer takes about 10 seconds for a small picture and 30 to 40 for a phone photo or a document. It can be wrong about what is in the picture and about sums.",
+    all: {
+      title: "Chat, documents and photos in one",
+      why: "This one model does writing, summaries, questions about documents and questions about photos. It sometimes answers as if it knew what it does not, so check anything important. Without a graphics card it takes 10 to 40 seconds to answer about a photo.",
     },
     photosLight: {
       title: "Understands photos (small model)",

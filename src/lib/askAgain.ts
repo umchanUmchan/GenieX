@@ -2,7 +2,7 @@
 import type { ChatTurn, ModelCatalogEntry, StoreSnapshot, TargetMode } from "../types/studio";
 import { modelPicks } from "./beginner";
 import { lastAt } from "./replies";
-import { fitsMemory, modelBillions, modelFamily, modelsForTarget, replacementModel } from "./storeLogic";
+import { fitsMemory, isOneForAll, modelBillions, modelFamily, modelsForTarget, replacementModel } from "./storeLogic";
 
 /**
  * A model answers the same question in the same way when nothing is left to chance, and answers
@@ -77,9 +77,9 @@ export function biggerModel(s: {
   const billions = (m: ModelCatalogEntry) => modelBillions(m.id) ?? m.estRamGb / 0.6;
   const least = STEP * (current ? billions(current) : (modelBillions(s.activeModelId) ?? Infinity));
   // Larger is not better at documents by itself: Gemma 4 E4B got 19 of 30 answers right where
-  // Qwen3 4B got 28, and mostly said that what was there was not.
+  // Qwen3 4B got 28, and mostly said that what was there was not. Qwen3.5 4B did well (59 of 62).
   const family = modelFamily(s.activeModelId);
-  const suits = (name: string) => !s.document || (family !== null && modelFamily(name) === family);
+  const suits = (name: string) => !s.document || isOneForAll(name) || (family !== null && modelFamily(name) === family);
   // The small ones made for pictures are poor at other questions: Qwen3-VL-2B calls Busan the capital.
   const fitsQuestion = (m: ModelCatalogEntry) => (m.capabilities.includes("Vision") ? s.vision || billions(m) >= 3 : !s.vision);
   const larger = mine

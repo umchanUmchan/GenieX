@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   modelBillions,
   modelFamily,
+  isOneForAll,
   bestDecodeByContext,
   canonicalModelName,
   chipsetLabel,
@@ -239,5 +240,9 @@ describe("helpers", () => {
       { contextLength: 1024, decodeTps: 21 },
       { contextLength: 4096, decodeTps: 12.9 },
     ]);
+  });
+  it("knows the model for everything by any of its names", () => {
+    for (const id of ["gguf:unsloth/Qwen3.5-4B-GGUF", "local-gguf/unsloth__Qwen3.5-4B-GGUF/Qwen3.5-4B-Q4_0.gguf", "Qwen3.5 4B"]) expect(isOneForAll(id)).toBe(true);
+    for (const id of ["Qwen3-4B-Q4_0", "Qwen3.5-0.8B-Q4_0", "Qwen3-VL-4B-Instruct", "Qwen3.5-14B"]) expect(isOneForAll(id)).toBe(false);
   });
 });

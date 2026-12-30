@@ -124,7 +124,7 @@ describe("a larger model", () => {
   it("is no small photo model when the question has no picture", () => {
     const m06 = gguf("Qwen3-0.6B-Q4_0", 0.4);
     expect(find([m06, vl2, m4], m06)).toEqual({ kind: "ready", model: m4 });
-    expect(find([m06, vl2], m06)).toEqual({ kind: "get", name: "Qwen3 4B" });
+    expect(find([m06, vl2], m06)).toEqual({ kind: "get", name: "Qwen3.5 4B" });
     expect(find([m06, vl4], m06)).toEqual({ kind: "ready", model: vl4 });
   });
 
@@ -135,7 +135,9 @@ describe("a larger model", () => {
 
   it("is only named when it is not on this PC", () => {
     expect(find([m4], m4)).toEqual({ kind: "get", name: "Qwen3 8B" });
-    expect(find([gguf("Qwen3-0.6B-Q4_0", 0.4)], gguf("Qwen3-0.6B-Q4_0", 0.4))).toEqual({ kind: "get", name: "Qwen3 4B" });
+    const m06 = gguf("Qwen3-0.6B-Q4_0", 0.4);
+    expect(find([m06], m06)).toEqual({ kind: "get", name: "Qwen3.5 4B" });
+    expect(find([m06], m06, { ramGb: 7.7 })).toEqual({ kind: "get", name: "Qwen3 4B" });
     expect(find([m4], m4, { snapshot: null })).toEqual({ kind: "checking" });
     expect(find([m4, m8], m8)).toEqual({ kind: "none" });
     expect(find([m4, m8], m4, { target: "remote" })).toEqual({ kind: "none" });
@@ -150,6 +152,12 @@ describe("a larger model", () => {
     expect(find([m4, m8, gemma], m8, doc)).toEqual({ kind: "unlike" });
     expect(find([m4, m8], m8, doc)).toEqual({ kind: "none" });
     expect(find([vl2, m4], vl2, doc)).toEqual({ kind: "ready", model: m4 });
+    // Qwen3.5 4B was tried with documents and did well, whatever was used before.
+    const q35 = gguf("Qwen3.5-4B-Q4_0", 3.3, true);
+    const m06 = gguf("Qwen3-0.6B-Q4_0", 0.4);
+    expect(find([m06, q35], m06, doc)).toEqual({ kind: "ready", model: q35 });
+    expect(find([m06], m06, doc)).toEqual({ kind: "get", name: "Qwen3.5 4B" });
+    expect(find([q35, m8], q35, doc)).toEqual({ kind: "unlike" });
     // A name without a size does not tell its series.
     expect(find([gguf("my-model", 2.4), m8], gguf("my-model", 2.4), doc)).toEqual({ kind: "unlike" });
   });
