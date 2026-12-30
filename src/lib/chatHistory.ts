@@ -1,5 +1,6 @@
 import type { ChatTurn, HistoryMessage } from "../types/studio";
 import { withoutReplaced } from "./replies";
+import { isOneForAll } from "./storeLogic";
 
 /** Messages replayed to the model on each turn, if they also fit in the context. */
 export const MAX_HISTORY_MESSAGES = 12;
@@ -61,6 +62,24 @@ export const INSTRUCTION: HistoryMessage = {
 };
 
 /**
+ * For Qwen3.5 4B when no picture is about. Asked in Korean about 20 kings, books, places and
+ * functions that do not exist, it made up all 20 answers with the words above and 10 to 12 with these;
+ * the same said in English helped far less there. The sentence on writing has to come first:
+ * without it the model would not advertise a café it had not heard of.
+ */
+const CAREFUL = {
+  ko: "질문한 언어로, 분명하게, 같은 말을 되풀이하지 않고 답하세요. 글쓰기, 이름 짓기, 요약, 번역은 부탁받은 대로 해 주세요. 사실을 묻는 질문에서는, 질문에 나온 사람, 책, 영화, 장소, 회사, 제품, 법, 기능을 들어 본 적이 없으면 꾸며 내지 말고, 그것을 모른다고 먼저 말하세요. 잘 아는 것은 그대로 답하세요.",
+  en: "Answer in the language of the question, clearly and without repeating yourself. Do writing, naming, summaries and translations as you are asked. When a question asks for facts about a person, book, film, place, company, product, law or feature that you have never heard of, do not make anything up: say first that you do not know it. Answer what you know well as usual.",
+};
+
+/** The words sent ahead of a text chat with a model that also takes pictures. */
+function instructionFor(model: string, said: string[]): HistoryMessage {
+  if (!isOneForAll(model)) return INSTRUCTION;
+  // By the whole chat, not the last message: other words in front make the engine read it all again.
+  return { role: "system", content: said.some((text) => /[가-힣]/.test(text)) ? CAREFUL.ko : CAREFUL.en };
+}
+
+/**
  * What the model gets to see of the chat so far.
  *
  * Of several replies to one question it sees only the newest one that worked.
@@ -76,6 +95,7 @@ export const INSTRUCTION: HistoryMessage = {
  * @param vision `false` when the model cannot take pictures: then the chat is replayed as text
  * @param prompt the new message
  * @param nCtx the context length of the engine, in tokens
+ * @param model the id of the model that is asked
  */
 export function chatHistory(
   turns: ChatTurn[],
@@ -83,6 +103,7 @@ export function chatHistory(
   vision: boolean | null | undefined,
   prompt: string,
   nCtx: number,
+  model = "",
 ): HistoryMessage[] {
   if (hasImage) return [INSTRUCTION];
   // Errors and empty replies are skipped, and so is a message that was too long to be read.
@@ -97,7 +118,9 @@ export function chatHistory(
   const at = vision === false ? -1 : usable.map((t) => Boolean(t.images?.length)).lastIndexOf(true);
   if (at === -1) {
     const replay = newestThatFit(usable.slice(-MAX_HISTORY_MESSAGES), room, lastRoom).map(text);
-    return vision ? [INSTRUCTION, ...replay] : replay;
+    if (!vision) return replay;
+    const said = [...usable.filter((t) => t.role === "user").map((t) => t.content), prompt];
+    return [instructionFor(model, said), ...replay];
   }
 
   // The picture always stays, with its reply; the oldest turns after them go first. A reply that

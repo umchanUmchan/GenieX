@@ -41,14 +41,18 @@ describe("model picks", () => {
     return { ...s, catalog: { ...s.catalog, entries } };
   };
   const BIG = "gguf:unsloth/Qwen3.5-4B-GGUF";
+  const TEXT = "gguf:unsloth/Qwen3-4B-GGUF";
   const SMALL = "gguf:unsloth/Qwen3-VL-2B-Instruct-GGUF";
   const ids = (picks: { entry: CatalogEntry }[]) => picks.map((p) => p.entry.id);
 
-  it("offers three open models of the catalog on each platform", () => {
-    for (const s of [modelPicks(snap({}), "wos", 32), modelPicks(pc(), "x64", 32), modelPicks(pc(), "x64", 7.7)]) {
-      expect(s).toHaveLength(3);
-      expect(s.every((p) => !p.entry.gated)).toBe(true);
-    }
+  it("offers only open models of the catalog, first the one to start with", () => {
+    const first = (picks: { entry: CatalogEntry; kind: string }[]) => {
+      expect(picks.every((p) => !p.entry.gated)).toBe(true);
+      return picks.map((p) => p.kind);
+    };
+    expect(first(modelPicks(snap({}), "wos", 32))).toEqual(["daily", "photos", "light"]);
+    expect(first(modelPicks(pc(), "x64", 32))).toEqual(["all", "tiny"]);
+    expect(first(modelPicks(pc(), "x64", 7.7))).toEqual(["daily", "photosLight", "tiny"]);
   });
   it("leaves out what is installed or cannot be obtained", () => {
     const installed = modelPicks(snap({ geniexModels: [{ name: "qualcomm/Qwen3-4B-Instruct-2507" }] }), "wos", 7.7);
@@ -66,21 +70,25 @@ describe("model picks", () => {
     expect(strong("qualcomm/Qwen3-1.7B", 32)).toBe(false);
     expect(strong("qualcomm/Qwen3-8B", 32)).toBe(false);
   });
-  it("offers the better photo model unless the PC has little memory", () => {
+  it("offers one model for everything unless the PC has little memory", () => {
     for (const ram of [null, 11.7, 15.7]) {
-      expect(ids(modelPicks(pc(), "x64", ram))).toContain(BIG);
+      expect(ids(modelPicks(pc(), "x64", ram))[0]).toBe(BIG);
       expect(ids(modelPicks(pc(), "x64", ram))).not.toContain(SMALL);
+      expect(ids(modelPicks(pc(), "x64", ram))).not.toContain(TEXT);
     }
-    expect(ids(modelPicks(pc(), "x64", 7.7))).toContain(SMALL);
+    expect(ids(modelPicks(pc(), "x64", 7.7))).toEqual(expect.arrayContaining([TEXT, SMALL]));
     expect(ids(modelPicks(pc(), "x64", 7.7))).not.toContain(BIG);
   });
-  it("offers whoever has the smaller photo model the better one, never the reverse", () => {
-    expect(ids(modelPicks(pc(SMALL), "x64", 15.7))).toContain(BIG);
-    for (const have of [[SMALL], [BIG]]) {
-      const offered = ids(modelPicks(pc(...have), "x64", 7.7));
-      expect(offered).not.toContain(SMALL);
-      expect(offered).not.toContain(BIG);
-    }
+  it("offers whoever has the smaller models the one for everything, never the reverse", () => {
+    expect(ids(modelPicks(pc(SMALL, TEXT), "x64", 15.7))[0]).toBe(BIG);
+    const offered = ids(modelPicks(pc(BIG), "x64", 7.7));
+    expect(offered).not.toContain(SMALL);
+    expect(offered).not.toContain(TEXT);
+    expect(ids(modelPicks(pc(SMALL), "x64", 7.7))).not.toContain(BIG);
+  });
+  it("offers the strong model next to the one for everything", () => {
+    const have = { ...pc(BIG), ggufs: [{ id: "local-gguf/Qwen3.5-4B-Q4_0", fileName: "", path: "", sizeGb: 3.3, vision: true }] };
+    expect(modelPicks(have, "x64", 15.7).map((p) => p.kind)).toEqual(["tiny", "strong"]);
   });
 });
 

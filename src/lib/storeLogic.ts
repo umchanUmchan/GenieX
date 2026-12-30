@@ -188,6 +188,11 @@ export function modelFamily(id: string): string | null {
   return size > 0 ? name.slice(0, size).toLowerCase().replace(/[_ ]/g, "-").replace(/-vl$/, "") : null;
 }
 
+/** The model recommended for chat, documents and pictures alike, in any file size or folder. */
+export function isOneForAll(id: string): boolean {
+  return /qwen3\.5[-_ ]4b(?![a-z\d])/i.test(id);
+}
+
 /** Whether a model file of this size leaves Windows and other programs enough room. */
 export function fitsMemory(sizeGb: number, ramGb: number | null): boolean {
   return ramGb === null || sizeGb + 2 <= ramGb * 0.8;
