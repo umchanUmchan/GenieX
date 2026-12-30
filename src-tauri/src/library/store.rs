@@ -136,8 +136,11 @@ pub struct Hit {
 
 #[derive(Debug, Default)]
 pub struct Query {
+    /// As it was asked, for the search model.
     pub question: String,
-    /// The question before: "그럼 잔금은요?" says little by itself.
+    /// The question without words such as "문서에서 찾아 줘".
+    pub words: String,
+    /// The same of the question before: "그럼 잔금은요?" says little by itself.
     pub before: String,
     pub vector: Option<Vec<f32>>,
     /// Only this file.
@@ -572,7 +575,7 @@ impl Store {
     /// Passages that share words with the question, the best first.
     fn by_words(&self, q: &Query, file: Option<i64>) -> Result<Vec<i64>> {
         let mut score: HashMap<i64, f64> = HashMap::new();
-        for (part, weight) in [(&q.question, 1.0), (&q.before, 0.3)] {
+        for (part, weight) in [(&q.words, 1.0), (&q.before, 0.3)] {
             let words: HashSet<String> = terms(part).into_iter().collect();
             if words.is_empty() {
                 continue;

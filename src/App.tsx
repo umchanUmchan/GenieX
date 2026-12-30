@@ -11,6 +11,7 @@ import { ConsoleDrawer } from "./components/ConsoleDrawer";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ExplorerPane } from "./components/ExplorerPane";
 import { InspectorPane } from "./components/InspectorPane";
+import { LibraryView } from "./components/library/LibraryView";
 import { RuntimeSetupModal } from "./components/RuntimeSetupModal";
 import { MonitorWindow } from "./components/MonitorWindow";
 import { ModelStoreView } from "./components/ModelStoreView";
@@ -27,6 +28,7 @@ import type { WorkbenchTab } from "./types/studio";
 
 const TABS: { id: WorkbenchTab; label: string }[] = [
   { id: "chat", label: "Playground.chat" },
+  { id: "library", label: "My_Docs.search" },
   { id: "arena", label: "Arena_Bench.cmp" },
   { id: "models", label: "AIHub_Registry.json" },
   { id: "cloud", label: "Cloud_Jobs.qai" },
@@ -132,6 +134,11 @@ export function App() {
           <div className="flex-1 min-h-0 flex flex-col">
             {kept("chat", <ChatPlayground />)}
             {kept("arena", <ArenaView />)}
+            {activeTab === "library" && (
+              <ErrorBoundary name="library">
+                <LibraryView />
+              </ErrorBoundary>
+            )}
             {activeTab === "models" && (
               <ErrorBoundary key={`models-${uiMode}`} name="models">
                 {beginner ? <BeginnerModels /> : <ModelStoreView />}

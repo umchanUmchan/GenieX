@@ -1,12 +1,13 @@
-import { Box, MessageSquare, Plus, Settings, Trash2 } from "lucide-react";
+import { Box, FolderSearch, MessageSquare, Plus, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useStudioStore } from "../../stores/useStudioStore";
 import type { WorkbenchTab } from "../../types/studio";
 import { bigPlain } from "./ui";
 import { useBeginnerText } from "./useBeginnerText";
 
-const PAGES: { id: WorkbenchTab; label: "chat" | "models" | "settings"; Icon: typeof MessageSquare }[] = [
+const PAGES: { id: WorkbenchTab; label: "chat" | "library" | "models" | "settings"; Icon: typeof MessageSquare }[] = [
   { id: "chat", label: "chat", Icon: MessageSquare },
+  { id: "library", label: "library", Icon: FolderSearch },
   { id: "models", label: "models", Icon: Box },
   { id: "settings", label: "settings", Icon: Settings },
 ];

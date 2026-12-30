@@ -45,7 +45,7 @@ async fn settle(library: &Arc<Library>) {
 }
 
 async fn names(library: &Arc<Library>, question: &str) -> Vec<String> {
-    let found = library.search(Query { question: question.into(), limit: 8, ..Default::default() }).await.unwrap();
+    let found = library.search(Query { words: question.into(), limit: 8, ..Default::default() }).await.unwrap();
     assert!(!found.by_meaning);
     let mut names: Vec<String> = found.hits.into_iter().map(|h| h.file.name).collect();
     names.dedup();
@@ -79,7 +79,7 @@ async fn reads_a_folder_and_follows_its_changes() {
     dir.put("출장.md", "출장비는 돌아온 뒤 5일 안에 청구한다.");
     library.look();
     assert_eq!(names(&library, "출장비 청구").await, ["출장.md"]);
-    let found = library.search(Query { question: "회의".into(), limit: 8, ..Default::default() }).await.unwrap();
+    let found = library.search(Query { words: "회의".into(), limit: 8, ..Default::default() }).await.unwrap();
     assert!(found.hits[0].passage.text.contains("수요일"));
     std::fs::remove_file(dir.0.join("자료/출장.md")).unwrap();
     library.look();
@@ -98,7 +98,7 @@ async fn waits_while_a_reply_is_written_but_not_for_long_at_a_question() {
     let library = dir.library();
     library.add_folder(&dir.0.join("자료")).unwrap();
     let running = tokio::spawn(library.clone().run(Arc::new(|| true)));
-    let search = library.search(Query { question: "회의".into(), limit: 8, ..Default::default() });
+    let search = library.search(Query { words: "회의".into(), limit: 8, ..Default::default() });
     let found = tokio::time::timeout(Duration::from_secs(5), search).await.expect("a question is answered").unwrap();
     assert!(found.hits.is_empty());
     running.abort();

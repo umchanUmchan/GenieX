@@ -11,6 +11,7 @@ import {
   fetchHardwareInfo,
   fetchModelCatalog,
   fetchRuntimeStatus,
+  librarySearch,
   listenRuntimeLog,
   modelCapabilities,
   readAhead,
@@ -23,10 +24,12 @@ import { isTauri } from "@tauri-apps/api/core";
 import { installedModels, modelsForTarget, replacementModel } from "../lib/storeLogic";
 import { loadSettings, saveSettings, settingsChanged, thinkIsSaved } from "../lib/settings";
 import { requestDevice } from "../lib/device";
-import { answerSources, documentHistory, documentRequest, quoteFor, withoutCitations } from "../lib/document";
-import { AGAIN_TEMPERATURE, lastQuestion, withoutDocument } from "../lib/askAgain";
+import { answerSources, documentHistory, documentRequest, fits, quoteFor, withoutCitations, type DocumentRequest } from "../lib/document";
+import { aboutOther, AGAIN_TEMPERATURE, lastQuestion } from "../lib/askAgain";
+import { libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, searchable, type LibraryRequest } from "../lib/library";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
+import { useLibraryStore } from "./useLibraryStore";
 import { replyRecorder } from "./useTelemetryStore";
 import type {
   AnswerSources,
@@ -94,6 +97,8 @@ interface StudioState {
   turns: ChatTurn[];
   /** Questions are about this document until it is taken off or another chat is opened. */
   document: AttachedDocument | null;
+  /** Questions are about all of "내 문서". Never together with `document`. */
+  library: boolean;
   logs: LogLine[];
   init: () => Promise<void>;
   refreshHardware: () => Promise<void>;
@@ -140,11 +145,12 @@ interface StudioState {
   /**
    * Answers the last question again, with a larger model if one is given. Chats go on with that
    * model, unless it gives no answer: then the one before comes back and the result says why.
-   * With `noDocument` the document is taken off and the question is no longer about it.
+   * `about` changes what the question is about: no document any more, or the one attached now.
    */
-  askAgain: (bigger?: ModelCatalogEntry, noDocument?: boolean) => Promise<"failed" | "stopped" | null>;
+  askAgain: (bigger?: ModelCatalogEntry, about?: "nothing" | "document") => Promise<"failed" | "stopped" | null>;
   stopStreaming: () => Promise<void>;
   setDocument: (document: AttachedDocument | null) => void;
+  setLibrary: (on: boolean) => void;
   appendLog: (source: string, message: string) => void;
 }
 
@@ -236,6 +242,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   activeSessionId: null,
   turns: [],
   document: null,
+  library: false,
   logs: [
     {
       id: "l-0",
@@ -364,7 +371,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       set({ uiMode, openPane: null, activeTab: activeTab === "settings" ? "chat" : activeTab });
       return;
     }
-    set({ uiMode, openPane: null, setupOpen: false, activeTab: activeTab === "models" ? "models" : "chat" });
+    set({ uiMode, openPane: null, setupOpen: false, activeTab: activeTab === "models" || activeTab === "library" ? activeTab : "chat" });
     // The beginner screen cannot change these, so give it the ones that fit this PC.
     const own: TargetMode = hardware?.isWosArm64 ? "wos" : "x64";
     if (hardware && target !== own) setTarget(own);
@@ -416,31 +423,32 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   newSession: () => {
     if (get().isStreaming) return;
-    set({ activeSessionId: null, turns: [], document: null, activeTab: "chat", openPane: null });
+    set({ activeSessionId: null, turns: [], document: null, library: false, activeTab: "chat", openPane: null });
   },
 
   openSession: async (id) => {
     if (get().isStreaming) return;
     try {
       const rows = await dbLoadMessages(id);
+      const turns: ChatTurn[] = rows.map((m) => ({
+        id: m.id,
+        role: m.role,
+        ...unpackReply(m.content),
+        reasoning: m.reasoning ?? undefined,
+        attachmentLabel: m.attachmentLabel ?? undefined,
+        engineBadge: m.engineBadge ?? undefined,
+        ttftMs: m.ttftMs ?? undefined,
+        decodeTps: m.decodeTps ?? undefined,
+        totalTokens: m.totalTokens ?? undefined,
+        sources: unpackSources(m.sources),
+      }));
       set({
         activeSessionId: id,
         activeTab: "chat",
         openPane: null,
         // Clicking the open chat again changes nothing; another one was about something else.
-        ...(id === get().activeSessionId ? {} : { document: null }),
-        turns: rows.map((m) => ({
-          id: m.id,
-          role: m.role,
-          ...unpackReply(m.content),
-          reasoning: m.reasoning ?? undefined,
-          attachmentLabel: m.attachmentLabel ?? undefined,
-          engineBadge: m.engineBadge ?? undefined,
-          ttftMs: m.ttftMs ?? undefined,
-          decodeTps: m.decodeTps ?? undefined,
-          totalTokens: m.totalTokens ?? undefined,
-          sources: unpackSources(m.sources),
-        })),
+        ...(id === get().activeSessionId ? {} : { document: null, library: Boolean(lastQuestion(turns)?.library) }),
+        turns,
       });
     } catch (err) {
       get().appendLog("storage", `Failed to open session: ${String(err)}`);
@@ -454,15 +462,17 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       await dbDeleteSession(id);
       set((s) => ({
         sessions: s.sessions.filter((x) => x.id !== id),
-        ...(s.activeSessionId === id ? { activeSessionId: null, turns: [], document: null } : {}),
+        ...(s.activeSessionId === id ? { activeSessionId: null, turns: [], document: null, library: false } : {}),
       }));
     } catch (err) {
       get().appendLog("storage", `Failed to delete session: ${String(err)}`);
     }
   },
 
+  setLibrary: (library) => set((s) => ({ library, document: library ? null : s.document })),
+
   setDocument: (document) => {
-    set({ document });
+    set((s) => ({ document, library: s.library && !document }));
     const { backendMode, target, isStreaming, activeModelId, powerMode, contextLength, language, turns, caps, temperature } = get();
     if (!document || backendMode === "mock" || isStreaming || powerMode === "efficiency") return;
     // A short document is read while the question is being typed. The words here only choose the
@@ -504,17 +514,20 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const last = opts?.again ? lastQuestion(state.turns) : null;
     // What was said before the question.
     const past = last ? state.turns.slice(0, last.at) : state.turns;
-    const tries = state.turns.slice(past.length).filter((t) => t.role === "assistant" && t.content.trim()).length;
 
     // A question with a picture or a recording is about that, not about the document. One that is
     // asked again is still about what it was about, whatever is attached by now.
-    const about =
-      state.document && !hasImage && !audios.length && (!last || last.document?.name === state.document.name)
-        ? documentRequest(state.document, clean, past, state.contextLength, tries)
-        : null;
+    const alone = !hasImage && !audios.length;
+    const doc = alone && (!last || last.document?.name === state.document?.name) ? state.document : null;
+    const inLibrary = alone && state.library && backendMode === "live" && (!last || last.library);
+    // Replies it has had, for a document those about this one: the question may have been about
+    // another before.
+    const tries = state.turns
+      .slice(past.length)
+      .filter((t) => t.role === "assistant" && t.content.trim() && (!doc || t.sources?.name === doc.name)).length;
 
     const attachmentLabel =
-      (about ? `DOC ${about.document.name}` : undefined) ??
+      (doc ? `DOC ${doc.name}` : inLibrary ? `DOCS ${searchable(useLibraryStore.getState().status)}` : undefined) ??
       opts?.attachmentLabel ??
       (hasImage && hasAudio
         ? `BASE64_IMAGE x${images.length} + WHISPER_STT`
@@ -523,11 +536,6 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           : hasAudio
             ? "WHISPER_STT · mic_16k.wav"
             : undefined);
-
-    // Taken before the new turn is added.
-    const history = about
-      ? documentHistory(about, past, state.caps?.vision, state.contextLength)
-      : chatHistory(past, hasImage, state.caps?.vision, clean, state.contextLength, activeModelId);
 
     // Mark as streaming before the first await, so a double Enter cannot send twice.
     stopPressed = false;
@@ -582,11 +590,6 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       }
     }
 
-    get().appendLog(
-      "ipc_channel",
-      `POST ${backendMode === "mock" ? "mock" : "live"} stream target=${target} model=${activeModelId} history=${history.length}`,
-    );
-
     let looped = false;
     const apply = (raw: StreamChunk) => {
       // What still arrives after the stop is more of the same.
@@ -624,8 +627,28 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
     stopSpeaking();
     let sent: ChatRequestPayload | undefined;
+    let about: DocumentRequest | LibraryRequest | null = null;
     try {
-      if (backendMode === "mock") {
+      if (inLibrary) {
+        about = libraryRequest(await librarySearch(libraryQuery(clean, past, tries)), clean, state.contextLength, tries);
+      } else if (doc) {
+        // "내 문서" may know this file, and then finds more in it than its words show.
+        const search = doc.path && !fits(doc, state.contextLength) && backendMode === "live";
+        const found = search ? await librarySearch(libraryQuery(clean, past, tries, doc.path)).catch(() => null) : null;
+        about = documentRequest(doc, clean, past, state.contextLength, tries, found ? placesIn(doc, found) : []);
+      }
+      const history = about
+        ? documentHistory(about, past, state.caps?.vision, state.contextLength)
+        : chatHistory(past, hasImage, state.caps?.vision, clean, state.contextLength, activeModelId);
+      get().appendLog("ipc_channel", `POST ${backendMode} stream target=${target} model=${activeModelId} history=${history.length}`);
+
+      if (stopPressed) {
+        // Stopped while the documents were searched: the model is not asked.
+      } else if (inLibrary && about && !about.shown.length) {
+        set((s) => ({
+          turns: s.turns.map((t) => (t.id === assistantId ? { ...t, content: nothingFound(clean), engineBadge: "My_Docs" } : t)),
+        }));
+      } else if (backendMode === "mock") {
         await streamMockChat(
           { target, modelId: activeModelId, prompt: clean, hasImage, hasAudio },
           apply,
@@ -640,7 +663,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           history,
           images,
           audios,
-          temperature: last ? Math.max(temperature, AGAIN_TEMPERATURE) : temperature,
+          temperature: tries ? Math.max(temperature, AGAIN_TEMPERATURE) : temperature,
           nCtx: state.contextLength,
           powerMode: state.powerMode,
           enableThink: state.enableThink && !about,
@@ -694,7 +717,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       const reply = get().turns.find((t) => t.id === assistantId);
       if (about && reply?.content.trim()) {
         const content = quoteFor(about, splitAnswer(reply.content)) ?? reply.content;
-        const sources = answerSources(about, splitAnswer(content));
+        const sources = "hits" in about ? librarySources(about, splitAnswer(content)) : answerSources(about, splitAnswer(content));
         set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, content, sources } : t)) }));
       }
       const final = get().turns.find((t) => t.id === assistantId);
@@ -735,13 +758,15 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     }
   },
 
-  askAgain: async (bigger, noDocument) => {
+  askAgain: async (bigger, about) => {
     if (get().isStreaming) return null;
-    if (noDocument) set((s) => ({ document: null, turns: withoutDocument(s.turns) }));
+    if (about === "nothing") set((s) => ({ document: null, library: false, turns: aboutOther(s.turns, null) }));
+    if (about === "document") set((s) => (s.document ? { turns: aboutOther(s.turns, s.document.name) } : {}));
     const { turns, activeModelId, activeModelLane, document } = get();
     const last = lastQuestion(turns);
     // Asked about a document that is gone, the reply would be made up.
     if (!last || (last.document && last.document.name !== document?.name)) return null;
+    if (last.library) get().setLibrary(true);
     if (bigger) {
       get().selectModel(bigger);
       // Whether pictures go along depends on what the new model can take.

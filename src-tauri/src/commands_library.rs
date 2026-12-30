@@ -69,6 +69,7 @@ pub async fn library_use_battery(state: State<'_, AppState>) -> Result<(), Strin
 #[serde(rename_all = "camelCase")]
 pub struct Question {
     question: String,
+    words: String,
     before: String,
     /// Only in this file.
     path: Option<String>,
@@ -77,8 +78,8 @@ pub struct Question {
 
 #[tauri::command]
 pub async fn library_search(state: State<'_, AppState>, query: Question) -> Result<Found, String> {
-    let Question { question, before, path, limit } = query;
-    state.library.search(Query { question, before, path, limit: limit.min(50), vector: None }).await
+    let Question { question, words, before, path, limit } = query;
+    state.library.search(Query { question, words, before, path, limit: limit.min(50), vector: None }).await
 }
 
 #[tauri::command]

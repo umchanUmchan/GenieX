@@ -73,8 +73,8 @@ fn filled(dir: &Dir, files: &[(&str, &[&str])]) -> (Store, i64, Vec<Found>) {
     (store, id, found)
 }
 
-fn ask(store: &Store, question: &str) -> Vec<String> {
-    let hits = store.search(&Query { question: question.into(), limit: 8, ..Default::default() }).unwrap();
+fn ask(store: &Store, words: &str) -> Vec<String> {
+    let hits = store.search(&Query { words: question.into(), limit: 8, ..Default::default() }).unwrap();
     hits.into_iter().map(|h| h.passage.text).collect()
 }
 
@@ -106,17 +106,17 @@ fn finds_words_as_they_are_written() {
     // Every word a user can type is only a word.
     assert!(ask(&store, "\"AND NOT* (^t:").is_empty());
     assert!(ask(&store, "?!").is_empty());
-    let hits = store.search(&Query { question: "점검".into(), limit: 8, ..Default::default() }).unwrap();
+    let hits = store.search(&Query { words: "점검".into(), limit: 8, ..Default::default() }).unwrap();
     assert_eq!((hits[0].file.place.as_str(), hits[0].file.name.as_str(), hits[0].seq), ("업무 › 인사", "안내.pdf", 1));
     // One file only.
     let path = hits[0].file.path.clone();
     let only = |path: &str| {
-        let q = Query { question: "계약금 점검".into(), path: Some(path.into()), limit: 8, ..Default::default() };
+        let q = Query { words: "계약금 점검".into(), path: Some(path.into()), limit: 8, ..Default::default() };
         store.search(&q).unwrap().len()
     };
     assert_eq!((only(&path), only("elsewhere")), (1, 0));
     // The question before counts, but less.
-    let q = Query { question: "수리는?".into(), before: "계약금".into(), limit: 8, ..Default::default() };
+    let q = Query { words: "수리는?".into(), before: "계약금".into(), limit: 8, ..Default::default() };
     let texts: Vec<String> = store.search(&q).unwrap().into_iter().map(|h| h.passage.text).collect();
     assert_eq!(texts, ["임대인은 수리한다.", "계약금은 1,540만 원이다."]);
 }
@@ -174,7 +174,7 @@ fn a_renamed_file_is_not_read_again() {
     renamed.size = found[0].size;
     store.take_listing(vec![(id, listing(&[renamed]))], 100).unwrap();
     assert!(store.waiting(9).unwrap().is_empty());
-    let hits = store.search(&Query { question: "내용".into(), limit: 8, ..Default::default() }).unwrap();
+    let hits = store.search(&Query { words: "내용".into(), limit: 8, ..Default::default() }).unwrap();
     assert_eq!((hits.len(), hits[0].file.name.as_str()), (1, "b.txt"));
 }
 
@@ -282,7 +282,7 @@ fn searches_by_meaning_and_shows_a_copy_once() {
     let waiting = store.waiting(9).unwrap();
     store.save_file(&waiting[0], Some("h"), read("a.txt", same)).unwrap();
     understand(&mut store, |t| if t.contains("연차") { vec![0.9, 0.1] } else if t.contains("휴무") { vec![0.7, 0.3] } else { vec![0.0, 1.0] });
-    let q = Query { question: "휴가".into(), vector: Some(vec![1.0, 0.0]), limit: 8, ..Default::default() };
+    let q = Query { words: "휴가".into(), vector: Some(vec![1.0, 0.0]), limit: 8, ..Default::default() };
     let hits = store.search(&q).unwrap();
     let texts: Vec<&str> = hits.iter().map(|h| h.passage.text.as_str()).collect();
     assert_eq!(texts, ["연차는 15일이다.", "휴무 안내", "출장비 규정"]);
