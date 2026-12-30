@@ -251,7 +251,9 @@ export interface LibraryStatus {
   problemCount: number;
   problems: { name: string; path: string; error: LibraryErrorCode }[];
   bytes: number;
-  meaning: "unavailable" | "noEngine" | "noModel" | "working" | "battery" | "failed" | "paused" | "ready";
+  meaning: "noEngine" | "noModel" | "working" | "battery" | "failed" | "paused" | "ready";
+  /** The program that runs the search model is still to be downloaded with it. */
+  engineToo: boolean;
   secondsLeft: number | null;
   tooMany: boolean;
   maxFiles: number;

@@ -478,6 +478,63 @@ pub struct ReleaseAsset {
     pub sha256: Option<String>,
 }
 
+impl ReleaseAsset {
+    /// From an entry of `assets` in a GitHub release JSON.
+    pub fn from_json(asset: &Value) -> Option<Self> {
+        Some(Self {
+            name: asset["name"].as_str()?.to_string(),
+            url: asset["browser_download_url"].as_str()?.to_string(),
+            size: asset["size"].as_u64().unwrap_or(0),
+            sha256: asset["digest"].as_str().and_then(|d| d.strip_prefix("sha256:")).map(str::to_string),
+        })
+    }
+}
+
+/// Downloads what `select` finds in the newest release that has it, checks it against the SHA256
+/// published by GitHub, and unpacks the folder that holds `exe_name` into `dir`. Returns the
+/// number of files and the size of the download. The caller reports that it is done.
+pub async fn install_release(
+    releases_api: &str,
+    select: impl Fn(&Value) -> Result<ReleaseAsset, String>,
+    exe_name: &str,
+    dir: &Path,
+    progress: ProgressSink<'_>,
+    cancel: Arc<Notify>,
+) -> Result<(usize, u64), String> {
+    let client = download_client("GenieXStudio-RuntimeInstaller")?;
+    progress(InstallProgress { stage: "resolve".into(), downloaded: 0, total: None, message: format!("Looking for the newest release with {exe_name}") });
+    let lookup = async {
+        client
+            .get(releases_api)
+            .header("Accept", "application/vnd.github+json")
+            .send()
+            .await
+            .and_then(|r| r.error_for_status())
+            .map_err(|e| format!("GitHub release lookup failed: {e}"))?
+            .json::<Value>()
+            .await
+            .map_err(|e| format!("GitHub release JSON invalid: {e}"))
+    };
+    let releases = tokio::select! {
+        biased;
+        _ = cancel.notified() => return Err("cancelled".to_string()),
+        r = lookup => r?,
+    };
+    let asset = first_release_with(&releases, select)?;
+    let sha = asset.sha256.clone().ok_or(
+        "GitHub did not publish a SHA256 digest for this asset, so it cannot be verified. Download the ZIP manually and use Import ZIP.",
+    )?;
+    let tmp_dir = dir.join(".download");
+    tokio::fs::create_dir_all(&tmp_dir).await.map_err(|e| e.to_string())?;
+    let zip_path = tmp_dir.join(&asset.name);
+    let file = modelstore::HfFile { path: asset.name.clone(), size: asset.size, sha256: Some(sha) };
+    modelstore::download_one(&client, &asset.url, None, &zip_path, &file, 0, asset.size, progress, &cancel).await?;
+    progress(InstallProgress { stage: "extract".into(), downloaded: asset.size, total: Some(asset.size), message: format!("Extracting {}", asset.name) });
+    let files = extract_zip_around(&zip_path, dir, exe_name);
+    let _ = std::fs::remove_file(&zip_path);
+    Ok((files?, asset.size))
+}
+
 /// Walks a GitHub releases list (newest first, drafts skipped) and returns what `select`
 /// finds in the first release that has it. A single release object works too.
 pub fn first_release_with<T>(
@@ -1148,6 +1205,56 @@ mod tests {
         }
         assert!(extract_runtime_zip(&bad, &tmp.join("rt2")).is_err());
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[tokio::test]
+    async fn installs_a_release_only_when_it_is_what_was_published() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let tmp = temp_dir("release");
+        let zip_path = tmp.join("made.zip");
+        let mut w = zip::ZipWriter::new(std::fs::File::create(&zip_path).unwrap());
+        let opt = zip::write::SimpleFileOptions::default();
+        for name in ["bin/tool.exe", "bin/tool.dll"] {
+            w.start_file(name, opt).unwrap();
+            w.write_all(b"MZ").unwrap();
+        }
+        w.finish().unwrap();
+        let zip = std::fs::read(&zip_path).unwrap();
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let release = |sha: &str| {
+            json!([{ "assets": [{ "name": "tool.zip", "browser_download_url": format!("{base}/tool.zip"),
+                "size": zip.len(), "digest": format!("sha256:{sha}") }] }])
+            .to_string()
+            .into_bytes()
+        };
+        let (good, bad) = (release(&format!("{:x}", Sha256::digest(&zip))), release(&"0".repeat(64)));
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut buf = [0u8; 4096];
+                let n = socket.read(&mut buf).await.unwrap_or(0);
+                let head = String::from_utf8_lossy(&buf[..n]).to_string();
+                let body = if head.starts_with("GET /good") { &good } else if head.starts_with("GET /bad") { &bad } else { &zip };
+                let _ = socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).as_bytes()).await;
+                let _ = socket.write_all(body).await;
+            }
+        });
+
+        let select = |r: &Value| ReleaseAsset::from_json(&r["assets"][0]).ok_or_else(|| "none".to_string());
+        let dir = tmp.join("engine");
+        let install = |api: String, cancel: Arc<Notify>| {
+            let dir = dir.clone();
+            async move { install_release(&api, select, "tool.exe", &dir, &|_| {}, cancel).await }
+        };
+        assert!(install(format!("{base}/bad"), Arc::new(Notify::new())).await.is_err());
+        assert!(!dir.join("tool.exe").exists());
+        let cancelled = Arc::new(Notify::new());
+        cancelled.notify_one();
+        assert_eq!(install(format!("{base}/good"), cancelled).await.unwrap_err(), "cancelled");
+        assert_eq!(install(format!("{base}/good"), Arc::new(Notify::new())).await.unwrap().0, 2);
+        assert!(dir.join("tool.exe").is_file() && dir.join("tool.dll").is_file());
+        std::fs::remove_dir_all(tmp).unwrap();
     }
 
     #[cfg(windows)]

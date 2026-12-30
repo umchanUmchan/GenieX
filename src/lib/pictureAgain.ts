@@ -7,16 +7,64 @@
  * Tried with Qwen3.5 4B: with these words it declined all 23 questions about a document and answered
  * 22 of 25 about a picture. Asked without them it answered the former from general knowledge.
  */
-import type { AnswerSources } from "../types/studio";
+import type { AnswerSources, ChatTurn, HistoryMessage, TargetMode } from "../types/studio";
 import type { DocumentRequest } from "./document";
 import { answerSources } from "./document";
 import { librarySources, saysNotThere, type LibraryRequest } from "./library";
+import { isOneForAll } from "./storeLogic";
 
 /** Goes after the question. */
 export const pictureOnly = (question: string) =>
   /[가-힣]/.test(question)
     ? '(앞의 사진을 보고 답하세요. 질문이 사진에 관한 것이 아니면 "사진에서 알 수 없습니다."라고만 답하세요.)'
     : '(Answer from the picture above. If the question is not about the picture, reply only "The picture does not tell.")';
+
+/**
+ * On the Snapdragon NPU, Qwen3-VL-4B took the words above for the answer: it declined 10 of 10
+ * questions about a picture. Without them it answers, but makes things up for the other questions.
+ * So there it is first asked which of the two a question is about, and then the question alone.
+ */
+export function sortsFirst(target: TargetMode, model: string): boolean {
+  return target === "wos" && !isOneForAll(model);
+}
+
+/** Longer descriptions are cut: what a picture shows, and what a document is, is said at the start. */
+const DESCRIBED_CHARS = 300;
+const described = (text: string) => Array.from(text).slice(0, DESCRIBED_CHARS).join("");
+
+/** The title and the headings. With the title alone "주차비 지원돼?" was taken for one about a picture. */
+function whatItIs(about: DocumentRequest): string {
+  const { title, passages } = about.document;
+  const heads = [...new Set(passages.map((p) => p.head).filter(Boolean))].join(", ");
+  return described(heads ? `${title} (${heads})` : title);
+}
+
+/**
+ * Asks whether a question is about the picture or the document. The picture is described in the words
+ * of the model's own reply to it, so that it need not be read again.
+ *
+ * @param view the chat the model would answer from, with the picture in it
+ */
+export function whichOne(question: string, view: HistoryMessage[], about: DocumentRequest): string {
+  const at = view.map((m) => Boolean(m.images?.length)).lastIndexOf(true);
+  const seen = described(view[at + 1]?.content ?? "");
+  const document = whatItIs(about);
+  return /[가-힣]/.test(question)
+    ? `사진 한 장과 문서 하나를 놓고 나누는 대화입니다.\n사진 설명: ${seen}\n문서: ${document}\n\n질문: ${question}\n\n이 질문은 사진에 대한 질문입니까, 문서에 대한 질문입니까? "사진" 또는 "문서"라고만 답하세요.`
+    : `This is a chat about one picture and one document.\nThe picture: ${seen}\nThe document: ${document}\n\nQuestion: ${question}\n\nIs this question about the picture or about the document? Reply only "picture" or "document".`;
+}
+
+/** Anything but a clear "picture" counts as the document: then "not in the document" stays. */
+export const saysPicture = (reply: string) => /^[^\p{L}]*(사진|(the )?picture)/iu.test(reply) && !/문서|document/i.test(reply);
+
+/**
+ * The chat without the questions that a document was asked. A model that has just said twice that
+ * something is not there goes on saying so.
+ */
+export function withoutDocumentQuestions(turns: ChatTurn[]): ChatTurn[] {
+  const document = (t?: ChatTurn) => Boolean(t?.sources && !t.sources.fromPicture);
+  return turns.filter((t, i) => !document(t) && !(t.role === "user" && document(turns[i + 1])));
+}
 
 /**
  * The reply declines. It does so in other words too ("사진에서 이자율을 확인할 수 없습니다"), and a

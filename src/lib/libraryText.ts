@@ -37,6 +37,7 @@ const KO = {
   meaningFacts: "권장 · 278MB · 한 번만 내려받기",
   meaningNote: '"벌금"이라고 물어도 "지체상금"을 찾고, 영어 문서도 한국어로 물을 수 있습니다.',
   meaningFrom: "Google EmbeddingGemma · 이용 약관을 읽고 동의한 뒤 내려받습니다",
+  meaningEngine: "이 PC에서는 모델을 돌리는 작은 프로그램(llama.cpp)도 함께 받습니다",
   meaningGet: "약관 보고 받기",
   meaningWithout: "받지 않아도 단어로 찾기는 바로 쓸 수 있습니다.",
   meaningReady: "준비됐습니다. 질문과 다른 말로 쓰인 내용도 찾습니다.",
@@ -47,7 +48,6 @@ const KO = {
   meaningFailed: "뜻으로 찾기가 멈췄습니다. 단어로 찾기는 그대로 됩니다.",
   meaningAgain: "다시 해 보기",
   meaningNoEngine: "AI 실행 프로그램(llama.cpp)을 준비한 뒤에 쓸 수 있습니다. 그때까지는 단어로 찾습니다.",
-  meaningUnavailable: "Snapdragon PC에서는 아직 단어로 찾기만 쓸 수 있습니다. 문서에 쓰인 말을 그대로 넣어 물어보세요.",
   modelRemove: "모델 지우기",
   modelRemoveAsk: "지울까요? 다시 쓰려면 278MB를 새로 받아야 합니다.",
 
@@ -110,6 +110,7 @@ const EN: LibraryText = {
   meaningFacts: "Recommended · 278 MB · downloaded once",
   meaningNote: 'Asking about a "fine" also finds a "penalty", and Korean documents can be asked about in English.',
   meaningFrom: "Google EmbeddingGemma · downloaded after you read and accept its terms",
+  meaningEngine: "On this PC a small program that runs the model (llama.cpp) is downloaded with it",
   meaningGet: "Read the terms and download",
   meaningWithout: "Search by words works right away without it.",
   meaningReady: "Ready. Text that uses other words than your question is found too.",
@@ -120,7 +121,6 @@ const EN: LibraryText = {
   meaningFailed: "Search by meaning has stopped. Search by words still works.",
   meaningAgain: "Try again",
   meaningNoEngine: "This works once the program that runs the AI (llama.cpp) is installed. Until then, words are searched.",
-  meaningUnavailable: "On Snapdragon PCs only search by words is available so far. Use the words that are in your documents.",
   modelRemove: "Delete the model",
   modelRemoveAsk: "Delete it? To use it again, 278 MB have to be downloaded again.",
 

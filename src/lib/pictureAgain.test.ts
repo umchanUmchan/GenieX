@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { attachDocument, documentRequest } from "./document";
-import { cannotTell, fromPictureSources, notInDocument, pictureOnly } from "./pictureAgain";
+import { cannotTell, fromPictureSources, notInDocument, pictureOnly, saysPicture, sortsFirst, whichOne, withoutDocumentQuestions } from "./pictureAgain";
 
 const doc = attachDocument(
   "계약서.hwpx",
@@ -45,4 +45,36 @@ it("asks in the language of the question, and marks the reply", () => {
   expect(pictureOnly("무슨 색이야?")).toContain("사진에서 알 수 없습니다");
   expect(pictureOnly("What color is it?")).toContain("picture does not tell");
   expect(fromPictureSources(ask("무슨 색이야?"))).toEqual({ name: "계약서.hwpx", path: "C:\\계약서.hwpx", basis: "none", passages: [], fromPicture: true });
+});
+
+it("sorts the question first only on Snapdragon, and not for the model that keeps to the words", () => {
+  expect(sortsFirst("wos", "ai-hub-models/Qwen3-VL-4B-Instruct")).toBe(true);
+  expect(sortsFirst("wos", "unsloth/Qwen3.5-4B-GGUF:Q4_0")).toBe(false);
+  expect(sortsFirst("x64", "local-gguf/unsloth__Qwen3-VL-2B-Instruct-GGUF/Qwen3-VL-2B-Instruct-Q4_K_M.gguf")).toBe(false);
+});
+
+it("asks which one a question is about, with the picture in words", () => {
+  const view = [
+    { role: "system", content: "Answer." },
+    { role: "user", content: "뭐야?", images: ["data:image/png;base64,AA"] },
+    { role: "assistant", content: "펭귄입니다." + "가".repeat(400) },
+  ];
+  const asked = whichOne("부리는 무슨 색이야?", view, ask("부리는?"));
+  expect(asked).toContain("사진 설명: 펭귄입니다.가");
+  expect(asked).not.toContain("가".repeat(300));
+  expect(asked).toContain("문서: 계약서");
+  expect(whichOne("What color?", view, ask("What color?"))).toContain('Reply only "picture" or "document"');
+  for (const reply of ["사진", '"사진"', "사진.", "사진에 대한 질문입니다.", "picture", "The picture."]) expect(saysPicture(reply), reply).toBe(true);
+  for (const reply of ["", "문서", "문서.", "사진이 아니라 문서", "document", "모르겠습니다"]) expect(saysPicture(reply), reply).toBe(false);
+});
+
+it("leaves the questions about a document out of a look at the picture", () => {
+  const turn = (id: string, role: "user" | "assistant", sources?: object) => ({ id, role, content: id, sources }) as never;
+  const none = { name: "계약서.hwpx", basis: "none", passages: [] };
+  const turns = [
+    turn("q1", "user"), turn("a1", "assistant"),
+    turn("q2", "user"), turn("a2", "assistant", { ...none, basis: "missing" }),
+    turn("q3", "user"), turn("a3", "assistant", { ...none, fromPicture: true }),
+  ];
+  expect(withoutDocumentQuestions(turns).map((t) => t.id)).toEqual(["q1", "a1", "q3", "a3"]);
 });

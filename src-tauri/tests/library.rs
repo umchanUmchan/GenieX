@@ -1,5 +1,6 @@
 //! "내 문서" from the folder to the answer of a search, with the real reader.
 
+use geniex_studio_lib::library::embed::Engine;
 use geniex_studio_lib::library::store::Query;
 use geniex_studio_lib::library::{Busy, FolderProblem, Library, Meaning};
 use std::path::{Path, PathBuf};
@@ -21,8 +22,12 @@ impl Dir {
     }
 
     fn library(&self) -> Arc<Library> {
+        self.library_with(Engine::OfChats(self.0.join("no-engine")))
+    }
+
+    fn library_with(&self, engine: Engine) -> Arc<Library> {
         let app = PathBuf::from(env!("CARGO_BIN_EXE_geniex-studio"));
-        Arc::new(Library::open(&self.0.join("search"), self.0.join("no-engine"), app, Arc::new(|_, _| {})).unwrap())
+        Arc::new(Library::open(&self.0.join("search"), engine, app, Arc::new(|_, _| {})).unwrap())
     }
 }
 
@@ -69,8 +74,7 @@ async fn reads_a_folder_and_follows_its_changes() {
     assert!(!status.reading && !status.too_many);
     assert_eq!((status.folders[0].total, status.folders[0].read, status.folders[0].failed), (3, 3, 1));
     assert_eq!((status.problem_count, status.problems[0].error.as_str()), (1, "needsPassword"));
-    let no_engine = if cfg!(target_arch = "aarch64") { Meaning::Unavailable } else { Meaning::NoEngine };
-    assert_eq!(status.meaning, no_engine);
+    assert_eq!((status.meaning, status.engine_too), (Meaning::NoEngine, false));
     assert_eq!(names(&library, "회의는 언제 하나요?").await, ["메모.txt"]);
 
     // The app is running: a file saved just before the question is in the answer.
@@ -122,4 +126,11 @@ async fn waits_while_a_reply_is_written_but_not_for_long_at_a_question() {
     let found = tokio::time::timeout(Duration::from_secs(5), search).await.expect("a question is answered").unwrap();
     assert!(found.hits.is_empty());
     running.abort();
+}
+
+#[test]
+fn offers_the_engine_together_with_the_model_where_the_chats_have_none() {
+    let dir = Dir::new("own-engine");
+    let status = dir.library_with(Engine::Own(dir.0.join("engine"))).status().unwrap();
+    assert_eq!((status.meaning, status.engine_too), (Meaning::NoModel, true));
 }

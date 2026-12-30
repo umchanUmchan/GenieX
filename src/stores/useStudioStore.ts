@@ -34,7 +34,16 @@ import {
   withoutCitations,
   type DocumentRequest,
 } from "../lib/document";
-import { cannotTell, fromPictureSources, notInDocument, pictureOnly } from "../lib/pictureAgain";
+import {
+  cannotTell,
+  fromPictureSources,
+  notInDocument,
+  pictureOnly,
+  saysPicture,
+  sortsFirst,
+  whichOne,
+  withoutDocumentQuestions,
+} from "../lib/pictureAgain";
 import { aboutOther, AGAIN_TEMPERATURE, hasPicture, lastQuestion } from "../lib/askAgain";
 import { libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, searchable, type LibraryRequest } from "../lib/library";
 import { loopCut } from "../lib/replyLoop";
@@ -644,11 +653,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     let about: DocumentRequest | LibraryRequest | null = null;
     let fromPicture = false;
     const patch = (change: Partial<ChatTurn>) => set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, ...change } : t)) }));
-    /** A question that follows one about a picture, when the documents had no answer to it. */
-    const lookAtPicture = async (request: ChatRequestPayload) => {
+    /** The reply to a question of the app's own, which the user does not see. Null when it failed. */
+    const askQuietly = async (request: ChatRequestPayload): Promise<string | null> => {
       let answer = "";
       let failed: string | undefined;
-      patch({ looking: true });
       const record = replyRecorder({ source: "chat", target, model: request.model, device: request.device, contextLength: request.nCtx });
       try {
         await streamChat(target, request, (chunk) => {
@@ -665,9 +673,17 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       } catch (err) {
         failed = String(err);
       }
-      patch({ looking: undefined });
       if (failed) get().appendLog("orchestrator", `Looking at the picture failed: ${failed}`);
-      if (failed || stopPressed || cannotTell(splitAnswer(answer))) return;
+      return failed || stopPressed ? null : answer;
+    };
+    /** A question that follows one about a picture, when the documents had no answer to it. */
+    const lookAtPicture = async (request: ChatRequestPayload, sort: ChatRequestPayload | null) => {
+      patch({ looking: true });
+      const which = sort && (await askQuietly(sort));
+      const isAboutIt = !sort || (which !== null && saysPicture(splitAnswer(which)));
+      const answer = isAboutIt ? await askQuietly(request) : null;
+      patch({ looking: undefined });
+      if (answer === null || cannotTell(splitAnswer(answer))) return;
       fromPicture = true;
       patch({ content: answer, reasoning: undefined, truncated: undefined });
     };
@@ -742,11 +758,12 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       // Once, and only where the model can be shown the picture: a reopened chat has none.
       const reply = get().turns.find((t) => t.id === assistantId);
       if (about && backendMode !== "mock" && !stopPressed && reply && !reply.error && past.some(hasPicture)) {
-        const view = chatHistory(past, false, state.caps?.vision, clean, state.contextLength, activeModelId);
+        const sort = sortsFirst(target, activeModelId);
+        const view = chatHistory(sort ? withoutDocumentQuestions(past) : past, false, state.caps?.vision, clean, state.contextLength, activeModelId);
         if (view.some((m) => m.images?.length) && notInDocument(about, splitAnswer(reply.content))) {
-          await lookAtPicture({
+          const request: ChatRequestPayload = {
             model: activeModelId,
-            prompt: `${clean}\n\n${pictureOnly(clean)}`,
+            prompt: sort ? clean : `${clean}\n\n${pictureOnly(clean)}`,
             history: view,
             images: [],
             audios: [],
@@ -757,7 +774,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             powerMode: state.powerMode,
             enableThink: false,
             device: requestDevice(state, target, activeModelId),
-          });
+          };
+          // One word is enough of a reply.
+          const which = { ...request, prompt: whichOne(clean, view, about), history: [], temperature: 0, maxTokens: 8 };
+          await lookAtPicture(request, sort ? which : null);
         }
       }
     } catch (err) {

@@ -18,7 +18,7 @@ mod vault;
 mod storage;
 
 use hardware::{probe_hardware, HardwareInfo};
-use library::Library;
+use library::{embed::Engine, Library};
 use runtime::backend::{ChatRequest, InferenceBackend, LogSink};
 use runtime::geniex_local::GeniexLocalAdapter;
 use runtime::geniex_mock::{default_catalog, stream_mock_response};
@@ -444,7 +444,11 @@ pub fn run() {
 
             let library = Arc::new(Library::open(
                 &hardware::default_data_dir().join("search"),
-                hardware::default_runtime_dir(),
+                if cfg!(target_arch = "aarch64") {
+                    Engine::Own(hardware::default_data_dir().join("search").join("engine"))
+                } else {
+                    Engine::OfChats(hardware::default_runtime_dir())
+                },
                 std::env::current_exe()?,
                 log.clone(),
             )?);
