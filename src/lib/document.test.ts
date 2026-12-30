@@ -13,6 +13,7 @@ import {
   isSmallModel,
   linkCitations,
   quoteFor,
+  sourcesBesidePicture,
   taskOf,
   toPassages,
   withoutCitations,
@@ -288,4 +289,44 @@ it("reads other passages of a long document when a question is asked again", () 
 it("warns about models under 3B only", () => {
   for (const id of ["Qwen/Qwen3-0.6B-GGUF", "Qwen3-1.7B-Q4_K_M.gguf", "gemma-3-270m-it"]) expect(isSmallModel(id), id).toBe(true);
   for (const id of ["Qwen/Qwen3-4B-GGUF", "Qwen3-14B-Q4_K_M.gguf", "my-model", "phi-4-mini"]) expect(isSmallModel(id), id).toBe(false);
+});
+
+describe("sources in a chat with a picture", () => {
+  const shown = (question: string, answer: string, d = doc()) =>
+    sourcesBesidePicture(answerSources(ask(question, d), answer), question, answer);
+
+  it("shows none for a reply that shares nothing with the passage it names", () => {
+    for (const [q, a] of [
+      ["이 동물은 어디에서 살아?", "고래는 바다에서 삽니다. [1]"],
+      ["어느 나라 음식이야?", "사진 속 음식은 크레페이며, 프랑스 요리입니다. [2]"],
+      ["같이 마실 음료는?", "커피가 같이 마시기에 좋습니다. [1]"],
+      ["무슨 색이야?", "노란색입니다."],
+    ]) {
+      expect(shown(q, a), a).toEqual({ name: "계약서.hwpx", path: "C:\\계약서.hwpx", basis: "none", passages: [] });
+    }
+  });
+
+  it("keeps them for a reply from the document", () => {
+    for (const [q, a] of [
+      ["중도금은 언제 줘?", "중간 시안 승인 후 10일 이내입니다. [1]"],
+      ["그럼 얼마야?", "15,400,000원입니다."],
+      ["해지는 어떻게 해?", "서면 통지를 받고 14일 안에 바로잡지 않으면 해지할 수 있습니다."],
+    ]) {
+      const before = answerSources(ask(q), a);
+      expect(sourcesBesidePicture(before, q, a), a).toBe(before);
+    }
+  });
+
+  it("takes the number of a reply in another language than the document", () => {
+    const [q, a] = ["When is the second payment due?", "Ten days after approval. [1]"];
+    expect(shown(q, a).basis).toBe("cited");
+  });
+
+  it("shows the nearest passage of a missing answer only when the question has a word of it", () => {
+    const none = "문서에 없습니다.";
+    expect(shown("해지 위약금은 얼마야?", none).passages).toHaveLength(1);
+    const animal = shown("이 동물은 어디에서 살아?", none);
+    expect(animal).toMatchObject({ basis: "missing", passages: [] });
+    expect(animal.readAll).toBeUndefined();
+  });
 });

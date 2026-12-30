@@ -51,6 +51,7 @@ export function SourceNotes({
   /** Offered when no document in "내 문서" had an answer. */
   library?: { reword: () => void; addFolder: () => void };
 }) {
+  if (sources.basis === "none") return null;
   const missing = sources.basis === "missing";
   const nearest = missing && !sources.library ? sources.passages[0] : undefined;
   const others = sources.library?.others.length ?? 0;
