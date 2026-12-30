@@ -175,7 +175,7 @@
       "mmproj": true,
       "paramsB": 4,
       "capabilities": ["text", "image", "reasoning"],
-      "note": "More often right than Qwen3 VL 2B about pictures in Korean, but it can still be wrong about what is in the picture and about sums. First answer on an 8-core laptop CPU: about 10 seconds for a small picture, 30 to 40 for a phone photo or a document. Not tested on Snapdragon."
+      "note": "One model for chat, documents and pictures. More often right than Qwen3 4B about documents and than Qwen3 VL 2B about pictures in Korean, but it can be wrong about what is in the picture and about sums, and it sometimes answers questions about things that do not exist. First answer on an 8-core laptop CPU: about 10 seconds for a small picture, 30 to 40 for a phone photo or a document. Not tested on Snapdragon."
     },
     {
       "id": "gguf:unsloth/Qwen3-VL-2B-Instruct-GGUF",

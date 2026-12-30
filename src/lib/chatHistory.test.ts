@@ -7,6 +7,9 @@ const user = (content: string, images?: string[]): ChatTurn => ({ id: `t${n++}`,
 const ai = (content: string, error?: string): ChatTurn => ({ id: `t${n++}`, role: "assistant", content, error });
 const chatHistory = (turns: ChatTurn[], hasImage: boolean, vision: boolean | null, prompt = "", nCtx = 4096) =>
   history(turns, hasImage, vision, prompt, nCtx);
+/** The words that Qwen3.5 4B gets ahead of a chat. */
+const ahead = (turns: ChatTurn[], prompt: string, hasImage = false, model = "local-gguf/Qwen3.5-4B-Q4_0") =>
+  history(turns, hasImage, true, prompt, 4096, model)[0];
 const IMG = "data:image/jpeg;base64,AAAA";
 const IMG2 = "data:image/jpeg;base64,BBBB";
 
@@ -122,5 +125,16 @@ describe("a chat longer than the context", () => {
     expect(h[1].images).toEqual([IMG]);
     expect(h[2].content.length).toBeGreaterThan(0);
     expect(h[2].content.length).toBeLessThan(LONG.length);
+  });
+
+  it("tells Qwen3.5 4B to say what it does not know, in the language of the chat", () => {
+    expect(ahead([], "세종대왕은 누구야?").content).toContain("모른다고 먼저 말하세요");
+    expect(ahead([], "Who was Max Planck?").content).toContain("you do not know it");
+    // The same words for the whole chat, or the engine would read all of it again.
+    expect(ahead([user("안녕"), ai("안녕하세요")], "ok")).toEqual(ahead([], "안녕"));
+    // A chat with a picture and other models are as they were measured.
+    expect(ahead([], "이게 뭐야?", true)).toEqual(INSTRUCTION);
+    expect(ahead([user("이게 뭐야?", [IMG]), ai("고양이")], "색은?")).toEqual(INSTRUCTION);
+    expect(ahead([], "안녕", false, "qualcomm/Qwen3-VL-4B-Instruct")).toEqual(INSTRUCTION);
   });
 });

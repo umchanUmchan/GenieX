@@ -281,6 +281,9 @@ impl X64CompatAdapter {
             "chat_template_kwargs".into(),
             json!({ "enable_thinking": req.enable_think }),
         );
+        if mixes_scripts(req) {
+            body.insert("grammar".into(), json!(NO_FOREIGN_ENDINGS));
+        }
         if req.image_count() > 0 && repeats_on_pictures(&req.model) {
             body.insert("repeat_penalty".into(), json!(REPEAT_PENALTY));
             body.insert("repeat_last_n".into(), json!(REPEAT_WINDOW));
@@ -540,6 +543,29 @@ const THINK_TOKENS: u32 = 300;
 /// An engine that does not know the limit ignores it.
 fn overthinks(model: &str) -> bool {
     model.to_ascii_lowercase().contains("qwen3.5")
+}
+
+/// No Chinese, Japanese or Cyrillic letter right after a Korean one. Everything else is allowed, so
+/// the model can still write "출구(出口)" or translate into Chinese.
+const NO_FOREIGN_ENDINGS: &str = r"root ::= foreign* (hangul* other foreign*)* hangul*
+hangul ::= [\uAC00-\uD7A3]
+foreign ::= [\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]
+other ::= [^\uAC00-\uD7A3\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]";
+
+/// Whether the reply needs `NO_FOREIGN_ENDINGS`. In about 1 of 20 Korean replies Qwen models go on
+/// in Chinese in the middle of a word ("물속을悠然하게"). Held to Korean there, they found the
+/// Korean word. Not for a text that is written like that itself, nor while thinking.
+fn mixes_scripts(req: &ChatRequest) -> bool {
+    let hangul = |c: char| ('가'..='힣').contains(&c);
+    let foreign = |c: char| {
+        matches!(c, '\u{400}'..='\u{4FF}' | '\u{3040}'..='\u{30FF}' | '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}' | '\u{F900}'..='\u{FAFF}')
+    };
+    let mixed = |text: &str| text.chars().zip(text.chars().skip(1)).any(|(a, b)| hangul(a) && foreign(b));
+    let given = req.history.iter().filter(|m| m.role != "assistant").map(|m| m.content.as_str());
+    req.model.to_ascii_lowercase().contains("qwen")
+        && !req.enable_think
+        && req.prompt.chars().any(hangul)
+        && !given.chain([req.prompt.as_str()]).any(mixed)
 }
 
 /// Picks the Windows x64 Vulkan build from a GitHub release JSON.
@@ -1072,6 +1098,22 @@ mod tests {
         assert_eq!(budget(big, true), Some(json!(THINK_TOKENS)));
         assert_eq!(budget(big, false), None);
         assert_eq!(budget("local-gguf/unsloth__Qwen3-4B-GGUF/Qwen3-4B-Q4_0.gguf", true), None);
+    }
+
+    #[test]
+    fn keeps_korean_replies_of_qwen_from_going_on_in_chinese() {
+        let held = |model: &str, prompt: &str, before: &str, think: bool| {
+            let history = json!([{ "role": "system", "content": before }]);
+            let req = json!({ "model": model, "prompt": prompt, "history": history, "enableThink": think });
+            X64CompatAdapter::chat_body(&serde_json::from_value(req).unwrap()).contains_key("grammar")
+        };
+        let qwen = "local-gguf/Qwen3.5-4B-Q4_0.gguf";
+        assert!(held(qwen, "고래가 뭐 해?", "", false));
+        assert!(held(qwen, "출구(出口)가 어디야?", "", false));
+        assert!(!held(qwen, "What is it doing?", "", false));
+        assert!(!held(qwen, "요약해 줘", "제1조目的", false));
+        assert!(!held(qwen, "고래가 뭐 해?", "", true));
+        assert!(!held("local-gguf/gemma-4-E4B-it.gguf", "고래가 뭐 해?", "", false));
     }
 
     #[test]
