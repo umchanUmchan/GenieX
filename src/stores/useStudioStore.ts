@@ -24,8 +24,17 @@ import { isTauri } from "@tauri-apps/api/core";
 import { installedModels, modelsForTarget, replacementModel } from "../lib/storeLogic";
 import { loadSettings, saveSettings, settingsChanged, thinkIsSaved } from "../lib/settings";
 import { requestDevice } from "../lib/device";
-import { answerSources, documentHistory, documentRequest, fits, quoteFor, withoutCitations, type DocumentRequest } from "../lib/document";
-import { aboutOther, AGAIN_TEMPERATURE, lastQuestion } from "../lib/askAgain";
+import {
+  answerSources,
+  documentHistory,
+  documentRequest,
+  fits,
+  quoteFor,
+  sourcesBesidePicture,
+  withoutCitations,
+  type DocumentRequest,
+} from "../lib/document";
+import { aboutOther, AGAIN_TEMPERATURE, hasPicture, lastQuestion } from "../lib/askAgain";
 import { libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, searchable, type LibraryRequest } from "../lib/library";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
@@ -717,7 +726,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       const reply = get().turns.find((t) => t.id === assistantId);
       if (about && reply?.content.trim()) {
         const content = quoteFor(about, splitAnswer(reply.content)) ?? reply.content;
-        const sources = "hits" in about ? librarySources(about, splitAnswer(content)) : answerSources(about, splitAnswer(content));
+        const found = "hits" in about ? librarySources(about, splitAnswer(content)) : answerSources(about, splitAnswer(content));
+        const sources = past.some(hasPicture) ? sourcesBesidePicture(found, clean, splitAnswer(content)) : found;
         set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, content, sources } : t)) }));
       }
       const final = get().turns.find((t) => t.id === assistantId);

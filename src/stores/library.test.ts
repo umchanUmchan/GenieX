@@ -124,3 +124,13 @@ it("leaves the documents out of a question about a picture", async () => {
   expect(fake.searched).toEqual([]);
   expect(studio().turns[0].attachmentLabel).not.toContain("DOCS");
 });
+
+it("does not give a file as the source of what was seen in a picture", async () => {
+  studio().setLibrary(false);
+  fake.reply = "고양이입니다.";
+  await studio().sendPrompt("이 사진은?", { images: ["data:image/png;base64,AA"] });
+  studio().setLibrary(true);
+  fake.reply = "집에서 삽니다. [1]";
+  await studio().sendPrompt("이 동물은 어디에서 살아?");
+  expect(studio().turns[3].sources).toEqual({ name: expect.any(String), basis: "none", passages: [], library: { others: [] } });
+});

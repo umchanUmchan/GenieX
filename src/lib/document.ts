@@ -571,6 +571,65 @@ export function answerSources(request: DocumentRequest, answer: string): AnswerS
   return { name, basis: "cited", passages, ...more };
 }
 
+// ---- in a chat with a picture -------------------------------------------------------
+
+/**
+ * Words that are in questions and replies about anything, by their first two letters for Korean:
+ * they are no sign that a reply and a passage are about the same.
+ */
+const COMMON = new Set(
+  (
+    "문서 문단 내용 관련 언급 설명 질문 대답 사진 그림 보이 보입 보여 있는 있습 있어 있다 있나 없는 없습 없어 없다 " +
+    "합니 한다 하는 해야 해서 했습 됩니 되는 수있 때문 경우 대한 대해 따라 따른 아래 위에 정도 가장 모두 함께 " +
+    "무엇 무슨 어떤 어떻 어디 누가 누구 언제 얼마 이건 이것 그것 저것 이런 그런 여기 거기 지금 현재 오늘 말해 알려 자세 " +
+    "같이 같은 다음 이하 관하 좋은 " +
+    "the and are this that these those what where who how when which with from for does its his her their " +
+    "there here not can you document passage picture photo image"
+  ).split(" "),
+);
+
+/** What a text is about: its words and figures, without those that any text can have. */
+function keywords(text: string): Set<string> {
+  const words = text.normalize("NFC").toLowerCase().match(/[가-힣]{2,}|[a-z]{3,}|\d[\d,.]*\d/g) ?? [];
+  // Particles and endings follow a Korean word, so its start is compared.
+  return new Set(
+    words.map((w) => (/^[가-힣]/.test(w) ? w.slice(0, 2) : w.replaceAll(",", ""))).filter((w) => !COMMON.has(w)),
+  );
+}
+
+const shared = (words: Set<string>, p: Passage) => {
+  const there = keywords(`${p.head}\n${passageText(p)}`);
+  return [...words].filter((w) => there.has(w));
+};
+
+/**
+ * In a chat with a picture a question that follows can be about either, and it is put to the model
+ * as a question about the document. What the reply shares with the passages then tells whether it
+ * came from there: a passage beside "고래는 바다에서 삽니다" would pass for its source.
+ */
+export function sourcesBesidePicture(sources: AnswerSources, question: string, answer: string): AnswerSources {
+  const { basis, passages } = sources;
+  if (basis === "missing") {
+    // The nearest passage is only worth showing when the question has a word of it.
+    const asked = keywords(question);
+    if (passages.some((p) => shared(asked, p).length)) return sources;
+    const { readAll: _all, otherLanguage: _other, ...rest } = sources;
+    return { ...rest, passages: [] };
+  }
+  // Words cannot be compared across languages: there the number the reply gives is taken.
+  const korean = (text: string) => /[가-힣]/.test(text);
+  const comparable = korean(question) === passages.some((p) => korean(passageText(p)));
+  const words = keywords(`${question}\n${withoutCitations(answer)}`);
+  const rests = passages.some((p) => {
+    const found = shared(words, p);
+    // A reply that names the passage needs less to show for it. A figure says enough by itself.
+    return found.length >= (basis === "cited" ? 1 : 2) || found.some((w) => /^\d/.test(w));
+  });
+  if (rests || (!comparable && basis === "cited")) return sources;
+  const { name, path, library } = sources;
+  return { name, ...(path ? { path } : {}), basis: "none", passages: [], ...(library ? { library: { others: [] } } : {}) };
+}
+
 /** The lines of a reply that rest on passage `n`; the whole reply when none names it. */
 function claimFor(answer: string, n: number): string {
   // The number is often on a line of its own, under what it stands for.

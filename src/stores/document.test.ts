@@ -161,3 +161,25 @@ it("opens a chat whose saved sources cannot be read", async () => {
   await studio().openSession("old");
   expect(studio().turns[0]).toMatchObject({ content: "답", sources: undefined });
 });
+
+it("does not give the document as the source of what was seen in a picture", async () => {
+  studio().setDocument(doc);
+  fake.reply = "고양이입니다.";
+  await studio().sendPrompt("이 사진은?", { images: ["data:image/png;base64,AA"] });
+  fake.reply = "집에서 삽니다. [1]";
+  await studio().sendPrompt("이 동물은 어디에서 살아?");
+  expect(studio().turns[3].sources).toMatchObject({ name: "계약서.hwpx", basis: "none", passages: [] });
+  // A question about the document still shows where the answer is.
+  fake.reply = "38,500,000원입니다. [1]";
+  await studio().sendPrompt("계약 금액은?");
+  expect(studio().turns[5].sources).toMatchObject({ basis: "cited", passages: [{ head: "제3조 (금액)" }] });
+  // A saved chat keeps only the label of the picture.
+  const id = studio().activeSessionId!;
+  studio().newSession();
+  await studio().openSession(id);
+  expect(studio().turns[3].sources?.basis).toBe("none");
+  studio().setDocument(doc);
+  fake.reply = "집에서 삽니다. [1]";
+  await studio().sendPrompt("어디에서 살아?");
+  expect(studio().turns[7].sources?.basis).toBe("none");
+});

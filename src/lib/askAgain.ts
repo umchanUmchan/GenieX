@@ -29,6 +29,9 @@ export interface LastQuestion {
 
 const PICTURE = /IMAGE x\d/;
 
+/** A picture was sent with this message. A saved chat keeps only its label. */
+export const hasPicture = (t: ChatTurn) => Boolean(t.images?.length) || PICTURE.test(t.attachmentLabel ?? "");
+
 /** @param textOnly the model takes no pictures, so it is not shown those of earlier questions */
 export function lastQuestion(turns: ChatTurn[], textOnly = false): LastQuestion | null {
   const at = lastAt(turns, (t) => t.role === "user");
@@ -43,7 +46,6 @@ export function lastQuestion(turns: ChatTurn[], textOnly = false): LastQuestion 
     return { turn, at, images: [], document: { name: label.slice(4), ...place }, library: false, check, lost: null };
   }
   if (isAboutDocuments(label)) return { turn, at, images: [], document: null, library: true, check: null, lost: null };
-  const hasPicture = (t: ChatTurn) => t.images?.length || PICTURE.test(t.attachmentLabel ?? "");
   const picture = turns[lastAt(turns, (t) => hasPicture(t) && (!textOnly || t === turn))];
   const images = picture?.images ?? [];
   const lost = picture && !images.length ? "image" : label.includes("(native)") && !turn.audios?.length ? "audio" : null;
