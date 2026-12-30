@@ -24,7 +24,7 @@ import { installedModels, modelsForTarget, replacementModel } from "../lib/store
 import { loadSettings, saveSettings, settingsChanged, thinkIsSaved } from "../lib/settings";
 import { requestDevice } from "../lib/device";
 import { answerSources, documentHistory, documentRequest, quoteFor, withoutCitations } from "../lib/document";
-import { AGAIN_TEMPERATURE, lastQuestion } from "../lib/askAgain";
+import { AGAIN_TEMPERATURE, lastQuestion, withoutDocument } from "../lib/askAgain";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
 import { replyRecorder } from "./useTelemetryStore";
@@ -140,8 +140,9 @@ interface StudioState {
   /**
    * Answers the last question again, with a larger model if one is given. Chats go on with that
    * model, unless it gives no answer: then the one before comes back and the result says why.
+   * With `noDocument` the document is taken off and the question is no longer about it.
    */
-  askAgain: (bigger?: ModelCatalogEntry) => Promise<"failed" | "stopped" | null>;
+  askAgain: (bigger?: ModelCatalogEntry, noDocument?: boolean) => Promise<"failed" | "stopped" | null>;
   stopStreaming: () => Promise<void>;
   setDocument: (document: AttachedDocument | null) => void;
   appendLog: (source: string, message: string) => void;
@@ -734,11 +735,13 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     }
   },
 
-  askAgain: async (bigger) => {
-    const { turns, isStreaming, activeModelId, activeModelLane, document } = get();
+  askAgain: async (bigger, noDocument) => {
+    if (get().isStreaming) return null;
+    if (noDocument) set((s) => ({ document: null, turns: withoutDocument(s.turns) }));
+    const { turns, activeModelId, activeModelLane, document } = get();
     const last = lastQuestion(turns);
-    // Without the document the reply would be made up.
-    if (!last || isStreaming || (last.document && last.document.name !== document?.name)) return null;
+    // Asked about a document that is gone, the reply would be made up.
+    if (!last || (last.document && last.document.name !== document?.name)) return null;
     if (bigger) {
       get().selectModel(bigger);
       // Whether pictures go along depends on what the new model can take.

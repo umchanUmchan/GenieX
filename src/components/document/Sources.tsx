@@ -1,4 +1,4 @@
-import { FileSearch, FileText, TriangleAlert, X } from "lucide-react";
+import { FileSearch, FileText, FileX, TriangleAlert, X } from "lucide-react";
 import { createContext, useEffect, useRef, useState } from "react";
 import type { ChatText } from "../../lib/chatText";
 import { evidence, passageText, sentences, withoutCitations } from "../../lib/document";
@@ -27,7 +27,22 @@ export function SourceNumber({ n, active, title, onClick }: { n: number; active:
 }
 
 /** Under a reply: what to check, and what was not read. */
-export function SourceNotes({ t, sources, answer, open, onOpen }: { t: ChatText; sources: AnswerSources; answer: string; open: boolean; onOpen: () => void }) {
+export function SourceNotes({
+  t,
+  sources,
+  answer,
+  open,
+  onOpen,
+  without,
+}: {
+  t: ChatText;
+  sources: AnswerSources;
+  answer: string;
+  open: boolean;
+  onOpen: () => void;
+  /** Offered when the document had no answer: the question may not be about it. */
+  without?: { disabled: boolean; ask: () => void };
+}) {
   const nearest = sources.basis === "missing" ? sources.passages[0] : undefined;
   const notes = [
     sources.otherLanguage && t.sourceOtherLanguage,
@@ -37,6 +52,17 @@ export function SourceNotes({ t, sources, answer, open, onOpen }: { t: ChatText;
       ? t.sourceUnfound(sources.unfound.join(" / "))
       : sources.basis !== "missing" && /\d/.test(withoutCitations(answer)) && t.sourceCheck,
   ].filter((n): n is string => Boolean(n));
+  const askWithout = without && (
+    <button
+      type="button"
+      disabled={without.disabled}
+      onClick={without.ask}
+      className="px-3 py-1 min-h-8 rounded-[4px] border border-line bg-raised hover:bg-line text-fg text-[13px] flex items-center gap-1.5 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
+    >
+      <FileX className="w-3.5 h-3.5" strokeWidth={1.6} />
+      {t.wrongWithout.title}
+    </button>
+  );
   return (
     <div className="mt-2.5 space-y-1.5 text-[12.5px]">
       {nearest && (
@@ -55,8 +81,10 @@ export function SourceNotes({ t, sources, answer, open, onOpen }: { t: ChatText;
             )}
             <div className="whitespace-pre-wrap">{passageText(nearest)}</div>
           </div>
+          {askWithout && <div className="mt-2 flex">{askWithout}</div>}
         </section>
       )}
+      {!nearest && askWithout && <div className="flex">{askWithout}</div>}
       {notes.map((n) => (
         <div key={n} className="flex items-start gap-1.5 text-warn break-words min-w-0">
           <TriangleAlert className="w-3.5 h-3.5 mt-[3px] shrink-0" strokeWidth={1.6} />

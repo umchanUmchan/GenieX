@@ -1,4 +1,4 @@
-import { FileSearch, Frown, Layers, MessageSquarePlus, RefreshCw } from "lucide-react";
+import { FileSearch, FileX, Frown, Layers, MessageSquarePlus, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { biggerModel, lastQuestion } from "../lib/askAgain";
 import type { ChatText } from "../lib/chatText";
@@ -6,9 +6,9 @@ import { useModelStore } from "../stores/useModelStore";
 import { useStudioStore } from "../stores/useStudioStore";
 import type { ChatTurn, ModelCatalogEntry } from "../types/studio";
 
-export type AgainChoice = "again" | "check" | "bigger" | "new";
+export type AgainChoice = "again" | "check" | "without" | "bigger" | "new";
 
-/** "This answer looks wrong", and the three things that can help. Sits in the row under a reply. */
+/** "This answer looks wrong", and what can help. Sits in the row under a reply. */
 export function AskAgain({
   t,
   turns,
@@ -69,6 +69,7 @@ export function AskAgain({
           off: blind !== null,
           go: () => onChoose("again"),
         },
+    ...(last.document ? [{ ...t.wrongWithout, icon: FileX, off: false, go: () => onChoose("without") }] : []),
     {
       title: bigger.kind === "get" ? w.getTitle : w.title,
       note: bigger.kind === "ready" ? w.note(bigger.model.displayName) : bigger.kind === "get" ? w.get(bigger.name) : w[bigger.kind],
@@ -106,7 +107,7 @@ export function AskAgain({
             setOpen(false);
             button.current?.focus();
           }}
-          className="basis-full grid gap-2 pt-1.5 scroll-mb-4 @[620px]:grid-cols-3"
+          className={`basis-full grid gap-2 pt-1.5 scroll-mb-4 ${choices.length > 3 ? "@[620px]:grid-cols-2" : "@[620px]:grid-cols-3"}`}
         >
           {choices.map(({ title, note, icon: Icon, off, go }) => (
             <button

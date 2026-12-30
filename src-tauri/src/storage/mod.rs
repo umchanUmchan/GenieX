@@ -203,6 +203,7 @@ impl Storage {
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
                  ON CONFLICT(id) DO UPDATE SET
                     content = excluded.content, reasoning = excluded.reasoning,
+                    attachment_label = excluded.attachment_label,
                     engine_badge = excluded.engine_badge, ttft_ms = excluded.ttft_ms,
                     decode_tps = excluded.decode_tps, total_tokens = excluded.total_tokens",
                 params![
@@ -453,6 +454,18 @@ mod tests {
         db.delete_session("s1").unwrap();
         assert!(db.load_messages("s1").unwrap().is_empty());
         assert!(!db.session_exists("s1").unwrap());
+    }
+
+    #[test]
+    fn a_question_saved_again_can_stop_being_about_a_document() {
+        let db = Storage::open_in_memory().unwrap();
+        db.create_session("s1", "t", "m", "x64").unwrap();
+        let mut u = msg("u1", "s1", "user", "어디에서 살아?");
+        u.attachment_label = Some("DOC 계약서.pdf".into());
+        db.save_message(&u).unwrap();
+        u.attachment_label = None;
+        db.save_message(&u).unwrap();
+        assert_eq!(db.load_messages("s1").unwrap()[0].attachment_label, None);
     }
 
     #[test]

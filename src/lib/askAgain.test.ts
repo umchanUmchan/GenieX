@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import catalog from "../../src-tauri/models.catalog.json";
 import type { CatalogEntry, ChatTurn, ModelCatalogEntry, StoreSnapshot } from "../types/studio";
-import { biggerModel, lastQuestion } from "./askAgain";
+import { biggerModel, lastQuestion, withoutDocument } from "./askAgain";
 import { chatHistory } from "./chatHistory";
 import { lastReply, questionOf, turnViews, withoutReplaced } from "./replies";
 
@@ -52,6 +52,23 @@ describe("the last question", () => {
     const turns = [user("금액은?", { attachmentLabel: "DOC 계약서.pdf" }), { ...reply("1"), sources }];
     expect(lastQuestion(turns)).toMatchObject({ at: 0, document: { name: "계약서.pdf", path: "C:\\계약서.pdf" }, images: [], lost: null });
     expect(lastQuestion([user("금액은?", { attachmentLabel: "DOC 계약서.pdf" }), reply("1")])?.document).toEqual({ name: "계약서.pdf" });
+  });
+
+  it("takes the document off the last question only, and then finds the picture before it", () => {
+    const turns = [
+      user("이 사진은?", { attachmentLabel: "IMAGE x1", images: ["data:p"] }),
+      reply("고래"),
+      user("금액은?", { attachmentLabel: "DOC 계약서.pdf" }),
+      reply("1"),
+      user("어디에서 살아?", { attachmentLabel: "DOC 계약서.pdf" }),
+      reply("문서에 없습니다."),
+    ];
+    const plain = withoutDocument(turns);
+    expect(plain.map((t) => t.attachmentLabel)).toEqual(["IMAGE x1", undefined, "DOC 계약서.pdf", undefined, undefined, undefined]);
+    expect(lastQuestion(plain)).toMatchObject({ document: null, images: ["data:p"], lost: null });
+    // A saved chat does not keep the picture.
+    const saved = plain.map((t) => ({ ...t, images: undefined }));
+    expect(lastQuestion(saved)?.lost).toBe("image");
   });
 
   it("tells what to check once the model has read all of the document", () => {
