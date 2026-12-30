@@ -2,15 +2,33 @@
 
 **설치하면 바로 쓰는, 내 PC 안의 문서 비서**
 
-> A Windows desktop app that runs AI models on your own PC: chat, ask about documents and photos, and search your own folders. It supports Snapdragon PCs (NPU) and ordinary x64 PCs. The app speaks Korean and English; this page is in Korean. Developers: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+> A Windows desktop app that runs AI models on your own PC: chat, ask about documents and photos, and search your own folders. It supports Snapdragon PCs (NPU) and ordinary x64 PCs. The app speaks Korean and English; this page is in Korean. It is a personal project, not an official Qualcomm app. Developers: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-GenieX Studio는 AI 모델을 내 PC에서 직접 돌리는 Windows 앱입니다. 메일을 쓰고, 문서를 붙여 물어보고, 사진을 보여 주고, 내 문서 폴더 전체에서 답을 찾을 수 있습니다.
+GenieX Studio는 GenieX를 편하게 쓰고 Qualcomm AI Hub를 알리려고 만든 **개인 프로젝트**입니다. Qualcomm의 공식 앱이 아니며, Qualcomm이 만들거나 보증하지 않습니다.
+
+AI 모델을 내 PC에서 직접 돌리는 Windows 앱입니다. 메일을 쓰고, 문서를 붙여 물어보고, 사진을 보여 주고, 내 문서 폴더 전체에서 답을 찾을 수 있습니다.
 
 **설치 파일은 아직 공개하지 않았습니다.** 지금은 [소스에서 직접 빌드](docs/DEVELOPMENT.md)해야 써 볼 수 있습니다. 이 글은 0.5.0 기준입니다.
 
 ![계약서를 붙여 중도금을 묻자 답과 함께 원문 문단이 오른쪽에 색칠되어 보이는 화면](docs/images/document-answer.png)
 
 *문서를 붙여 물으면 근거가 된 원문을 옆에 보여 줍니다. 이 글의 화면은 지어낸 예시 문서와 예시 답으로 찍은 것입니다.*
+
+## 무엇을 위해 만들었나
+
+- **[GenieX](https://github.com/qualcomm/GenieX)** 는 Qualcomm의 온디바이스 생성형 AI 실행 환경입니다. 언어 모델과 사진을 보는 모델을 Snapdragon의 NPU, GPU, CPU에서 돌립니다. 오픈 소스이고 지금은 개발자 미리보기 단계입니다. 명령줄, SDK, 로컬 서버로 씁니다. ([공식 설명](https://geniex.aihub.qualcomm.com/en/get-started/what-is-geniex))
+- **[Qualcomm AI Hub](https://aihub.qualcomm.com)** 는 Qualcomm 기기에 맞게 다듬은 모델을 내려받고, 내 모델을 변환해 기기에서 성능을 확인할 수 있는 서비스입니다. ([공식 설명](https://workbench.aihub.qualcomm.com/docs/index.html))
+
+이 앱은 둘을 이렇게 이어 줍니다.
+
+| 하고 싶은 일 | 앱에서 하는 방법 | 필요한 것 |
+|---|---|---|
+| GenieX로 대화하기 | 명령어 없이 "받기"를 누르고 대화합니다. 앱이 GenieX를 대신 실행합니다. | 스냅드래곤 PC, GenieX CLI |
+| AI Hub의 NPU 모델 쓰기 | 스냅드래곤 PC에서 처음 추천하는 모델이 AI Hub 모델입니다. | 스냅드래곤 PC |
+| AI Hub 모델과 성능 살펴보기 | 전문가 모드의 AI Hub Store에서 AI Hub 모델 목록과 칩별 NPU 성능 수치를 봅니다. | Python 3.10~3.13 |
+| 내 모델 변환하기 | 전문가 모드의 AI Hub Cloud에서 ONNX, PyTorch, DLC 파일을 올려 NPU용으로 바꿉니다. | AI Hub API 토큰, Python |
+
+GenieX는 Qualcomm 칩에서만 동작합니다. 인텔이나 AMD CPU를 쓰는 PC에서는 앱이 대신 llama.cpp로 모델을 돌립니다.
 
 ## 왜 필요한가
 
