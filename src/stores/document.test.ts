@@ -268,17 +268,18 @@ it("asks Qwen3-VL on Snapdragon first whether a question is about the picture, a
   await studio().sendPrompt("이 동물은 뭐야?", { images });
 
   // About neither: the picture is not looked at, so nothing is made up from it.
-  fake.next = ["문단에 답이 없음.", "문서"];
+  fake.next = ["문단에 답이 없음.", "other", "other"];
   await studio().sendPrompt("하자 보증 기간은?");
-  expect(fake.asked).toHaveLength(3);
-  expect(fake.asked[2]).toMatchObject({ history: [], images: [], temperature: 0, maxTokens: 8 });
-  expect(fake.asked[2].prompt).toContain("사진 설명: 펭귄입니다.\n문서: 계약서 (제3조 (금액))");
+  expect(fake.asked).toHaveLength(4);
+  for (const which of fake.asked.slice(2)) expect(which).toMatchObject({ history: [], images: [], temperature: 0, maxTokens: 8 });
+  expect(fake.asked[2].prompt).toContain("The picture: 펭귄입니다.\nThe document: 계약서 (제3조 (금액))");
   expect(studio().turns[3]).toMatchObject({ content: "문단에 답이 없음.", sources: { basis: "missing" } });
   expect(studio().turns[3].looking).toBeUndefined();
 
-  fake.next = ["문단에 없습니다.", "사진", "주황색입니다."];
+  // The second way of asking is enough.
+  fake.next = ["문단에 없습니다.", "other", "picture", "주황색입니다."];
   await studio().sendPrompt("부리는 무슨 색이야?");
-  const look = fake.asked[5];
+  const look = fake.asked[7];
   expect(look.prompt).toBe("부리는 무슨 색이야?");
   expect(look.maxTokens).toBeUndefined();
   expect(look.history.filter((m) => m.role !== "system").map((m) => m.content)).toEqual(["이 동물은 뭐야?", "펭귄입니다."]);

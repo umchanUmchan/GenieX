@@ -22,7 +22,7 @@ export const pictureOnly = (question: string) =>
 /**
  * On the Snapdragon NPU, Qwen3-VL-4B took the words above for the answer: it declined 10 of 10
  * questions about a picture. Without them it answers, but makes things up for the other questions.
- * So there it is first asked which of the two a question is about, and then the question alone.
+ * So there it is first asked whether a question is about the picture, and then the question alone.
  */
 export function sortsFirst(target: TargetMode, model: string): boolean {
   return target === "wos" && !isOneForAll(model);
@@ -32,7 +32,7 @@ export function sortsFirst(target: TargetMode, model: string): boolean {
 const DESCRIBED_CHARS = 300;
 const described = (text: string) => Array.from(text).slice(0, DESCRIBED_CHARS).join("");
 
-/** The title and the headings. With the title alone "주차비 지원돼?" was taken for one about a picture. */
+/** The title and the headings: with a file name alone, more questions were taken for one about a picture. */
 function whatItIs(about: DocumentRequest): string {
   const { title, passages } = about.document;
   const heads = [...new Set(passages.map((p) => p.head).filter(Boolean))].join(", ");
@@ -40,22 +40,27 @@ function whatItIs(about: DocumentRequest): string {
 }
 
 /**
- * Asks whether a question is about the picture or the document. The picture is described in the words
- * of the model's own reply to it, so that it need not be read again.
+ * Two ways to ask whether a question is about the picture. It is, when the reply to either says so.
+ * The picture is described in the words of the model's own reply to it, so that it need not be read
+ * again.
+ *
+ * Tried on the Snapdragon NPU with 67 questions about a picture and 67 about other things: Qwen3-VL-4B
+ * saw 44 of the former and mistook 1 of the latter. In Korean, about "사진" or "문서", it mistook 12 of
+ * 46, and with the picture before it more than half. A picture question that is missed keeps "not in
+ * the document"; one that is mistaken gets a made-up reply, so missing some is the better of the two.
  *
  * @param view the chat the model would answer from, with the picture in it
  */
-export function whichOne(question: string, view: HistoryMessage[], about: DocumentRequest): string {
+export function whichOne(question: string, view: HistoryMessage[], about: DocumentRequest): string[] {
   const at = view.map((m) => Boolean(m.images?.length)).lastIndexOf(true);
   const seen = described(view[at + 1]?.content ?? "");
-  const document = whatItIs(about);
-  return /[가-힣]/.test(question)
-    ? `사진 한 장과 문서 하나를 놓고 나누는 대화입니다.\n사진 설명: ${seen}\n문서: ${document}\n\n질문: ${question}\n\n이 질문은 사진에 대한 질문입니까, 문서에 대한 질문입니까? "사진" 또는 "문서"라고만 답하세요.`
-    : `This is a chat about one picture and one document.\nThe picture: ${seen}\nThe document: ${document}\n\nQuestion: ${question}\n\nIs this question about the picture or about the document? Reply only "picture" or "document".`;
+  const ask = (picture: string) =>
+    `A user talks about a picture and a document.\n${picture}\nThe document: ${whatItIs(about)}\n\nQuestion: ${question}\n\nIs the question about what the picture shows, or about rules, money, work or other matters? Reply only "picture" or "other".`;
+  return [ask(`The picture: ${seen}`), ask(`First the user asked about the picture: ${described(view[at]?.content ?? "")}\nThe answer was: ${seen}`)];
 }
 
-/** Anything but a clear "picture" counts as the document: then "not in the document" stays. */
-export const saysPicture = (reply: string) => /^[^\p{L}]*(사진|(the )?picture)/iu.test(reply) && !/문서|document/i.test(reply);
+/** Anything but a clear "picture" counts as something else: then "not in the document" stays. */
+export const saysPicture = (reply: string) => /^[^\p{L}]*(the )?picture/iu.test(reply) && !/other|document/i.test(reply);
 
 /**
  * The chat without the questions that a document was asked. A model that has just said twice that
