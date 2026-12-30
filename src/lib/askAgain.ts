@@ -46,6 +46,12 @@ export function lastQuestion(turns: ChatTurn[], textOnly = false): LastQuestion 
   return { turn, at, images, document: null, check: null, lost };
 }
 
+/** The chat with its last question no longer about a document. */
+export function withoutDocument(turns: ChatTurn[]): ChatTurn[] {
+  const at = lastAt(turns, (t) => t.role === "user");
+  return turns.map((t, i) => (i === at && t.attachmentLabel?.startsWith("DOC ") ? { ...t, attachmentLabel: undefined } : t));
+}
+
 export type BiggerModel =
   | { kind: "ready"; model: ModelCatalogEntry }
   /** Not on this PC yet: the Models screen offers it. */

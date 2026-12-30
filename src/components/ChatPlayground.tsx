@@ -4,7 +4,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import { blobToWav16k, MicRecorder } from "../lib/audio";
 import { attachmentLabel, formatSeconds, imageBlockReason, routeAudio } from "../lib/audioRouter";
-import { lastQuestion } from "../lib/askAgain";
+import { lastQuestion, withoutDocument } from "../lib/askAgain";
 import { attachmentLabelText, chatErrorText, modelTitle } from "../lib/beginner";
 import { chatText } from "../lib/chatText";
 import { DOCUMENT_FILE, linkCitations, withoutCitations } from "../lib/document";
@@ -182,6 +182,7 @@ export function ChatPlayground() {
   const lastTurn = turns[turns.length - 1];
   const reply = lastReply(turns, isStreaming);
   const views = turnViews(turns, isStreaming);
+  const askedDocument = Boolean(lastQuestion(turns)?.document);
   const shownTurn = shown && turns.find((x) => x.id === shown.turnId && x.sources);
 
   const showSource = (turnId: string, n: number) => {
@@ -219,8 +220,9 @@ export function ChatPlayground() {
     if (scrollRef.current && stickRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-    // The box below grows and shrinks with the document in it.
-  }, [turns, activeTab, doc, attach.reading, attach.problem]);
+    // The box below grows and shrinks with the document in it, and the buttons under a reply come
+    // only once it is complete.
+  }, [turns, isStreaming, activeTab, doc, attach.reading, attach.problem]);
 
   // This view stays mounted while hidden: refresh on return, and turn the mic off on leaving
   // (its Stop button is out of sight).
@@ -394,7 +396,8 @@ export function ChatPlayground() {
   }
 
   async function handleAgain(choice: AgainChoice, bigger?: ModelCatalogEntry) {
-    const last = lastQuestion(turns, imageReason !== null);
+    const noDocument = choice === "without";
+    const last = lastQuestion(noDocument ? withoutDocument(turns) : turns, imageReason !== null);
     if (!last) return;
     setNotice(null);
     if (choice === "check") {
@@ -403,6 +406,8 @@ export function ChatPlayground() {
       else if (reply) showSource(reply.id, 1);
       return;
     }
+    // Taken off on purpose, as with its own button.
+    if (noDocument) setTookOff(true);
     const attached = () => {
       const now = useStudioStore.getState().document;
       return now?.name === last.document?.name ? now : null;
@@ -417,13 +422,14 @@ export function ChatPlayground() {
     if (choice !== "new" && !lost) {
       stickRef.current = true;
       const before = useStudioStore.getState();
-      const back = await askAgain(bigger);
+      const back = await askAgain(bigger, noDocument);
       if (back) setNotice(t.wrongModelBack[back](modelTitle(before.models, before.activeModelId)));
       return;
     }
 
     // The question goes into the box, to be completed or worded differently before it is sent.
     if (bigger) selectModel(bigger);
+    if (noDocument) setDocument(null);
     if (choice === "new") {
       newSession();
       if (about) setDocument(about);
@@ -539,12 +545,14 @@ export function ChatPlayground() {
                 : answer;
             const open = shownTurn?.id === turn.id;
             if (views[i] === "hidden") return null;
-            const again = turn.id === reply?.id && !isStreaming && !(turn.error && !answer) && !(simple && stage !== "ready") && (
+            const askable = turn.id === reply?.id && !isStreaming && !(simple && stage !== "ready");
+            const waiting = busy !== null || recording || attach.reading !== null;
+            const again = askable && !(turn.error && !answer) && (
               <AskAgain
                 t={t}
                 turns={turns}
                 imageBlock={imageBlock}
-                disabled={busy !== null || recording || attach.reading !== null}
+                disabled={waiting}
                 onChoose={(choice, bigger) => void handleAgain(choice, bigger)}
               />
             );
@@ -625,7 +633,18 @@ export function ChatPlayground() {
                 )}
 
                 {sources && !turn.error && (
-                  <SourceNotes t={t} sources={sources} answer={answer} open={open} onOpen={() => showSource(turn.id, 1)} />
+                  <SourceNotes
+                    t={t}
+                    sources={sources}
+                    answer={answer}
+                    open={open}
+                    onOpen={() => showSource(turn.id, 1)}
+                    without={
+                      askable && askedDocument && sources.basis === "missing"
+                        ? { disabled: waiting, ask: () => void handleAgain("without") }
+                        : undefined
+                    }
+                  />
                 )}
 
                 {turn.looped && <div className="mt-1.5 text-[12.5px] text-muted">{t.looped}</div>}

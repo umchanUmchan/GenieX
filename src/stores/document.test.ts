@@ -120,6 +120,33 @@ it("asks again only with the document the question was about", async () => {
   expect(fake.asked).toHaveLength(3);
 });
 
+it("asks the same question without the document, looking at the picture before it", async () => {
+  const images = ["data:image/png;base64,AA"];
+  studio().setDocument(doc);
+  fake.reply = "고래입니다.";
+  await studio().sendPrompt("이 사진은?", { images, attachmentLabel: "IMAGE x1" });
+  fake.reply = "문서에 없습니다.";
+  await studio().sendPrompt("이 동물은 어디에서 살아?");
+  expect(studio().turns[3].sources?.basis).toBe("missing");
+
+  fake.reply = "바다에서 삽니다.";
+  await studio().askAgain(undefined, true);
+  const asked = fake.asked[2];
+  expect(asked.prompt).toBe("이 동물은 어디에서 살아?");
+  expect(asked.history.find((m) => m.images)?.images).toEqual(images);
+  expect(JSON.stringify(asked)).not.toContain("38,500,000");
+  expect(studio().document).toBeNull();
+  // The same question with a new reply, saved as one that is not about a document.
+  expect(studio().turns).toHaveLength(5);
+  expect(studio().turns[2].attachmentLabel).toBeUndefined();
+  expect(studio().turns[4].sources).toBeUndefined();
+  // The next question goes on from the new reply, not from "not in the document".
+  await studio().sendPrompt("무엇을 먹어?");
+  expect(JSON.stringify(fake.asked[3].history)).not.toContain("문서에 없습니다");
+  const saved = fake.saved.filter((m) => m.id === studio().turns[2].id);
+  expect(saved.map((m) => m.attachmentLabel)).toEqual(["DOC 계약서.hwpx", null]);
+});
+
 it("sends the picture again, and nothing said after the question", async () => {
   const images = ["data:image/png;base64,AA"];
   await studio().sendPrompt("안녕");

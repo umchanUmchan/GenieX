@@ -49,6 +49,7 @@ const EN = {
     unlike: "Larger models of another series can misread documents more often, so none is offered for this question.",
     none: "There is no larger model that this PC can use.",
   },
+  wrongWithout: { title: "Ask again without the document", note: "Takes the document off and asks the same question." },
   wrongNew: { title: "Ask in a new chat", note: "Leaves out the chat so far. You can change the question before you send it." },
   wrongAttach: {
     document: "The question is in the box below. Attach the document again, then send it.",
@@ -186,6 +187,7 @@ const KO: ChatText = {
     unlike: "다른 계열의 더 큰 모델은 문서를 더 자주 잘못 읽을 수 있어서, 문서 질문에는 권하지 않습니다.",
     none: "이 PC에서 쓸 수 있는 더 큰 모델이 없습니다.",
   },
+  wrongWithout: { title: "문서 빼고 다시 묻기", note: "문서를 빼고 같은 질문을 다시 묻습니다." },
   wrongNew: { title: "새 대화에서 묻기", note: "앞의 대화는 빼고 묻습니다. 보내기 전에 질문을 고칠 수 있습니다." },
   wrongAttach: {
     document: "질문을 아래에 옮겨 두었습니다. 문서를 다시 첨부한 뒤 보내 주세요.",
