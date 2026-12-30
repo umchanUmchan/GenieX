@@ -90,6 +90,7 @@ export function modelTitle(models: ModelCatalogEntry[], id: string): string {
 /** Stored attachment labels are technical ("IMAGE x2 + AUDIO 3.1 s (native)"). */
 export function attachmentLabelText(label: string, t: BeginnerText): string {
   if (label.startsWith("DOC ")) return label.slice(4);
+  if (label.startsWith("DOCS ")) return t.labelLibrary(Number(label.slice(5)));
   return label
     .replace(/(?:BASE64_)?IMAGE x(\d+)/, (_, n: string) => t.labelImages(n))
     .replace(/AUDIO ([\d.]+) s(?: \([^)]*\))?/, (_, s: string) => t.labelAudio(s));

@@ -3,12 +3,14 @@ mod capture;
 mod commands_cloud;
 mod commands_docs;
 mod commands_engine;
+mod commands_library;
 mod commands_media;
 mod commands_perf;
 mod commands_store;
 mod commands_update;
 pub mod docs;
 mod hardware;
+pub mod library;
 mod modelstore;
 mod runtime;
 mod telemetry;
@@ -16,6 +18,7 @@ mod vault;
 mod storage;
 
 use hardware::{probe_hardware, HardwareInfo};
+use library::Library;
 use runtime::backend::{ChatRequest, InferenceBackend, LogSink};
 use runtime::geniex_local::GeniexLocalAdapter;
 use runtime::geniex_mock::{default_catalog, stream_mock_response};
@@ -41,6 +44,7 @@ struct AppState {
     remote: Arc<GeniexRemoteAdapter>,
     remote_host: tokio::sync::Mutex<Option<RemoteHost>>,
     storage: Storage,
+    library: Arc<Library>,
     /// One entry per in-flight chat stream (the Arena runs two at once); Stop cancels all of them.
     cancel: std::sync::Mutex<Vec<(u64, Arc<Notify>)>>,
     transfer: commands_store::TransferSlot,
@@ -53,10 +57,15 @@ struct AppState {
 }
 
 impl AppState {
+    /// A reply is being written or a benchmark measured, and nothing should slow that down.
+    fn is_working(&self) -> bool {
+        !self.cancel.lock().unwrap().is_empty() || self.bench.try_lock().is_err()
+    }
+
     /// Graceful stop of everything the app started; the kill-on-close Job Object is the safety net.
     async fn shutdown_engines(&self) {
         let shutdown = async {
-            tokio::join!(self.x64.shutdown(), self.local.shutdown(), async {
+            tokio::join!(self.x64.shutdown(), self.local.shutdown(), self.library.embedder().close(), async {
                 if let Some(mut h) = self.remote_host.lock().await.take() {
                     h.stop();
                 }
@@ -293,6 +302,7 @@ async fn runtime_status(state: State<'_, AppState>) -> Result<RuntimeStatus, Str
 
 #[tauri::command]
 async fn x64_import_zip(state: State<'_, AppState>, path: String) -> Result<String, String> {
+    let _closed = state.library.embedder().close().await;
     state.x64.import_zip(path.trim().trim_matches('"')).await
 }
 
@@ -304,6 +314,7 @@ async fn x64_download_runtime(
     let report = move |p: InstallProgress| {
         let _ = on_progress.send(p);
     };
+    let _closed = state.library.embedder().close().await;
     state.x64.download_latest(&report).await
 }
 
@@ -431,6 +442,13 @@ pub fn run() {
             let storage = Storage::open(&db_path)?;
             log("storage", &format!("SQLite ready at {}", db_path.display()));
 
+            let library = Arc::new(Library::open(
+                &hardware::default_data_dir().join("search"),
+                hardware::default_runtime_dir(),
+                std::env::current_exe()?,
+                log.clone(),
+            )?);
+
             let local = Arc::new(GeniexLocalAdapter::new(log.clone()));
             local.load_advanced(runtime::advanced::load(&runtime::advanced::settings_path()));
             // Job downloads keep the AI Hub token in a temp folder, which survives a killed app.
@@ -441,6 +459,7 @@ pub fn run() {
                 remote: Arc::new(GeniexRemoteAdapter::new(log.clone())),
                 remote_host: tokio::sync::Mutex::new(None),
                 storage,
+                library: library.clone(),
                 cancel: std::sync::Mutex::new(Vec::new()),
                 transfer: commands_store::TransferSlot::new(),
                 telemetry: tokio::sync::Mutex::new(commands_perf::TelemetryState::new()),
@@ -448,6 +467,8 @@ pub fn run() {
                 update: tokio::sync::Mutex::new(None),
                 log,
             });
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(library.run(Arc::new(move || handle.state::<AppState>().is_working())));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -517,6 +538,16 @@ pub fn run() {
             commands_docs::document_read_bytes,
             commands_docs::document_open,
             commands_docs::document_save_word,
+            commands_library::library_status,
+            commands_library::library_add_folder,
+            commands_library::library_remove_folder,
+            commands_library::library_pause_folder,
+            commands_library::library_clear,
+            commands_library::library_retry,
+            commands_library::library_use_battery,
+            commands_library::library_search,
+            commands_library::library_model_download,
+            commands_library::library_model_remove,
             commands_store::store_snapshot,
             commands_store::store_cancel_transfer,
             commands_store::store_download_gguf,

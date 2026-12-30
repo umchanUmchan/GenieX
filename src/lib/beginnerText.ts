@@ -5,6 +5,7 @@ const KO = {
   menu: "메뉴",
   pages: "화면 선택",
   chat: "대화",
+  library: "내 문서",
   models: "모델",
   settings: "설정",
   cancel: "취소",
@@ -60,6 +61,7 @@ const KO = {
   audioAttached: "음성 첨부",
   audioAsText: "글로 바꿨습니다",
   notReady: "준비가 끝나면 여기에 질문을 쓸 수 있습니다",
+  labelLibrary: (n: number) => `내 문서 ${n.toLocaleString("ko-KR")}개`,
   labelImages: (n: string) => `사진 ${n}장`,
   labelAudio: (seconds: string) => `음성 ${seconds}초`,
 
@@ -175,6 +177,7 @@ const EN: BeginnerText = {
   menu: "Menu",
   pages: "Pages",
   chat: "Chat",
+  library: "My documents",
   models: "Models",
   settings: "Settings",
   cancel: "Cancel",
@@ -226,6 +229,7 @@ const EN: BeginnerText = {
   audioAttached: "audio attached",
   audioAsText: "turned into text",
   notReady: "You can type here when setup is finished",
+  labelLibrary: (n) => `${n.toLocaleString("en-US")} of my documents`,
   labelImages: (n) => (n === "1" ? "1 photo" : `${n} photos`),
   labelAudio: (seconds) => `${seconds} s of audio`,
 

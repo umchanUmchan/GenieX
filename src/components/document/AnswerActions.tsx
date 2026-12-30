@@ -2,6 +2,7 @@ import { Check, Copy, Download, Mail } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import type { ChatText } from "../../lib/chatText";
 import { withoutCitations } from "../../lib/document";
+import { filesOf } from "../../lib/library";
 import { fileNameFor, toBlocks, toMailHtml, toPlainText } from "../../lib/richText";
 import { documentSaveWord } from "../../lib/tauri";
 import { useStudioStore } from "../../stores/useStudioStore";
@@ -61,7 +62,7 @@ export function AnswerActions({
   const word = () => {
     const blocks = toBlocks(text);
     const parts = [...new Set(sources?.passages.map((p) => p.head).filter(Boolean))].join(", ");
-    const note = sources?.basis === "cited" ? t.saveWordSource(sources.name, parts) : null;
+    const note = sources?.basis === "cited" ? t.saveWordSource(sources.library ? filesOf(sources.passages).map((f) => f.name).join(", ") : sources.name, parts) : null;
     return documentSaveWord(fileNameFor(blocks, question), blocks, note);
   };
 

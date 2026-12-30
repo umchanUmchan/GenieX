@@ -9,6 +9,8 @@ import {
   geniexImportBundle,
   geniexPull,
   geniexRemove,
+  libraryModelDownload,
+  libraryModelRemove,
   licenseConsentGet,
   licenseConsentSave,
   loadModel,
@@ -54,6 +56,19 @@ export interface ConsentRequest {
   resolve: (accepted: boolean) => void;
 }
 
+/** Finds text by its meaning in "내 문서". It is not one to chat with, so the store does not list it. */
+export const SEARCH_MODEL: CatalogEntry = {
+  id: "search:embeddinggemma-300m",
+  name: "EmbeddingGemma 300M",
+  publisher: "Google",
+  source: "hf-gguf",
+  kind: "llm",
+  repo: "ggml-org/embeddinggemma-300M-qat-q4_0-GGUF",
+  paramsB: 0.3,
+  capabilities: [],
+  note: "",
+};
+
 interface PerfState {
   loading: boolean;
   rows?: PerfRow[];
@@ -84,6 +99,8 @@ interface ModelStoreState {
 
   obtain: (entry: CatalogEntry, quant: string) => Promise<void>;
   remove: (entry: CatalogEntry, quant: string) => Promise<void>;
+  obtainSearchModel: () => Promise<void>;
+  removeSearchModel: () => Promise<void>;
   load: (entry: CatalogEntry, quant: string) => Promise<void>;
   /** Loads any installed model by its runnable id (imported GGUFs, local bundles). */
   loadId: (modelId: string, label: string, key: string) => Promise<void>;
@@ -233,6 +250,23 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
         if (id) set({ notice: { ok: true, code: "downloaded", text: `${entry.name} ${quant} downloaded and verified (SHA256).` } });
       } else {
         set({ notice: { ok: false, text: view.blocker ?? "This model cannot be installed here." } });
+      }
+    },
+
+    obtainSearchModel: async () => {
+      if (!(await get().ensureConsent(SEARCH_MODEL))) {
+        set({ notice: { ok: false, code: "declined", text: `Not downloaded: the license of ${SEARCH_MODEL.name} was not accepted.` } });
+        return;
+      }
+      await runTransfer(SEARCH_MODEL.id, `Download ${SEARCH_MODEL.name}`, libraryModelDownload);
+    },
+
+    removeSearchModel: async () => {
+      try {
+        await libraryModelRemove();
+        set({ notice: { ok: true, code: "removed", text: `${SEARCH_MODEL.name} removed.` } });
+      } catch (err) {
+        set({ notice: { ok: false, text: errText(err) } });
       }
     },
 

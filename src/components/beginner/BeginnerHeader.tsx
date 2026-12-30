@@ -6,9 +6,10 @@ import { useBeginnerText } from "./useBeginnerText";
 import { useSetupStage } from "./useSetupStage";
 
 export function BeginnerHeader() {
-  const { models, activeModelId, setActiveTab, setUiMode, openPane, togglePane, isStreaming, document: doc, target, uiMode, language } = useStudioStore();
+  const { models, activeModelId, setActiveTab, setUiMode, openPane, togglePane, isStreaming, document: doc, library, activeTab, target, uiMode, language } = useStudioStore();
   const t = useBeginnerText();
   const ready = useSetupStage() === "ready";
+  const local = (doc || library || activeTab === "library") && target !== "remote";
 
   return (
     <header className="h-12 shrink-0 bg-rail border-b border-line px-3 flex items-center gap-3 select-none">
@@ -31,7 +32,7 @@ export function BeginnerHeader() {
         <span className="truncate">{ready ? modelTitle(models, activeModelId) : t.noModel}</span>
         <ChevronRight className="w-3.5 h-3.5 shrink-0 text-muted" strokeWidth={1.6} />
       </button>
-      {doc && target !== "remote" && (
+      {local && (
         <span className="ml-auto min-w-0 hidden sm:flex items-center gap-1.5 text-[13px] text-ok">
           <Lock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
           <span className="truncate">{chatText(uiMode, language).documentLocal}</span>
@@ -41,7 +42,7 @@ export function BeginnerHeader() {
         onClick={() => setUiMode("expert")}
         disabled={isStreaming}
         title={isStreaming ? t.afterAnswer : t.expertTitle}
-        className={`${doc && target !== "remote" ? "max-sm:ml-auto" : "ml-auto"} h-8 px-3 rounded-[6px] border border-line text-muted hover:text-fg hover:bg-raised text-[13px] whitespace-nowrap flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed`}
+        className={`${local ? "max-sm:ml-auto" : "ml-auto"} h-8 px-3 rounded-[6px] border border-line text-muted hover:text-fg hover:bg-raised text-[13px] whitespace-nowrap flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed`}
       >
         <Wrench className="w-3.5 h-3.5" strokeWidth={1.6} />
         {t.expertMode}

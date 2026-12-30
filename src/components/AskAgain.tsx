@@ -31,7 +31,7 @@ export function AskAgain({
   const last = lastQuestion(turns, imageBlock !== null);
   const heard = Boolean(last?.turn.audios?.length) || last?.lost === "audio";
   const vision = Boolean(last?.images.length) || last?.lost === "image";
-  const document = Boolean(last?.document);
+  const document = Boolean(last?.document) || last?.library === true;
   const found = biggerModel({ models, activeModelId, target, ramGb: hardware?.totalRamGb ?? null, snapshot, vision, document });
   const look = open && found.kind !== "ready";
 
@@ -69,7 +69,7 @@ export function AskAgain({
           off: blind !== null,
           go: () => onChoose("again"),
         },
-    ...(last.document ? [{ ...t.wrongWithout, icon: FileX, off: false, go: () => onChoose("without") }] : []),
+    ...(document ? [{ ...t.wrongWithout, icon: FileX, off: false, go: () => onChoose("without") }] : []),
     {
       title: bigger.kind === "get" ? w.getTitle : w.title,
       note: bigger.kind === "ready" ? w.note(bigger.model.displayName) : bigger.kind === "get" ? w.get(bigger.name) : w[bigger.kind],

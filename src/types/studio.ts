@@ -8,7 +8,7 @@ export type Language = "ko" | "en";
 export type Theme = "dark" | "light" | "system";
 
 /** "settings" is a page of the beginner screen only. */
-export type WorkbenchTab = "chat" | "arena" | "models" | "cloud" | "settings";
+export type WorkbenchTab = "chat" | "library" | "arena" | "models" | "cloud" | "settings";
 
 export type PowerMode = "burst" | "balanced" | "efficiency";
 
@@ -150,6 +150,8 @@ export interface Passage {
   text: string;
   rows?: string[][];
   page: number | null;
+  /** The file it is from, when all of "내 문서" was searched. */
+  file?: LibraryFile;
 }
 
 export interface AttachedDocument {
@@ -182,7 +184,74 @@ export interface AnswerSources {
   unfound?: string[];
   /** Nothing was found, and the question was not in the language of the document. */
   otherLanguage?: boolean;
+  /** Set for a reply from "내 문서". Every passage names its file then. */
+  library?: {
+    /** Passages of other files that say something close to those the reply rests on. */
+    others: Passage[];
+    /** The file `leftOut` is from. */
+    leftOutFrom?: string;
+    /** A summary of what was found, and not of a whole document. */
+    summary?: boolean;
+  };
 }
+
+// ---- "내 문서": all documents in the folders the user picked ---------------------------
+
+export interface LibraryFile {
+  id: number;
+  name: string;
+  path: string;
+  /** The folders that lead to it: "업무 자료 › 인사". */
+  place: string;
+  /** Milliseconds since 1970. */
+  modified: number;
+}
+
+export interface LibraryHit extends Passage {
+  /** Its place among the passages of the document. */
+  seq: number;
+  title: string;
+  file: LibraryFile;
+  /** How close its meaning is to the question, up to 1. Null without the search model. */
+  closeness: number | null;
+}
+
+export interface LibraryFound {
+  hits: LibraryHit[];
+  /** Searched by meaning too, and not only by words. */
+  byMeaning: boolean;
+}
+
+export interface LibraryFolder {
+  id: number;
+  path: string;
+  name: string;
+  paused: boolean;
+  /** Not there now: unplugged, moved or deleted. */
+  missing: boolean;
+  total: number;
+  /** Files that need no more reading, those that cannot be read included. */
+  read: number;
+  failed: number;
+  /** Files that can be found by their meaning. */
+  understood: number;
+}
+
+export type LibraryErrorCode = DocErrorCode | "partial" | "cloudOnly" | "unreadable";
+
+export interface LibraryStatus {
+  folders: LibraryFolder[];
+  problemCount: number;
+  problems: { name: string; path: string; error: LibraryErrorCode }[];
+  bytes: number;
+  meaning: "unavailable" | "noEngine" | "noModel" | "working" | "battery" | "failed" | "paused" | "ready";
+  secondsLeft: number | null;
+  tooMany: boolean;
+  maxFiles: number;
+  reading: boolean;
+}
+
+export type FolderProblem = "tooBroad" | "known" | "missing";
 
 /** A stretch of text with one formatting, as the Word writer takes it. */
 export interface WordRun {

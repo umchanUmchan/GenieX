@@ -16,6 +16,9 @@ import type {
   CloudStatus,
   ConvertRequest,
   Downloaded,
+  FolderProblem,
+  LibraryFound,
+  LibraryStatus,
   LicenseConsent,
   TokenStatus,
   MatrixRow,
@@ -338,6 +341,76 @@ export async function documentOpen(path: string): Promise<void> {
 export async function documentSaveWord(name: string, blocks: WordBlock[], note: string | null): Promise<string | null> {
   if (!isTauri()) throw new Error(NEEDS_TAURI);
   return invoke<string | null>("document_save_word", { name, blocks, note });
+}
+
+// ---- "내 문서" ----------------------------------------------------------------------
+
+const NO_LIBRARY: LibraryStatus = {
+  folders: [],
+  problemCount: 0,
+  problems: [],
+  bytes: 0,
+  meaning: "noModel",
+  secondsLeft: null,
+  tooMany: false,
+  maxFiles: 0,
+  reading: false,
+};
+
+/** With `look` the folders are looked at again for new and changed files. */
+export async function libraryStatus(look: boolean): Promise<LibraryStatus> {
+  if (!isTauri()) return NO_LIBRARY;
+  return invoke<LibraryStatus>("library_status", { look });
+}
+
+/** Asks for a folder with a dialog; `path` is null when it was closed without a choice. */
+export async function libraryAddFolder(title: string): Promise<{ path: string | null; problem: FolderProblem | null }> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke("library_add_folder", { title });
+}
+
+export async function libraryRemoveFolder(id: number): Promise<void> {
+  await invoke("library_remove_folder", { id });
+}
+
+export async function libraryPauseFolder(id: number, paused: boolean): Promise<void> {
+  await invoke("library_pause_folder", { id, paused });
+}
+
+export async function libraryClear(): Promise<void> {
+  await invoke("library_clear");
+}
+
+/** Tries the files, and the search model, that failed once more. */
+export async function libraryRetry(): Promise<void> {
+  await invoke("library_retry");
+}
+
+export async function libraryUseBattery(): Promise<void> {
+  await invoke("library_use_battery");
+}
+
+export async function librarySearch(query: {
+  question: string;
+  /** What to look for in it, without words such as "문서에서 찾아 줘". */
+  words: string;
+  /** The same of the question before it. */
+  before: string;
+  /** Only this file. */
+  path: string | null;
+  limit: number;
+}): Promise<LibraryFound> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<LibraryFound>("library_search", { query });
+}
+
+export async function libraryModelDownload(onProgress: (p: InstallProgress) => void): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  await invoke("library_model_download", { onProgress: channelFor(onProgress) });
+}
+
+export async function libraryModelRemove(): Promise<void> {
+  await invoke("library_model_remove");
 }
 
 // ---- M2: AI Hub & Model Store ----------------------------------------------------

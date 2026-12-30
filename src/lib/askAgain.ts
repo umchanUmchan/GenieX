@@ -1,6 +1,7 @@
 /** "This answer looks wrong": asking the last question again, and which model could do better. */
 import type { ChatTurn, ModelCatalogEntry, StoreSnapshot, TargetMode } from "../types/studio";
 import { modelPicks } from "./beginner";
+import { isAboutDocuments } from "./document";
 import { lastAt } from "./replies";
 import { fitsMemory, isOneForAll, modelBillions, modelFamily, modelsForTarget, replacementModel } from "./storeLogic";
 
@@ -18,6 +19,8 @@ export interface LastQuestion {
   images: string[];
   /** Name and, when it was picked from a folder, path of the document the question was about. */
   document: { name: string; path?: string } | null;
+  /** The question was about all of "내 문서". */
+  library: boolean;
   /** What to check, when the model has read all of the document and would find nothing new in it. */
   check: { path?: string; passages: boolean } | null;
   /** Something the question was about is not kept with a saved chat. */
@@ -37,19 +40,21 @@ export function lastQuestion(turns: ChatTurn[], textOnly = false): LastQuestion 
     const place = path ? { path } : {};
     const sources = turns[turns.length - 1].sources;
     const check = sources?.readAll ? { ...place, passages: sources.basis !== "missing" && sources.passages.length > 0 } : null;
-    return { turn, at, images: [], document: { name: label.slice(4), ...place }, check, lost: null };
+    return { turn, at, images: [], document: { name: label.slice(4), ...place }, library: false, check, lost: null };
   }
+  if (isAboutDocuments(label)) return { turn, at, images: [], document: null, library: true, check: null, lost: null };
   const hasPicture = (t: ChatTurn) => t.images?.length || PICTURE.test(t.attachmentLabel ?? "");
   const picture = turns[lastAt(turns, (t) => hasPicture(t) && (!textOnly || t === turn))];
   const images = picture?.images ?? [];
   const lost = picture && !images.length ? "image" : label.includes("(native)") && !turn.audios?.length ? "audio" : null;
-  return { turn, at, images, document: null, check: null, lost };
+  return { turn, at, images, document: null, library: false, check: null, lost };
 }
 
-/** The chat with its last question no longer about a document. */
-export function withoutDocument(turns: ChatTurn[]): ChatTurn[] {
+/** The chat with its last question about this document, or about none, instead of the one it was about. */
+export function aboutOther(turns: ChatTurn[], document: string | null): ChatTurn[] {
   const at = lastAt(turns, (t) => t.role === "user");
-  return turns.map((t, i) => (i === at && t.attachmentLabel?.startsWith("DOC ") ? { ...t, attachmentLabel: undefined } : t));
+  const attachmentLabel = document === null ? undefined : `DOC ${document}`;
+  return turns.map((t, i) => (i === at && isAboutDocuments(t.attachmentLabel) ? { ...t, attachmentLabel } : t));
 }
 
 export type BiggerModel =

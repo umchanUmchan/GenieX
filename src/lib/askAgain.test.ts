@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import catalog from "../../src-tauri/models.catalog.json";
 import type { CatalogEntry, ChatTurn, ModelCatalogEntry, StoreSnapshot } from "../types/studio";
-import { biggerModel, lastQuestion, withoutDocument } from "./askAgain";
+import { aboutOther, biggerModel, lastQuestion } from "./askAgain";
 import { chatHistory } from "./chatHistory";
 import { lastReply, questionOf, turnViews, withoutReplaced } from "./replies";
 
@@ -63,7 +63,7 @@ describe("the last question", () => {
       user("어디에서 살아?", { attachmentLabel: "DOC 계약서.pdf" }),
       reply("문서에 없습니다."),
     ];
-    const plain = withoutDocument(turns);
+    const plain = aboutOther(turns, null);
     expect(plain.map((t) => t.attachmentLabel)).toEqual(["IMAGE x1", undefined, "DOC 계약서.pdf", undefined, undefined, undefined]);
     expect(lastQuestion(plain)).toMatchObject({ document: null, images: ["data:p"], lost: null });
     // A saved chat does not keep the picture.

@@ -130,7 +130,7 @@ it("asks the same question without the document, looking at the picture before i
   expect(studio().turns[3].sources?.basis).toBe("missing");
 
   fake.reply = "바다에서 삽니다.";
-  await studio().askAgain(undefined, true);
+  await studio().askAgain(undefined, "nothing");
   const asked = fake.asked[2];
   expect(asked.prompt).toBe("이 동물은 어디에서 살아?");
   expect(asked.history.find((m) => m.images)?.images).toEqual(images);

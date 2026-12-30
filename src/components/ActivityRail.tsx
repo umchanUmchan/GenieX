@@ -1,9 +1,10 @@
-import { BarChart2, Box, Cloud, MessageSquare, PanelLeft, SlidersHorizontal } from "lucide-react";
+import { BarChart2, Box, Cloud, FolderSearch, MessageSquare, PanelLeft, SlidersHorizontal } from "lucide-react";
 import { useStudioStore } from "../stores/useStudioStore";
 import type { WorkbenchTab } from "../types/studio";
 
 const RAIL_ITEMS: { id: WorkbenchTab; label: string; Icon: typeof MessageSquare }[] = [
   { id: "chat", label: "Playground", Icon: MessageSquare },
+  { id: "library", label: "My documents", Icon: FolderSearch },
   { id: "arena", label: "A/B Arena & Bench", Icon: BarChart2 },
   { id: "models", label: "AI Hub Store", Icon: Box },
   { id: "cloud", label: "AI Hub Cloud", Icon: Cloud },

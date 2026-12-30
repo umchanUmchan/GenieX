@@ -1,20 +1,21 @@
-import { FileAudio, FileText, Image as ImageIcon, Mic, Monitor, Send, Square, X } from "lucide-react";
+import { FileAudio, FileText, FolderSearch, Image as ImageIcon, Mic, Monitor, Send, Square, X } from "lucide-react";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import { blobToWav16k, MicRecorder } from "../lib/audio";
 import { attachmentLabel, formatSeconds, imageBlockReason, routeAudio } from "../lib/audioRouter";
-import { lastQuestion, withoutDocument } from "../lib/askAgain";
+import { aboutOther, lastQuestion } from "../lib/askAgain";
 import { attachmentLabelText, chatErrorText, modelTitle } from "../lib/beginner";
 import { chatText } from "../lib/chatText";
-import { DOCUMENT_FILE, linkCitations, withoutCitations } from "../lib/document";
+import { DOCUMENT_FILE, isAboutDocuments, linkCitations, withoutCitations } from "../lib/document";
 import { imageToDataUrl } from "../lib/image";
 import { REMARK_PLUGINS } from "../lib/markdown";
 import { lastReply, questionOf, turnViews } from "../lib/replies";
 import { toBlocks, toPlainText } from "../lib/richText";
 import { captureScreen, documentOpen, sttTranscribe } from "../lib/tauri";
+import { useLibraryStatus, useLibraryStore } from "../stores/useLibraryStore";
 import { useStudioStore } from "../stores/useStudioStore";
-import type { ModelCatalogEntry, Screenshot } from "../types/studio";
+import type { ChatTurn, LibraryFile, ModelCatalogEntry, Screenshot } from "../types/studio";
 import { AskAgain, type AgainChoice } from "./AskAgain";
 import { AnswerActions } from "./document/AnswerActions";
 import { BeginnerGuide } from "./beginner/BeginnerGuide";
@@ -25,6 +26,7 @@ import { DocumentStart } from "./document/DocumentStart";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { SourceChoice, SourceNotes, SourceNumber, SourcePanel } from "./document/Sources";
 import { useAttachDocument } from "./document/useAttachDocument";
+import { ComposerLibrary, LibraryStart } from "./library/ComposerLibrary";
 import { ScreenCaptureOverlay } from "./ScreenCaptureOverlay";
 
 /**
@@ -135,6 +137,8 @@ export function ChatPlayground() {
     setActiveTab,
     document: doc,
     setDocument,
+    library,
+    setLibrary,
   } = useStudioStore();
   const simple = uiMode === "beginner";
   const t = chatText(uiMode, language);
@@ -182,7 +186,8 @@ export function ChatPlayground() {
   const lastTurn = turns[turns.length - 1];
   const reply = lastReply(turns, isStreaming);
   const views = turnViews(turns, isStreaming);
-  const askedDocument = Boolean(lastQuestion(turns)?.document);
+  const askedDocument = isAboutDocuments(questionOf(turns, turns.length)?.attachmentLabel);
+  const libraryStatus = useLibraryStatus(library && activeTab === "chat");
   const shownTurn = shown && turns.find((x) => x.id === shown.turnId && x.sources);
 
   const showSource = (turnId: string, n: number) => {
@@ -205,7 +210,7 @@ export function ChatPlayground() {
 
   // The sources of a new reply (or of the chat just opened) come up by themselves where they do
   // not cover the chat.
-  const sourced = reply?.sources?.passages.length && reply.sources.basis !== "missing" ? reply.id : null;
+  const sourced = reply?.sources?.passages.length && (reply.sources.library || reply.sources.basis !== "missing") ? reply.id : null;
   useEffect(() => {
     const wide = (rootRef.current?.clientWidth ?? 0) >= 760;
     setShown(sourced && wide && wantSources.current ? { turnId: sourced, n: 1 } : null);
@@ -222,7 +227,7 @@ export function ChatPlayground() {
     }
     // The box below grows and shrinks with the document in it, and the buttons under a reply come
     // only once it is complete.
-  }, [turns, isStreaming, activeTab, doc, attach.reading, attach.problem]);
+  }, [turns, isStreaming, activeTab, doc, library, attach.reading, attach.problem]);
 
   // This view stays mounted while hidden: refresh on return, and turn the mic off on leaving
   // (its Stop button is out of sight).
@@ -372,7 +377,9 @@ export function ChatPlayground() {
     (input.trim().length > 0 || attachments.length > 0 || audio?.route === "native");
 
   // Without a model the guide comes first: it says how to get one.
-  const startWithDocument = turns.length === 0 && doc !== null && (!simple || stage === "ready");
+  const canStart = turns.length === 0 && (!simple || stage === "ready");
+  const startWithDocument = canStart && doc !== null;
+  const startWithLibrary = canStart && library;
 
   async function handleSend() {
     if (!canSend) return;
@@ -397,7 +404,7 @@ export function ChatPlayground() {
 
   async function handleAgain(choice: AgainChoice, bigger?: ModelCatalogEntry) {
     const noDocument = choice === "without";
-    const last = lastQuestion(noDocument ? withoutDocument(turns) : turns, imageReason !== null);
+    const last = lastQuestion(noDocument ? aboutOther(turns, null) : turns, imageReason !== null);
     if (!last) return;
     setNotice(null);
     if (choice === "check") {
@@ -422,17 +429,21 @@ export function ChatPlayground() {
     if (choice !== "new" && !lost) {
       stickRef.current = true;
       const before = useStudioStore.getState();
-      const back = await askAgain(bigger, noDocument);
+      const back = await askAgain(bigger, noDocument ? "nothing" : undefined);
       if (back) setNotice(t.wrongModelBack[back](modelTitle(before.models, before.activeModelId)));
       return;
     }
 
     // The question goes into the box, to be completed or worded differently before it is sent.
     if (bigger) selectModel(bigger);
-    if (noDocument) setDocument(null);
+    if (noDocument) {
+      setDocument(null);
+      setLibrary(false);
+    }
     if (choice === "new") {
       newSession();
       if (about) setDocument(about);
+      if (last.library) setLibrary(true);
     }
     setInput((draft) => [last.turn.content, draft].filter((s) => s.trim()).join("\n"));
     if (!imageBlock) {
@@ -446,6 +457,39 @@ export function ChatPlayground() {
     }
     setNotice(lost ? t.wrongAttach[lost] : last.images.length ? imageBlock : null);
     inputRef.current?.focus();
+  }
+
+  const reword = (question: string) => {
+    setInput((draft) => (draft.trim() ? draft : question));
+    inputRef.current?.focus();
+  };
+
+  async function toggleLibrary() {
+    if (library) {
+      setLibrary(false);
+      return;
+    }
+    await useLibraryStore.getState().refresh();
+    // Without a folder the page comes first: it says what this is.
+    if (useLibraryStore.getState().status?.folders.length) setLibrary(true);
+    else setActiveTab("library");
+  }
+
+  /** The question of a reply once more, about one of the files in "내 문서". */
+  async function handleOnly(turn: ChatTurn, file: LibraryFile) {
+    const question = questionOf(turns, turns.indexOf(turn));
+    if (!question) return;
+    setNotice(null);
+    await attach.read({ name: file.name, path: file.path });
+    const now = useStudioStore.getState();
+    // It could not be read, or something else was asked or opened meanwhile.
+    if (now.document?.path !== file.path || now.turns !== turns) return;
+    if (question !== questionOf(turns, turns.length)) {
+      reword(question.content);
+      return;
+    }
+    stickRef.current = true;
+    await askAgain(undefined, "document");
   }
 
   return (
@@ -503,7 +547,8 @@ export function ChatPlayground() {
               }}
             />
           )}
-          {turns.length === 0 && simple && !startWithDocument && (
+          {startWithLibrary && <LibraryStart t={t} />}
+          {turns.length === 0 && simple && !startWithDocument && !startWithLibrary && (
             <BeginnerGuide
               onExample={(text) => {
                 setInput(text);
@@ -511,7 +556,7 @@ export function ChatPlayground() {
               }}
             />
           )}
-          {turns.length === 0 && !simple && !startWithDocument && (
+          {turns.length === 0 && !simple && !startWithDocument && !startWithLibrary && (
             <div className="h-full flex items-center justify-center text-center text-muted text-[12.5px]">
               <div className="max-w-[420px] space-y-2">
                 <div className="text-fg font-medium">New session</div>
@@ -540,7 +585,7 @@ export function ChatPlayground() {
             // Until the reply is complete its passage numbers lead nowhere.
             const markdown = sources
               ? linkCitations(answer, sources)
-              : questionOf(turns, i)?.attachmentLabel?.startsWith("DOC ")
+              : isAboutDocuments(questionOf(turns, i)?.attachmentLabel)
                 ? withoutCitations(answer)
                 : answer;
             const open = shownTurn?.id === turn.id;
@@ -644,6 +689,11 @@ export function ChatPlayground() {
                         ? { disabled: waiting, ask: () => void handleAgain("without") }
                         : undefined
                     }
+                    library={
+                      askable && sources.library && sources.basis === "missing"
+                        ? { reword: () => reword(questionOf(turns, i)?.content ?? ""), addFolder: () => setActiveTab("library") }
+                        : undefined
+                    }
                   />
                 )}
 
@@ -681,13 +731,21 @@ export function ChatPlayground() {
             <ComposerDocument
               t={t}
               attach={attach}
-              past={isStreaming || tookOff ? undefined : reply?.sources}
+              past={isStreaming || tookOff || library || reply?.sources?.library ? undefined : reply?.sources}
               withMedia={attachments.length > 0 || audio?.route === "native"}
               onRemove={() => {
                 setTookOff(true);
                 setDocument(null);
               }}
             />
+            {library && (
+              <ComposerLibrary
+                t={t}
+                status={libraryStatus}
+                withMedia={attachments.length > 0 || audio?.route === "native"}
+                onRemove={() => setLibrary(false)}
+              />
+            )}
             {(attachments.length > 0 || audio || hasAudio) && (
               <div className="flex flex-wrap gap-2 text-[11.5px] font-mono-tabular">
                 {attachments.map((a, i) => (
@@ -773,7 +831,7 @@ export function ChatPlayground() {
                   void handleSend();
                 }
               }}
-              placeholder={simple && stage !== "ready" ? bt.notReady : doc ? t.documentPlaceholder : t.placeholder}
+              placeholder={simple && stage !== "ready" ? bt.notReady : doc ? t.documentPlaceholder : library ? t.libraryPlaceholder : t.placeholder}
               className={`w-full bg-transparent outline-none resize-none ${simple ? "text-[14.5px]" : "text-[13px]"} text-fg placeholder:text-muted/60`}
             />
 
@@ -809,6 +867,19 @@ export function ChatPlayground() {
                 >
                   <FileText className="w-3.5 h-3.5" strokeWidth={1.6} />
                   {t.document}
+                </button>
+                <button
+                  type="button"
+                  disabled={!live}
+                  aria-pressed={library}
+                  title={live ? t.libraryTitle : "My documents need the live runtime"}
+                  onClick={() => void toggleLibrary()}
+                  className={`px-2.5 py-1 rounded-[4px] border ${tool} flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                    library ? "border-npu bg-npu/10 text-fg" : "border-line bg-raised text-muted hover:text-fg"
+                  }`}
+                >
+                  <FolderSearch className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  {t.library}
                 </button>
                 <button
                   type="button"
@@ -926,6 +997,11 @@ export function ChatPlayground() {
             answer={splitThink(shownTurn.content).answer}
             selected={shown!.n}
             onSelect={(n) => showSource(shownTurn.id, n)}
+            onOnly={
+              isStreaming || busy !== null || recording || attach.reading !== null || (simple && stage !== "ready")
+                ? undefined
+                : (file) => void handleOnly(shownTurn, file)
+            }
             onClose={() => {
               wantSources.current = false;
               setShown(null);
