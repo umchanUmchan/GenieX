@@ -351,6 +351,7 @@ const NO_LIBRARY: LibraryStatus = {
   problems: [],
   bytes: 0,
   meaning: "noModel",
+  engineToo: false,
   secondsLeft: null,
   tooMany: false,
   maxFiles: 0,

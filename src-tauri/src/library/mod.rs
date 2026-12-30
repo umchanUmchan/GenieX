@@ -11,7 +11,7 @@ pub mod store;
 
 use crate::docs::{self, worker, DocError};
 use crate::runtime::backend::LogSink;
-use embed::Embedder;
+use embed::{Embedder, Engine};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -43,8 +43,6 @@ pub type Busy = Arc<dyn Fn() -> bool + Send + Sync>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Meaning {
-    /// There is no engine for the search model on this kind of PC.
-    Unavailable,
     NoEngine,
     NoModel,
     Working,
@@ -65,6 +63,8 @@ pub struct Status {
     pub problems: Vec<Problem>,
     pub bytes: u64,
     pub meaning: Meaning,
+    /// The program that runs the search model is still to be downloaded with it.
+    pub engine_too: bool,
     pub seconds_left: Option<u64>,
     /// The folders hold more documents than are kept.
     pub too_many: bool,
@@ -117,12 +117,12 @@ pub struct Library {
 
 impl Library {
     /// `dir` is the app's own folder for the index and the search model.
-    pub fn open(dir: &Path, engine_dir: PathBuf, reader: PathBuf, log: LogSink) -> Result<Self, String> {
+    pub fn open(dir: &Path, engine: Engine, reader: PathBuf, log: LogSink) -> Result<Self, String> {
         let store = Store::open(&dir.join("documents.db"))?;
         store.use_model(embed::FILE)?;
         Ok(Self {
             store: Mutex::new(store),
-            embedder: Embedder::new(engine_dir, dir.join(embed::FILE), log.clone()),
+            embedder: Embedder::new(engine, dir.join(embed::FILE), log.clone()),
             reader,
             log,
             wake: Notify::new(),
@@ -160,11 +160,9 @@ impl Library {
         let settled = self.settled.load(Ordering::SeqCst) >= self.wanted.load(Ordering::SeqCst);
         let reading = !settled && active().next().is_some();
         let pace = self.pace();
-        let meaning = if cfg!(target_arch = "aarch64") {
-            Meaning::Unavailable
-        } else if !self.embedder.has_engine() {
+        let meaning = if self.embedder.waits_for_engine() {
             Meaning::NoEngine
-        } else if !self.embedder.has_model() {
+        } else if !self.embedder.is_installed() {
             Meaning::NoModel
         } else if active().all(done) {
             if folders.iter().all(|f| f.missing || done(f)) { Meaning::Ready } else { Meaning::Paused }
@@ -178,7 +176,8 @@ impl Library {
         let seconds_left =
             (meaning == Meaning::Working && !reading && pace.speed > 0.0).then(|| (pace.left as f64 / pace.speed).ceil() as u64);
         let too_many = self.too_many.load(Ordering::Relaxed);
-        Ok(Status { folders, problem_count, problems, bytes, meaning, seconds_left, too_many, max_files: MAX_FILES, reading })
+        let engine_too = !self.embedder.has_engine() && !self.embedder.waits_for_engine();
+        Ok(Status { folders, problem_count, problems, bytes, meaning, engine_too, seconds_left, too_many, max_files: MAX_FILES, reading })
     }
 
     pub fn add_folder(&self, path: &Path) -> Result<Option<FolderProblem>, String> {
@@ -260,7 +259,7 @@ impl Library {
 
     /// `None` without the search model, or when it does not work: words alone still find a lot.
     async fn understand(&self, query: &Query) -> Option<Vec<f32>> {
-        if !self.embedder.has_engine() || !self.embedder.has_model() {
+        if !self.embedder.is_installed() {
             return None;
         }
         let texts = [embed::for_question(&query.question)];
@@ -279,10 +278,7 @@ impl Library {
 
     pub fn forget_model(&self) -> Result<(), String> {
         self.pace().failed = None;
-        match std::fs::remove_file(self.embedder.model()) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
-            _ => Ok(()),
-        }
+        self.embedder.remove()
     }
 
     // ---- the work in the background --------------------------------------------------
@@ -378,7 +374,7 @@ impl Library {
 
     async fn understand_passages(&self, busy: &Busy) -> Result<bool, String> {
         let resting = self.pace().failed.is_some_and(|at| at.elapsed() < AGAIN_AFTER);
-        if !self.embedder.has_engine() || !self.embedder.has_model() || resting || self.waits_for_power() {
+        if !self.embedder.is_installed() || resting || self.waits_for_power() {
             return Ok(false);
         }
         let (passages, left) = {

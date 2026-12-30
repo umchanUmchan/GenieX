@@ -50,7 +50,7 @@ Windows 11에서 시험했습니다. 앱이 PC를 보고 맞는 장치를 고르
 |---|---|---|
 | **내장 그래픽만 있는 PC** (x64) | CPU | 내장 그래픽은 "실험용"으로 직접 고를 수 있지만, 시험한 인텔 PC에서는 CPU보다 느렸습니다. |
 | **외장 그래픽이 있는 PC** (x64) | 외장 GPU | 모델이 그래픽 메모리보다 크면 일부를 CPU로 돌립니다. 시험한 PC 중에서 가장 빨랐습니다. |
-| **스냅드래곤 PC** (ARM64) | NPU | Qualcomm [GenieX CLI](https://geniex.aihub.qualcomm.com/en/run/cli/install)를 따로 설치해야 합니다. "내 문서"는 단어로 찾기만 됩니다. |
+| **스냅드래곤 PC** (ARM64) | NPU | Qualcomm [GenieX CLI](https://geniex.aihub.qualcomm.com/en/run/cli/install)를 따로 설치해야 합니다. |
 | **AMD PC** | 시험하지 않음 | x64용으로 동작하게 만들었지만 확인하지 못했습니다. |
 
 - NPU는 **스냅드래곤 PC에서만** 씁니다. 다른 회사의 NPU는 쓰지 않습니다.

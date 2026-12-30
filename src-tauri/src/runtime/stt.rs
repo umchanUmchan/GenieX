@@ -7,7 +7,7 @@
 
 use super::{InstallProgress, ProgressSink};
 use super::proc::run_capture;
-use super::x64_compat::{download_client, extract_zip_around, first_release_with, ReleaseAsset};
+use super::x64_compat::{extract_zip_around, install_release, ReleaseAsset};
 use crate::modelstore;
 use base64::Engine;
 use serde::Serialize;
@@ -188,12 +188,7 @@ pub fn select_asset(release: &Value, prefer_arm64: bool) -> Result<ReleaseAsset,
     let asset = (prefer_arm64.then(|| find("whisper-bin-arm64.zip")).flatten())
         .or_else(|| find("whisper-bin-x64.zip"))
         .ok_or("No whisper-bin-x64.zip asset in this whisper.cpp release. Download a Windows build manually and use Import ZIP.")?;
-    Ok(ReleaseAsset {
-        name: asset["name"].as_str().unwrap_or("").to_string(),
-        url: asset["browser_download_url"].as_str().ok_or("asset has no download URL")?.to_string(),
-        size: asset["size"].as_u64().unwrap_or(0),
-        sha256: asset["digest"].as_str().and_then(|d| d.strip_prefix("sha256:")).map(str::to_string),
-    })
+    ReleaseAsset::from_json(asset).ok_or_else(|| "asset has no download URL".to_string())
 }
 
 pub fn import_zip(zip: &Path, runtime_dir: &Path) -> Result<usize, String> {
@@ -206,40 +201,9 @@ pub async fn download_runtime(
     progress: ProgressSink<'_>,
     cancel: Arc<Notify>,
 ) -> Result<String, String> {
-    let client = download_client("GenieXStudio-SttInstaller")?;
-    progress(InstallProgress { stage: "resolve".into(), downloaded: 0, total: None, message: "Looking for the newest whisper.cpp release with a Windows build".into() });
-    let lookup = async {
-        client
-            .get(RELEASES_API)
-            .header("Accept", "application/vnd.github+json")
-            .send()
-            .await
-            .and_then(|r| r.error_for_status())
-            .map_err(|e| format!("GitHub release lookup failed: {e}"))?
-            .json::<Value>()
-            .await
-            .map_err(|e| format!("GitHub release JSON invalid: {e}"))
-    };
-    let releases = tokio::select! {
-        biased;
-        _ = cancel.notified() => return Err("cancelled".to_string()),
-        r = lookup => r?,
-    };
-    let asset = first_release_with(&releases, |r| select_asset(r, prefer_arm64))?;
-    let sha = asset.sha256.clone().ok_or(
-        "GitHub did not publish a SHA256 digest for this asset, so it cannot be verified. Download the ZIP manually and use Import ZIP.",
-    )?;
-    let tmp_dir = runtime_dir.join(".download");
-    tokio::fs::create_dir_all(&tmp_dir).await.map_err(|e| e.to_string())?;
-    let zip_path = tmp_dir.join(&asset.name);
-    let file = modelstore::HfFile { path: asset.name.clone(), size: asset.size, sha256: Some(sha) };
-    modelstore::download_one(&client, &asset.url, None, &zip_path, &file, 0, asset.size, progress, &cancel).await?;
-    progress(InstallProgress { stage: "extract".into(), downloaded: asset.size, total: Some(asset.size), message: "Extracting whisper.cpp".into() });
-    let n = import_zip(&zip_path, runtime_dir);
-    let _ = std::fs::remove_file(&zip_path);
-    let n = n?;
+    let (n, size) = install_release(RELEASES_API, |r| select_asset(r, prefer_arm64), EXE, runtime_dir, progress, cancel).await?;
     let msg = format!("Installed whisper.cpp ({n} files) into {}", runtime_dir.display());
-    progress(InstallProgress { stage: "done".into(), downloaded: asset.size, total: Some(asset.size), message: msg.clone() });
+    progress(InstallProgress { stage: "done".into(), downloaded: size, total: Some(size), message: msg.clone() });
     Ok(msg)
 }
 
@@ -263,6 +227,7 @@ pub async fn download_model(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::runtime::x64_compat::first_release_with;
     use serde_json::json;
     use std::io::Write;
 

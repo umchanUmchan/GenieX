@@ -201,7 +201,6 @@ function Meaning({ t, status }: { t: LibraryText; status: LibraryStatus }) {
   const { refresh, retry, goOnWithBattery } = useLibraryStore();
   const { meaning } = status;
   const note = {
-    unavailable: t.meaningUnavailable,
     noEngine: t.meaningNoEngine,
     noModel: t.meaningNote,
     working: t.meaningWorking,
@@ -221,6 +220,7 @@ function Meaning({ t, status }: { t: LibraryText; status: LibraryStatus }) {
           </h2>
           <p className={`text-[13.5px] ${meaning === "failed" ? "text-warn" : "text-muted"}`}>{note}</p>
           {meaning === "noModel" && <p className="text-[12.5px] text-muted">{t.meaningFrom}</p>}
+          {meaning === "noModel" && status.engineToo && <p className="text-[12.5px] text-muted">{t.meaningEngine}</p>}
         </div>
         {meaning === "noModel" && !mine && (
           <button className={bigPlain} disabled={transfer !== null} onClick={() => void obtainSearchModel().then(() => refresh())}>

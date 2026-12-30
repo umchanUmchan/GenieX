@@ -86,8 +86,12 @@ pub async fn library_search(state: State<'_, AppState>, query: Question) -> Resu
 pub async fn library_model_download(state: State<'_, AppState>, on_progress: Channel<InstallProgress>) -> Result<(), String> {
     let guard = state.transfer.begin()?;
     let sink = progress_sink(on_progress);
-    let dest = state.library.embedder().model();
-    let done = modelstore::download_hf_file(modelstore::HF_BASE, embed::REPO, embed::FILE, dest, &sink, guard.cancel.clone()).await;
+    let embedder = state.library.embedder();
+    let done = async {
+        embedder.obtain_engine(&sink, guard.cancel.clone()).await?;
+        modelstore::download_hf_file(modelstore::HF_BASE, embed::REPO, embed::FILE, embedder.model(), &sink, guard.cancel.clone()).await
+    };
+    let done = done.await;
     (state.log)("my-documents", &format!("search model download: {}", done.as_ref().err().map_or("done", |e| e)));
     state.library.retry()?;
     done
