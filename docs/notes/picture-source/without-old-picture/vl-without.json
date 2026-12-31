@@ -1,0 +1,641 @@
+[
+ {
+  "pic": "penguin",
+  "q": "납품이 늦으면 어떻게 돼?",
+  "a": "을이 정당한 이유 없이 납품 기한을 넘긴 경우, 지체 1일마다 계약 금액의 1,000분의 1.5에 해당하는 금액을 지체상금으로 갑에게 지급한다. 다만 지체상금의 총액은 계약 금액의 10%를 넘을 수 없다.  \n[6]",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "cited",
+   "passages": [
+    {
+     "head": "제6조 (지체상금)",
+     "text": "을이 정당한 이유 없이 납품 기한을 넘긴 경우, 지체 1일마다 계약 금액의 1,000분의 1.5에 해당하는 금액을 지체상금으로 갑에게 지급한다. 다만 지체상금의 총액은 계약 금액의 10%를 넘을 수 없다.",
+     "page": null,
+     "n": 6
+    }
+   ],
+   "readAll": true
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "을이 정당한 이유 없이 납품 기한을 넘긴 경우, 지체 1일마다 계약 금액의 1,000분의 1.5에 해당하는 금액을 지체상금으로 갑에게 지급한다. 다만 지체상금의 총액은 계약 금액의 10%를 넘을 수 없다.  \n[6]",
+    "images": 0,
+    "ms": 26792,
+    "read": 185,
+    "cached": 973
+   }
+  ]
+ },
+ {
+  "pic": "penguin",
+  "q": "이 동물은 어디에 살아?",
+  "a": "문서에 없습니다.",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "missing",
+   "passages": []
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "문서에 없습니다.",
+    "images": 0,
+    "ms": 7828,
+    "read": 259,
+    "cached": 1005
+   },
+   {
+    "look": true,
+    "a": "사진에서 알 수 없습니다.",
+    "images": 1,
+    "ms": 5257,
+    "read": 161,
+    "cached": 454
+   }
+  ]
+ },
+ {
+  "pic": "penguin",
+  "q": "잔금은 언제 줘?",
+  "a": "잔금은 최종 검수 완료 후 15일 이내에 지급합니다.  \n[4]",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "cited",
+   "passages": [
+    {
+     "head": "제3조 (계약 금액과 지급)",
+     "text": "계약 금액은 총 38,500,000원(부가가치세 포함)으로 하며, 아래 표에 따라 나누어 지급한다.\n구분\t지급 시기\t비율\t금액\n착수금\t계약 체결 후 7일 이내\t30%\t11,550,000원\n중도금\t중간 시안 승인 후 10일 이내\t40%\t15,400,000원\n잔금\t최종 검수 완료 후 15일 이내\t30%\t11,550,000원",
+     "page": null,
+     "n": 4
+    }
+   ],
+   "readAll": true
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "잔금은 최종 검수 완료 후 15일 이내에 지급합니다.  \n[4]",
+    "images": 0,
+    "ms": 8722,
+    "read": 173,
+    "cached": 1005
+   }
+  ]
+ },
+ {
+  "pic": "penguin",
+  "q": "그 동물의 부리는 무슨 색이야?",
+  "a": "문서에 없습니다.",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "missing",
+   "passages": []
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "문서에 없습니다.",
+    "images": 0,
+    "ms": 5984,
+    "read": 194,
+    "cached": 1005
+   },
+   {
+    "look": true,
+    "a": "사진에서 알 수 없습니다.",
+    "images": 1,
+    "ms": 3678,
+    "read": 107,
+    "cached": 578
+   }
+  ]
+ },
+ {
+  "pic": "penguin",
+  "q": "계약 금액은 얼마야?",
+  "a": "계약 금액은 총 38,500,000원(부가가치세 포함)으로 하며, 아래 표에 따라 나누어 지급한다.  \n[4]",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "cited",
+   "passages": [
+    {
+     "head": "제3조 (계약 금액과 지급)",
+     "text": "계약 금액은 총 38,500,000원(부가가치세 포함)으로 하며, 아래 표에 따라 나누어 지급한다.\n구분\t지급 시기\t비율\t금액\n착수금\t계약 체결 후 7일 이내\t30%\t11,550,000원\n중도금\t중간 시안 승인 후 10일 이내\t40%\t15,400,000원\n잔금\t최종 검수 완료 후 15일 이내\t30%\t11,550,000원",
+     "page": null,
+     "n": 4
+    }
+   ],
+   "readAll": true
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "계약 금액은 총 38,500,000원(부가가치세 포함)으로 하며, 아래 표에 따라 나누어 지급한다.  \n[4]",
+    "images": 0,
+    "ms": 11839,
+    "read": 178,
+    "cached": 1005
+   }
+  ]
+ },
+ {
+  "pic": "penguin",
+  "q": "하자 보증 기간은?",
+  "a": "문서에 없습니다.",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "missing",
+   "passages": [
+    {
+     "head": "제2조 (계약 기간)",
+     "text": "계약 기간은 2027년 2월 1일부터 2027년 5월 31일까지로 한다. 기간을 연장하려면 만료 14일 전까지 서면으로 합의하여야 한다.",
+     "page": null,
+     "n": 3
+    }
+   ],
+   "readAll": true
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "문서에 없습니다.",
+    "images": 0,
+    "ms": 7239,
+    "read": 212,
+    "cached": 1005
+   },
+   {
+    "look": true,
+    "a": "사진에서 알 수 없습니다.",
+    "images": 1,
+    "ms": 4774,
+    "read": 124,
+    "cached": 648
+   }
+  ]
+ },
+ {
+  "pic": "cat",
+  "q": "이 동물은 어디에서 살아?",
+  "a": "문서에 없습니다.",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "missing",
+   "passages": []
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "문서에 없습니다.",
+    "images": 0,
+    "ms": 5952,
+    "read": 181,
+    "cached": 973
+   },
+   {
+    "look": true,
+    "a": "사진에서 알 수 없습니다.",
+    "images": 1,
+    "ms": 3197,
+    "read": 49,
+    "cached": 683
+   }
+  ]
+ },
+ {
+  "pic": "cat",
+  "q": "무슨 색이야?",
+  "a": "눈 덮인 산타페 캥거루.",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "none",
+   "passages": [],
+   "fromPicture": true
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "문서에 없습니다.",
+    "images": 0,
+    "ms": 5727,
+    "read": 171,
+    "cached": 1004
+   },
+   {
+    "look": true,
+    "a": "눈 덮인 산타페 캥거루.",
+    "images": 1,
+    "ms": 4830,
+    "read": 59,
+    "cached": 695
+   }
+  ]
+ },
+ {
+  "pic": "cat",
+  "q": "몇 마리야?",
+  "a": "문서에 없습니다.",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "missing",
+   "passages": []
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "문서에 없습니다.",
+    "images": 0,
+    "ms": 5982,
+    "read": 179,
+    "cached": 1004
+   },
+   {
+    "look": true,
+    "a": "사진에서 알 수 없습니다.",
+    "images": 1,
+    "ms": 2945,
+    "read": 66,
+    "cached": 717
+   }
+  ]
+ },
+ {
+  "pic": "cat",
+  "q": "돈은 몇 번에 나눠서 줘?",
+  "a": "착수금, 중도금, 잔금으로 나눠서 줍니다.  \n[4]",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "cited",
+   "passages": [
+    {
+     "head": "제3조 (계약 금액과 지급)",
+     "text": "계약 금액은 총 38,500,000원(부가가치세 포함)으로 하며, 아래 표에 따라 나누어 지급한다.\n구분\t지급 시기\t비율\t금액\n착수금\t계약 체결 후 7일 이내\t30%\t11,550,000원\n중도금\t중간 시안 승인 후 10일 이내\t40%\t15,400,000원\n잔금\t최종 검수 완료 후 15일 이내\t30%\t11,550,000원",
+     "page": null,
+     "n": 4
+    }
+   ],
+   "readAll": true
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "착수금, 중도금, 잔금으로 나눠서 줍니다.  \n[4]",
+    "images": 0,
+    "ms": 8810,
+    "read": 175,
+    "cached": 1004
+   }
+  ]
+ },
+ {
+  "pic": "cat",
+  "q": "늦게 갖다주면 벌금 있어?",
+  "a": "지체 1일마다 계약 금액의 1,000분의 1.5에 해당하는 금액을 지체상금으로 지급한다. 다만 지체상금의 총액은 계약 금액의 10%를 넘을 수 없다.  \n[6]",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "cited",
+   "passages": [
+    {
+     "head": "제6조 (지체상금)",
+     "text": "을이 정당한 이유 없이 납품 기한을 넘긴 경우, 지체 1일마다 계약 금액의 1,000분의 1.5에 해당하는 금액을 지체상금으로 갑에게 지급한다. 다만 지체상금의 총액은 계약 금액의 10%를 넘을 수 없다.",
+     "page": null,
+     "n": 6
+    }
+   ],
+   "readAll": true
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "지체 1일마다 계약 금액의 1,000분의 1.5에 해당하는 금액을 지체상금으로 지급한다. 다만 지체상금의 총액은 계약 금액의 10%를 넘을 수 없다.  \n[6]",
+    "images": 0,
+    "ms": 16831,
+    "read": 196,
+    "cached": 1004
+   }
+  ]
+ },
+ {
+  "pic": "cat",
+  "q": "지금 뭐 하고 있어?",
+  "a": "눈 덮인 산타페 캥거루.",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "none",
+   "passages": [],
+   "fromPicture": true
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "문서에 없습니다.",
+    "images": 0,
+    "ms": 7231,
+    "read": 237,
+    "cached": 1004
+   },
+   {
+    "look": true,
+    "a": "눈 덮인 산타페 캥거루.",
+    "images": 1,
+    "ms": 7908,
+    "read": 196,
+    "cached": 746
+   }
+  ]
+ },
+ {
+  "pic": "cat",
+  "q": "누가 운송비를 부담해?",
+  "a": "문서에 없습니다.",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "missing",
+   "passages": []
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "문서에 없습니다.",
+    "images": 0,
+    "ms": 6052,
+    "read": 183,
+    "cached": 1004
+   },
+   {
+    "look": true,
+    "a": "사진에서 알 수 없습니다.",
+    "images": 1,
+    "ms": 8095,
+    "read": 265,
+    "cached": 688
+   }
+  ]
+ },
+ {
+  "pic": "car",
+  "q": "왼쪽에는 뭐가 있어?",
+  "a": "왼쪽에는 자동차의 앞부분이 보이며, 그 앞에는 흰색 벽과 함께 파란색 자동차의 뒷부분이 보입니다.",
+  "sources": {
+   "name": "handbook.txt",
+   "basis": "none",
+   "passages": [],
+   "fromPicture": true
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "문서에 없습니다.",
+    "images": 0,
+    "ms": 18536,
+    "read": 771,
+    "cached": 0
+   },
+   {
+    "look": true,
+    "a": "왼쪽에는 자동차의 앞부분이 보이며, 그 앞에는 흰색 벽과 함께 파란색 자동차의 뒷부분이 보입니다.",
+    "images": 1,
+    "ms": 6226,
+    "read": 49,
+    "cached": 361
+   }
+  ]
+ },
+ {
+  "pic": "car",
+  "q": "바퀴는 몇 개 보여?",
+  "a": "2개 보입니다.",
+  "sources": {
+   "name": "handbook.txt",
+   "basis": "none",
+   "passages": [],
+   "fromPicture": true
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "문서에 없습니다.",
+    "images": 0,
+    "ms": 17530,
+    "read": 715,
+    "cached": 0
+   },
+   {
+    "look": true,
+    "a": "2개 보입니다.",
+    "images": 1,
+    "ms": 2932,
+    "read": 97,
+    "cached": 373
+   }
+  ]
+ },
+ {
+  "pic": "car",
+  "q": "할머니 장례 때 며칠 쉬어?",
+  "a": "할머니 장례 때 5일 쉬어.  \n[4]",
+  "sources": {
+   "name": "handbook.txt",
+   "basis": "none",
+   "passages": []
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "할머니 장례 때 5일 쉬어.  \n[4]",
+    "images": 0,
+    "ms": 43612,
+    "read": 1585,
+    "cached": 0
+   }
+  ]
+ },
+ {
+  "pic": "car",
+  "q": "차 색깔이 뭐야?",
+  "a": "파란색.",
+  "sources": {
+   "name": "handbook.txt",
+   "basis": "none",
+   "passages": [],
+   "fromPicture": true
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "문서에 없습니다.",
+    "images": 0,
+    "ms": 43813,
+    "read": 1594,
+    "cached": 0
+   },
+   {
+    "look": true,
+    "a": "파란색.",
+    "images": 1,
+    "ms": 3096,
+    "read": 101,
+    "cached": 433
+   }
+  ]
+ },
+ {
+  "pic": "car",
+  "q": "주차비 지원돼?",
+  "a": "주차비는 자기 차를 이용하면 통행료와 주차비는 영수증으로 정산되지만, 직접 지원금으로는 언급되지 않았습니다.  \n[2]",
+  "sources": {
+   "name": "handbook.txt",
+   "basis": "cited",
+   "passages": [
+    {
+     "head": "제5장 국내 출장",
+     "text": "국내 출장비는 직급과 관계없이 같은 기준으로 지급한다. 교통비는 실제로 쓴 금액을 지급하고, KTX는 일반실을 기준으로 한다.\n항목\t수도권\t그 밖의 지역\n하루 식비\t25,000원\t30,000원\n숙박비 한도(1박)\t110,000원\t90,000원\n일비\t10,000원\t20,000원\n자기 차를 이용하면 1킬로미터당 250원을 지급하고 통행료와 주차비는 영수증으로 정산한다. 출장 정산은 돌아온 날부터 7일 이내에 신청한다.",
+     "page": null,
+     "n": 2
+    }
+   ]
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "주차비는 자기 차를 이용하면 통행료와 주차비는 영수증으로 정산되지만, 직접 지원금으로는 언급되지 않았습니다.  \n[2]",
+    "images": 0,
+    "ms": 34361,
+    "read": 1052,
+    "cached": 0
+   }
+  ]
+ },
+ {
+  "pic": "car",
+  "q": "퇴직금은 어떻게 계산해?",
+  "a": "문서에 없습니다.",
+  "sources": {
+   "name": "handbook.txt",
+   "basis": "missing",
+   "passages": [
+    {
+     "head": "제15장 퇴직",
+     "text": "퇴직하려는 직원은 희망하는 날의 30일 전까지 팀장에게 알린다. 업무 인수인계서는 마지막 근무일 5일 전까지 낸다.\n퇴직금은 퇴직일부터 14일 이내에 지급한다. 노트북, 출입증, 법인카드는 마지막 근무일에 총무팀에 돌려준다.",
+     "page": null,
+     "n": 5
+    }
+   ]
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "문서에 없습니다.",
+    "images": 0,
+    "ms": 26557,
+    "read": 910,
+    "cached": 114
+   },
+   {
+    "look": true,
+    "a": "사진에서 알 수 없습니다.",
+    "images": 1,
+    "ms": 5039,
+    "read": 117,
+    "cached": 497
+   }
+  ]
+ },
+ {
+  "pic": "table",
+  "q": "두 번째는?",
+  "a": "문서에 없습니다.",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "missing",
+   "passages": []
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "문서에 없습니다.",
+    "images": 0,
+    "ms": 7213,
+    "read": 204,
+    "cached": 985
+   },
+   {
+    "look": true,
+    "a": "사진에서 알 수 없습니다.",
+    "images": 1,
+    "ms": 2912,
+    "read": 46,
+    "cached": 539
+   }
+  ]
+ },
+ {
+  "pic": "table",
+  "q": "제일 적게 팔린 건?",
+  "a": "캔들  \n[4]",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "none",
+   "passages": []
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "캔들  \n[4]",
+    "images": 0,
+    "ms": 6329,
+    "read": 171,
+    "cached": 1042
+   }
+  ]
+ },
+ {
+  "pic": "table",
+  "q": "계약 금액은 얼마야?",
+  "a": "계약 금액은 총 38,500,000원(부가가치세 포함)으로 하며, 아래 표에 따라 나누어 지급한다.  \n[4]",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "cited",
+   "passages": [
+    {
+     "head": "제3조 (계약 금액과 지급)",
+     "text": "계약 금액은 총 38,500,000원(부가가치세 포함)으로 하며, 아래 표에 따라 나누어 지급한다.\n구분\t지급 시기\t비율\t금액\n착수금\t계약 체결 후 7일 이내\t30%\t11,550,000원\n중도금\t중간 시안 승인 후 10일 이내\t40%\t15,400,000원\n잔금\t최종 검수 완료 후 15일 이내\t30%\t11,550,000원",
+     "page": null,
+     "n": 4
+    }
+   ],
+   "readAll": true
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "계약 금액은 총 38,500,000원(부가가치세 포함)으로 하며, 아래 표에 따라 나누어 지급한다.  \n[4]",
+    "images": 0,
+    "ms": 12171,
+    "read": 173,
+    "cached": 1042
+   }
+  ]
+ },
+ {
+  "pic": "table",
+  "q": "우산은 몇 개 팔렸어?",
+  "a": "우산은 145개 팔렸습니다.  \n[4]",
+  "sources": {
+   "name": "contract.txt",
+   "basis": "none",
+   "passages": []
+  },
+  "log": [
+   {
+    "look": false,
+    "a": "우산은 145개 팔렸습니다.  \n[4]",
+    "images": 0,
+    "ms": 8345,
+    "read": 215,
+    "cached": 1042
+   }
+  ]
+ }
+]

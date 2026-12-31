@@ -1,0 +1,40 @@
+{"pc": "snapdragon", "machine": "ARM64", "windows": "10.0.26300", "model": "unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_0", "battery": {"on_ac": true, "present": true, "charging": false, "rate_mw": 0, "remaining_mwh": 57510, "max_mwh": 57510}, "meter_errors": {}}
+{
+ "Power": {
+  "CPU_CLUSTER_0": 3330.0006572076136,
+  "CPU_CLUSTER_1": 560.0001101266812,
+  "CPU_CLUSTER_2": 240.00004618215664,
+  "GPU": 90.00001776236793,
+  "PSU_USB": 11850.00233752762,
+  "SYS": 11850.00233752762,
+  "USBC_TOTAL": 0.0,
+  "_Total": 0.0
+ },
+ "Energy": {
+  "CPU_CLUSTER_0": 192756307827726.0,
+  "CPU_CLUSTER_1": 53903951454234.0,
+  "CPU_CLUSTER_2": 45893141361182.0,
+  "GPU": 5992987725439.0,
+  "PSU_USB": 858104606620792.0,
+  "SYS": 855299022697864.0,
+  "USBC_TOTAL": 0.0,
+  "_Total": 2011950017687237.0
+ },
+ "Time": {
+  "CPU_CLUSTER_0": 13443164896680.0,
+  "CPU_CLUSTER_1": 13443164896680.0,
+  "CPU_CLUSTER_2": 13443164896680.0,
+  "GPU": 13443164896680.0,
+  "PSU_USB": 13443164896680.0,
+  "SYS": 13443164896680.0,
+  "USBC_TOTAL": 13443164896680.0,
+  "_Total": 0.0
+ }
+}
+Win32_PerfFormattedData_Counters_PowerShellWorkflow
+Win32_PerfRawData_Counters_PowerShellWorkflow
+Win32_PerfFormattedData_PowerMeterCounter_EnergyMeter
+Win32_PerfRawData_PowerMeterCounter_EnergyMeter
+Win32_PerfFormattedData_PowerMeterCounter_PowerMeter
+Win32_PerfRawData_PowerMeterCounter_PowerMeter
+

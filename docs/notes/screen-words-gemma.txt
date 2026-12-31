@@ -1,0 +1,44 @@
+# penguin.png: 이 동물은 펭귄입니다.
+# cat.jpg: 이 사진에는 눈 위에 서 있는 큰 곰 한 마리가 보입니다.
+# car.jpg: 이 사진은 **밝은 민트색 또는 연한 녹색의 클래식한 작은 자동차**를 보여줍니다.  **주요 특징:**  * **자동차:** 매우 작고 둥근 형태의 빈티지 스타일 자동차입니다. 
+# table.png: 제시하신 표는 **"6월 판매 현황"**에 대한 정보입니다.  **표의 항목별 내용은 다음과 같습니다:**  | 품목 | 판매량 (개) | 가격 (원) | | :--- | :---
+
+taken for a picture question: pic should be all, other should be 0
+now                      set 1: pic 20/24 other 0/24       set 2: pic 19/22 other 0/22       643 ms
+shots                    set 1: pic 18/24 other 0/24       set 2: pic 16/22 other 0/22       742 ms
+noDescr                  set 1: pic 16/24 other 0/24       set 2: pic 13/22 other 0/22       593 ms
+english                  set 1: pic 19/24 other 0/24       set 2: pic 19/22 other 0/22       595 ms
+look                     set 1: pic 20/24 other 0/24       set 2: pic 17/22 other 0/22       3451 ms
+lookDoc                  set 1: pic 3/24 other 0/24        set 2: pic 1/22 other 0/22        3621 ms
+lookShots                set 1: pic 3/24 other 0/24        set 2: pic 2/22 other 0/22        3969 ms
+lookEnglish              set 1: pic 24/24 other 1/24       set 2: pic 22/22 other 0/22       3351 ms
+
+only when both say so:
+now + shots              set 1: pic 16/24 other 0/24       set 2: pic 15/22 other 0/22       1385 ms
+now + noDescr            set 1: pic 14/24 other 0/24       set 2: pic 11/22 other 0/22       1236 ms
+now + english            set 1: pic 19/24 other 0/24       set 2: pic 18/22 other 0/22       1238 ms
+now + look               set 1: pic 18/24 other 0/24       set 2: pic 15/22 other 0/22       4094 ms
+now + lookDoc            set 1: pic 3/24 other 0/24        set 2: pic 1/22 other 0/22        4264 ms
+now + lookShots          set 1: pic 2/24 other 0/24        set 2: pic 2/22 other 0/22        4612 ms
+now + lookEnglish        set 1: pic 20/24 other 0/24       set 2: pic 19/22 other 0/22       3994 ms
+shots + noDescr          set 1: pic 15/24 other 0/24       set 2: pic 11/22 other 0/22       1335 ms
+shots + english          set 1: pic 16/24 other 0/24       set 2: pic 14/22 other 0/22       1337 ms
+shots + look             set 1: pic 16/24 other 0/24       set 2: pic 12/22 other 0/22       4193 ms
+shots + lookDoc          set 1: pic 3/24 other 0/24        set 2: pic 1/22 other 0/22        4363 ms
+shots + lookShots        set 1: pic 3/24 other 0/24        set 2: pic 2/22 other 0/22        4711 ms
+shots + lookEnglish      set 1: pic 18/24 other 0/24       set 2: pic 16/22 other 0/22       4093 ms
+noDescr + english        set 1: pic 13/24 other 0/24       set 2: pic 12/22 other 0/22       1188 ms
+noDescr + look           set 1: pic 15/24 other 0/24       set 2: pic 8/22 other 0/22        4044 ms
+noDescr + lookDoc        set 1: pic 3/24 other 0/24        set 2: pic 1/22 other 0/22        4214 ms
+noDescr + lookShots      set 1: pic 3/24 other 0/24        set 2: pic 1/22 other 0/22        4562 ms
+noDescr + lookEnglish    set 1: pic 16/24 other 0/24       set 2: pic 13/22 other 0/22       3944 ms
+english + look           set 1: pic 17/24 other 0/24       set 2: pic 15/22 other 0/22       4046 ms
+english + lookDoc        set 1: pic 3/24 other 0/24        set 2: pic 1/22 other 0/22        4216 ms
+english + lookShots      set 1: pic 2/24 other 0/24        set 2: pic 2/22 other 0/22        4564 ms
+english + lookEnglish    set 1: pic 19/24 other 0/24       set 2: pic 19/22 other 0/22       3946 ms
+look + lookDoc           set 1: pic 3/24 other 0/24        set 2: pic 1/22 other 0/22        7072 ms
+look + lookShots         set 1: pic 3/24 other 0/24        set 2: pic 2/22 other 0/22        7420 ms
+look + lookEnglish       set 1: pic 20/24 other 0/24       set 2: pic 17/22 other 0/22       6802 ms
+lookDoc + lookShots      set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        7590 ms
+lookDoc + lookEnglish    set 1: pic 3/24 other 0/24        set 2: pic 1/22 other 0/22        6972 ms
+lookShots + lookEnglish  set 1: pic 3/24 other 0/24        set 2: pic 2/22 other 0/22        7320 ms

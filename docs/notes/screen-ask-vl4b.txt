@@ -1,0 +1,38 @@
+
+set A: 44 questions with an answer in the passages, 14 without
+now                    right 12   wrong 6    "not there" 26   | without an answer: made up 0 | 1617 ms
+now3                   right 19   wrong 5    "not there" 20   | without an answer: made up 0 | 1671 ms
+one                    right 20   wrong 4    "not there" 20   | without an answer: made up 1 | 1088 ms
+same                   right 16   wrong 8    "not there" 20   | without an answer: made up 1 | 1992 ms
+same3                  right 22   wrong 4    "not there" 18   | without an answer: made up 0 | 1808 ms
+english                right 15   wrong 2    "not there" 27   | without an answer: made up 0 | 1535 ms
+english3               right 13   wrong 2    "not there" 29   | without an answer: made up 0 | 982 ms
+quote3                 right 32   wrong 8    "not there" 4    | without an answer: made up 7 | 3867 ms
+pick                   right 29   wrong 2    "not there" 13   | without an answer: made up 1 | 1310 ms
+when the first says it is not there, the second is asked:
+now > now3             right 20   wrong 8    "not there" 16   | without an answer: made up 0 |  ms
+now > one              right 23   wrong 7    "not there" 14   | without an answer: made up 1 |  ms
+now > same             right 15   wrong 9    "not there" 20   | without an answer: made up 1 |  ms
+now > same3            right 22   wrong 7    "not there" 15   | without an answer: made up 0 |  ms
+now > english          right 15   wrong 7    "not there" 22   | without an answer: made up 0 |  ms
+now > english3         right 16   wrong 8    "not there" 20   | without an answer: made up 0 |  ms
+now > quote3           right 30   wrong 10   "not there" 4    | without an answer: made up 7 |  ms
+now > pick             right 26   wrong 8    "not there" 10   | without an answer: made up 1 |  ms
+same > now             right 16   wrong 8    "not there" 20   | without an answer: made up 1 |  ms
+same > now3            right 22   wrong 8    "not there" 14   | without an answer: made up 1 |  ms
+same > one             right 23   wrong 8    "not there" 13   | without an answer: made up 1 |  ms
+same > same3           right 23   wrong 8    "not there" 13   | without an answer: made up 1 |  ms
+same > english         right 18   wrong 9    "not there" 17   | without an answer: made up 1 |  ms
+same > english3        right 19   wrong 9    "not there" 16   | without an answer: made up 1 |  ms
+same > quote3          right 28   wrong 12   "not there" 4    | without an answer: made up 7 |  ms
+same > pick            right 26   wrong 10   "not there" 8    | without an answer: made up 1 |  ms
+
+set B: 33 questions with an answer in the passages, 14 without
+now                    right 16   wrong 2    "not there" 15   | without an answer: made up 0 | 1873 ms
+pick                   right 22   wrong 1    "not there" 10   | without an answer: made up 2 | 1349 ms
+same3                  right 21   wrong 3    "not there" 9    | without an answer: made up 2 | 1529 ms
+english                right 12   wrong 2    "not there" 19   | without an answer: made up 0 | 1609 ms
+when the first says it is not there, the second is asked:
+now > pick             right 21   wrong 3    "not there" 9    | without an answer: made up 2 |  ms
+now > same3            right 20   wrong 4    "not there" 9    | without an answer: made up 2 |  ms
+now > english          right 17   wrong 2    "not there" 14   | without an answer: made up 0 |  ms

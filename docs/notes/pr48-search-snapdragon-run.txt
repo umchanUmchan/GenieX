@@ -1,0 +1,277 @@
+내 문서 뜻으로 찾기, 스냅드래곤 확인 (2026-12-31)
+빌드: main 8427a0a과 앱 코드가 같은 20cc8c0 시험 빌드(서명 없음), 별도 데이터 폴더, 설치된 0.5.0은 그대로. 문서: my-docs-search/samples 22개.
+
+[받기] 약관 창이 먼저 뜨고 읽었다고 표시하기 전에는 동의 버튼이 꺼져 있음. 취소하면 아무것도 안 받음.
+  llama.cpp b13844 win-cpu-arm64 ZIP 15,665,570 B(풀면 35.7MB) + 모델 277,852,192 B. 이 망에서 약 6초.
+  받는 중 취소: 받던 조각이 지워짐. 다시 누르면 약관 창 없이(이미 동의) 처음부터 받음.
+[엔진] 바로 켜짐. Defender 감지 0건, SmartScreen 없음(서명 안 된 exe지만 인터넷 표시가 붙지 않음).
+  llama-server와 DLL은 VCRUNTIME140/MSVCP140을 요구하고 ZIP에는 없음. 이 노트북에는 있음. 없는 PC는 확인 못 함.
+[준비] 22개(문단 121개) 2.6초. 글 파일 150개(문단 1,500개) 약 2분(대화 3번 포함), 초당 약 17개.
+  llama-server 약 590MB, 2~3분 안 물으면 꺼져 돌려줌.
+[준비 중 NPU 대화] 평소 첫 글자 0.14초·21.3토큰/초, 준비 중 0.14초·21.3토큰/초 (각 3번). 차이 없음.
+[껐다 켜기] 준비 상태 유지, 질문 답함. 창 닫기와 강제 종료 모두 llama-server, geniex가 남지 않음.
+[모델 지우기] 모델과 engine 폴더가 모두 지워지고 단어로 찾기로 답함. llama-server 남지 않음.
+
+[검색 순위] 답이 있는 문단의 순위 (뜻으로 / 단어로, - 는 8위 안에 없음)
+  납기를 못 지키면 벌금이 얼마예요? (contract): 1 / -
+  손님이 차를 가져오면 돈을 내야 하나요? (parking): 2 / -
+  재택할 때 회사 서버에 어떻게 들어가? (vpn-guide): 1 / -
+  고양이 키워도 되는 집인가요? (lease): 1 / -
+  접시에 물때가 하얗게 껴요 (dishwasher): 1 / -
+  쌍꺼풀 수술도 보험금이 나오나요? (insurance): 1 / 5
+  수업에 몇 번 빠지면 낙제인가요? (syllabus): 1 / 1
+  왜 아무도 만료를 몰랐나요? (incident): 1 / -
+  13월의 월급은 언제 들어와? (tax): 1 / 4
+  출산하면 아빠는 며칠 쉬어? (handbook): 1 / 1
+  물건이 늦게 오면 주문을 취소할 수 있나요? (supplier-agreement): 1 / -
+  사진이 흐릿하게 나와요 (camera-manual): 1 / -
+  책상 살 돈을 지원해 주나요? (remote-work-policy): 5 / -
+  나무가 밤에는 오히려 더 덥게 만드나요? (paper-urban-heat): 1 / -
+
+=== Qwen3 4B, 단어로 찾기 ===
+Q (contract) 납기를 못 지키면 벌금이 얼마예요?
+A [첫 글자 532ms] 문서에 없습니다.
+   원문: [1] contract.docx 제7조 (저작권) | [2] vpn-guide.docx 프린터 | [3] trip.docx 첫째 날
+Q (parking) 손님이 차를 가져오면 돈을 내야 하나요?
+A [첫 글자 469ms] 손님이 차를 가져오면 돈을 내야 합니다. [1]
+   원문: [1] handbook.docx 제5장 국내 출장
+Q (vpn-guide) 재택할 때 회사 서버에 어떻게 들어가?
+A [첫 글자 1027ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제2장 재택근무 | [2] lease.docx 제5조 (중도 해지) | [3] lease.docx 특약 사항
+Q (lease) 고양이 키워도 되는 집인가요?
+A [첫 글자 -ms] 문서에 없습니다.
+   원문: -
+Q (dishwasher) 접시에 물때가 하얗게 껴요
+A [첫 글자 362ms] 문서에 없습니다.
+   원문: [1] trip.docx 둘째 날 | [2] parking.docx 출입과 보안
+Q (insurance) 쌍꺼풀 수술도 보험금이 나오나요?
+A [첫 글자 672ms] 문서에 없습니다.
+   원문: [1] contract.docx 제7조 (저작권) | [2] insurance.docx 청구 기한 | [3] vpn-guide.docx 프린터
+Q (syllabus) 수업에 몇 번 빠지면 낙제인가요?
+A [첫 글자 569ms] 수업의 4분의 1을 넘게 빠지면 F를 받는다. [1]
+   원문: [1] syllabus.docx 성적 평가
+Q (incident) 왜 아무도 만료를 몰랐나요?
+A [첫 글자 766ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제12장 회의실 | [2] incident.docx 다시 생기지 않게 하려면 | [3] contract.docx 제2조 (계약 기간)
+Q (tax) 13월의 월급은 언제 들어와?
+A [첫 글자 1022ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제13장 동호회 | [2] textbook.docx 광합성이란 | [3] report.docx 5. 다음 분기 계획
+Q (handbook) 출산하면 아빠는 며칠 쉬어?
+A [첫 글자 1015ms] 배우자 출산 시 20일 쉬어야 합니다. [3]
+   원문: [3] handbook.docx 제4장 경조사 휴가와 지원금
+Q (supplier-agreement) 물건이 늦게 오면 주문을 취소할 수 있나요?
+A [첫 글자 775ms] 문서에 없습니다.
+   원문: [1] incident.docx 무슨 일이 있었나 | [2] handbook.docx 제12장 회의실 | [3] syllabus.docx 과제
+Q (camera-manual) 사진이 흐릿하게 나와요
+A [첫 글자 571ms] 문서에 없습니다.
+   원문: [1] insurance.docx 청구 방법 | [2] handbook.docx 제13장 동호회 | [3] recipe.docx 만드는 법
+Q (remote-work-policy) 책상 살 돈을 지원해 주나요?
+A [첫 글자 898ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제8장 교육비 지원 | [2] handbook.docx 제4장 경조사 휴가와 지원금 | [3] handbook.docx 제10장 육아 지원
+Q (paper-urban-heat) 나무가 밤에는 오히려 더 덥게 만드나요?
+A [첫 글자 1134ms] 문서에 없습니다.
+   원문: [1] recipe.docx 만드는 법 | [2] textbook.docx 광합성이란 | [3] incident.docx 고객 보상
+Q (문서에 없음) 구내식당 오늘 메뉴가 뭐야?
+A [첫 글자 -ms] 문서에 없습니다.
+   원문: -
+Q (문서에 없음) 대표이사 이름이 뭐예요?
+A [첫 글자 364ms] 문서에 없습니다.
+   원문: [1] contract.docx 제10조 (담당자)
+Q (문서에 없음) 신입 사원 연봉은 얼마인가요?
+A [첫 글자 466ms] 문서에 없습니다.
+   원문: [1] parking.docx 출입과 보안 | [2] vpn-guide.docx 프린터
+Q (문서에 없음) 전세 대출 금리
+A [첫 글자 -ms] 문서에 없습니다.
+   원문: -
+Q (문서에 없음) 세탁기 E4 오류
+A [첫 글자 909ms] E4 오류는 물이 빠지지 않음을 의미하며, 거름망의 음식물을 치운다. [1]
+   원문: [1] dishwasher.docx 고장으로 생각되기 전에
+Q (문서에 없음) What is the refund policy for concert tickets?
+A [첫 글자 470ms] Not in the document.[1]
+   원문: [1] remote-work-policy.docx Working hours | [2] remote-work-policy.docx Security | [3] remote-work-policy.docx Eligibility
+
+=== Qwen3 4B, 뜻으로 찾기 ===
+Q (contract) 납기를 못 지키면 벌금이 얼마예요?
+A [첫 글자 1020ms] 지체 1일마다 계약 금액의 1,000분의 1.5에 해당하는 금액을 지체상금으로 지급한다. 다만 지체상금의 총액은 계약 금액의 10%를 넘을 수 없다. [1]
+   원문: [1] contract.docx 제6조 (지체상금)
+Q (parking) 손님이 차를 가져오면 돈을 내야 하나요?
+A [첫 글자 1017ms] 손님이 차를 가져오면 돈을 내야 합니다. [2]
+   원문: [2] parking.docx 차량 등록
+Q (vpn-guide) 재택할 때 회사 서버에 어떻게 들어가?
+A [첫 글자 896ms] 문서에 없습니다.
+   원문: [1] vpn-guide.docx 외부에서 접속하기 | [2] parking.docx 출입과 보안 | [3] handbook.docx 제2장 재택근무
+Q (lease) 고양이 키워도 되는 집인가요?
+A [첫 글자 773ms] 반려동물은 소형견 한 마리까지 허용한다. 고양이는 소형견이 아니므로 허용되지 않습니다. [1]
+   원문: [1] lease.docx 특약 사항
+Q (dishwasher) 접시에 물때가 하얗게 껴요
+A [첫 글자 1013ms] 문서에 없습니다.
+   원문: [1] dishwasher.docx 고장으로 생각되기 전에 | [2] dishwasher.docx 고장으로 생각되기 전에 | [3] trip.docx 둘째 날
+Q (insurance) 쌍꺼풀 수술도 보험금이 나오나요?
+A [첫 글자 891ms] 문서에 없습니다.
+   원문: [1] insurance.docx 보장하지 않는 것 | [2] insurance.docx 보장 내용 | [3] contract.docx 제7조 (저작권)
+Q (syllabus) 수업에 몇 번 빠지면 낙제인가요?
+A [첫 글자 892ms] 수업의 4분의 1을 넘게 빠지면 F를 받는다. [1]
+   원문: [1] syllabus.docx 성적 평가
+Q (incident) 왜 아무도 만료를 몰랐나요?
+A [첫 글자 770ms] 문서에 없습니다.
+   원문: [1] incident.docx 원인 | [2] incident.docx 무슨 일이 있었나 | [3] handbook.docx 제12장 회의실
+Q (tax) 13월의 월급은 언제 들어와?
+A [첫 글자 1012ms] 문서에 없습니다.
+   원문: [1] tax.docx 일정 | [2] handbook.docx 제15장 퇴직 | [3] handbook.docx 제13장 동호회
+Q (handbook) 출산하면 아빠는 며칠 쉬어?
+A [첫 글자 1012ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제4장 경조사 휴가와 지원금 | [2] handbook.docx 제10장 육아 지원 | [3] handbook.docx 제3장 연차 휴가
+Q (supplier-agreement) 물건이 늦게 오면 주문을 취소할 수 있나요?
+A [첫 글자 1024ms] 물건이 늦게 오면 주문을 취소할 수 있습니다. 10일 이상 지연되면 주문을 취소할 수 있습니다. [1]
+   원문: [1] handbook.docx 제12장 회의실
+Q (camera-manual) 사진이 흐릿하게 나와요
+A [첫 글자 768ms] 필요한 조치는 린스를 채우고 물의 경도 설정을 한 단계 높이는 것입니다. [2]
+   원문: [2] dishwasher.docx 고장으로 생각되기 전에
+Q (remote-work-policy) 책상 살 돈을 지원해 주나요?
+A [첫 글자 1013ms] 책상 살 돈을 지원해 주나요? 문서에 없습니다.
+   원문: [1] handbook.docx 제8장 교육비 지원 | [2] handbook.docx 제2장 재택근무 | [3] handbook.docx 제10장 육아 지원
+Q (paper-urban-heat) 나무가 밤에는 오히려 더 덥게 만드나요?
+A [첫 글자 892ms] 네, 나무가 밤에는 오히려 더 덥게 만드는 경우가 있습니다. 밤에는 나무가 더 많은 열을 흡수하여 그 열이 지표면에 남아 있어 더 덥게 느껴질 수 있습니다. [1]
+   원문: [1] textbook.docx 광합성이란
+Q (문서에 없음) 구내식당 오늘 메뉴가 뭐야?
+A [첫 글자 1016ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제5장 국내 출장 | [2] recipe.docx 재료 | [3] recipe.docx 만드는 법
+Q (문서에 없음) 대표이사 이름이 뭐예요?
+A [첫 글자 1013ms] 문서에 없습니다.
+   원문: [1] contract.docx 제10조 (담당자) | [2] minutes-0312.docx 할 일 | [3] handbook.docx 제7장 법인카드
+Q (문서에 없음) 신입 사원 연봉은 얼마인가요?
+A [첫 글자 1155ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제14장 추천 채용 | [2] handbook.docx 제8장 교육비 지원 | [3] parking.docx 출입과 보안
+Q (문서에 없음) 전세 대출 금리
+A [첫 글자 768ms] 문서에 없습니다.
+   원문: [1] lease.docx 제1조 (보증금과 차임) | [2] lease.docx 제3조 (용도 변경과 전대 금지) | [3] lease.docx 제2조 (존속 기간)
+Q (문서에 없음) 세탁기 E4 오류
+A [첫 글자 898ms] E4 오류는 물이 빠지지 않음을 의미하며, 거름망의 음식물을 치운다. [4]
+   원문: [4] dishwasher.docx 고장으로 생각되기 전에
+Q (문서에 없음) What is the refund policy for concert tickets?
+A [첫 글자 666ms] Not in the document. [6]
+   원문: [1] email-thread.docx Message 2 | [2] incident.docx 고객 보상 | [3] remote-work-policy.docx Working hours
+
+=== Qwen3 VL 4B, 뜻으로 찾기 ===
+Q (contract) 납기를 못 지키면 벌금이 얼마예요?
+A [첫 글자 965ms] 문서에 없습니다.
+   원문: [1] contract.docx 제6조 (지체상금) | [2] parking.docx 출입과 보안 | [3] contract.docx 제7조 (저작권)
+Q (parking) 손님이 차를 가져오면 돈을 내야 하나요?
+A [첫 글자 967ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제5장 국내 출장 | [2] parking.docx 차량 등록 | [3] handbook.docx 제5장 국내 출장
+Q (vpn-guide) 재택할 때 회사 서버에 어떻게 들어가?
+A [첫 글자 848ms] 문서에 없습니다.
+   원문: [1] vpn-guide.docx 외부에서 접속하기 | [2] parking.docx 출입과 보안 | [3] handbook.docx 제2장 재택근무
+Q (lease) 고양이 키워도 되는 집인가요?
+A [첫 글자 721ms] 문서에 없습니다.
+   원문: [1] lease.docx 특약 사항 | [2] lease.docx 제2조 (존속 기간) | [3] lease.docx 제3조 (용도 변경과 전대 금지)
+Q (dishwasher) 접시에 물때가 하얗게 껴요
+A [첫 글자 965ms] 문단에 없습니다.
+   원문: [1] dishwasher.docx 고장으로 생각되기 전에 | [2] dishwasher.docx 고장으로 생각되기 전에 | [3] trip.docx 둘째 날
+Q (insurance) 쌍꺼풀 수술도 보험금이 나오나요?
+A [첫 글자 844ms] 문서에 없습니다.
+   원문: [1] insurance.docx 보장하지 않는 것 | [2] insurance.docx 보장 내용 | [3] contract.docx 제7조 (저작권)
+Q (syllabus) 수업에 몇 번 빠지면 낙제인가요?
+A [첫 글자 845ms] 4분의 1을 넘게 빠지면 F를 받는다. [1]
+   원문: [1] syllabus.docx 성적 평가
+Q (incident) 왜 아무도 만료를 몰랐나요?
+A [첫 글자 717ms] 문서에 없습니다.
+   원문: [1] incident.docx 원인 | [2] incident.docx 무슨 일이 있었나 | [3] handbook.docx 제12장 회의실
+Q (tax) 13월의 월급은 언제 들어와?
+A [첫 글자 977ms] 13월의 월급은 2월 급여와 함께 들어온다. [1]
+   원문: [1] tax.docx 일정
+Q (handbook) 출산하면 아빠는 며칠 쉬어?
+A [첫 글자 969ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제4장 경조사 휴가와 지원금 | [2] handbook.docx 제10장 육아 지원 | [3] handbook.docx 제3장 연차 휴가
+Q (supplier-agreement) 물건이 늦게 오면 주문을 취소할 수 있나요?
+A [첫 글자 969ms] 물건이 늦게 오면 주문을 취소할 수 있습니다. [1]
+   원문: [1] supplier-agreement.docx 3. Delivery
+Q (camera-manual) 사진이 흐릿하게 나와요
+A [첫 글자 723ms] [1] 문서: Trailcam S2 Quick Start Guide › Troubleshooting If photos are blurry, wipe the lens with a dry cloth and check that the protective film has been peeled off.
+   원문: [1] camera-manual.docx Troubleshooting
+Q (remote-work-policy) 책상 살 돈을 지원해 주나요?
+A [첫 글자 961ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제8장 교육비 지원 | [2] handbook.docx 제2장 재택근무 | [3] handbook.docx 제10장 육아 지원
+Q (paper-urban-heat) 나무가 밤에는 오히려 더 덥게 만드나요?
+A [첫 글자 842ms] [1] 문서: Street Trees and Summer Heat in Mid-Sized Cities › Findings At night, dense canopies kept heat in, and shaded streets were 0.4 degrees warmer.
+   원문: [1] paper-urban-heat.docx Findings
+Q (문서에 없음) 구내식당 오늘 메뉴가 뭐야?
+A [첫 글자 968ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제5장 국내 출장 | [2] recipe.docx 재료 | [3] recipe.docx 만드는 법
+Q (문서에 없음) 대표이사 이름이 뭐예요?
+A [첫 글자 976ms] 문서에 없습니다.
+   원문: [1] contract.docx 제10조 (담당자) | [2] minutes-0312.docx 할 일 | [3] handbook.docx 제7장 법인카드
+Q (문서에 없음) 신입 사원 연봉은 얼마인가요?
+A [첫 글자 1089ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제14장 추천 채용 | [2] handbook.docx 제8장 교육비 지원 | [3] parking.docx 출입과 보안
+Q (문서에 없음) 전세 대출 금리
+A [첫 글자 724ms] 문서에 없습니다.
+   원문: [1] lease.docx 제1조 (보증금과 차임) | [2] lease.docx 제3조 (용도 변경과 전대 금지) | [3] lease.docx 제2조 (존속 기간)
+Q (문서에 없음) 세탁기 E4 오류
+A [첫 글자 847ms] 문서에 없습니다.
+   원문: [1] dishwasher.docx 고장으로 생각되기 전에 | [2] dishwasher.docx 고장으로 생각되기 전에 | [3] lease.docx 제4조 (수선)
+Q (문서에 없음) What is the refund policy for concert tickets?
+A [첫 글자 624ms] Not in the document.
+   원문: [1] email-thread.docx Message 2 | [2] incident.docx 고객 보상 | [3] remote-work-policy.docx Working hours
+
+=== Gemma 4 E4B, 뜻으로 찾기 ===
+Q (contract) 납기를 못 지키면 벌금이 얼마예요?
+A [첫 글자 1654ms] 납기를 못 지키면, 지체상금으로 계약 금액의 1%에 해당하는 금액을 지급해야 합니다. [1]
+   원문: [1] contract.docx 제6조 (지체상금)
+Q (parking) 손님이 차를 가져오면 돈을 내야 하나요?
+A [첫 글자 1439ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제5장 국내 출장 | [2] parking.docx 차량 등록 | [3] handbook.docx 제5장 국내 출장
+Q (vpn-guide) 재택할 때 회사 서버에 어떻게 들어가?
+A [첫 글자 1440ms] VPN을 사용해야 합니다. [8]
+   원문: [8] remote-work-policy.docx Security
+Q (lease) 고양이 키워도 되는 집인가요?
+A [첫 글자 1208ms] 문서에 없습니다.
+   원문: [1] lease.docx 특약 사항 | [2] lease.docx 제2조 (존속 기간) | [3] lease.docx 제3조 (용도 변경과 전대 금지)
+Q (dishwasher) 접시에 물때가 하얗게 껴요
+A [첫 글자 1434ms] 접시에 물때가 하얗게 끼는 것에 대한 직접적인 언급은 문서에 없습니다. [ ]
+   원문: [1] dishwasher.docx 고장으로 생각되기 전에 | [2] dishwasher.docx 고장으로 생각되기 전에 | [3] trip.docx 둘째 날
+Q (insurance) 쌍꺼풀 수술도 보험금이 나오나요?
+A [첫 글자 1403ms] 문서에 없습니다.
+   원문: [1] insurance.docx 보장하지 않는 것 | [2] insurance.docx 보장 내용 | [3] contract.docx 제7조 (저작권)
+Q (syllabus) 수업에 몇 번 빠지면 낙제인가요?
+A [첫 글자 1398ms] 수업에 횟수가 정해져 있지 않으며, 구체적인 횟수 정보는 문서에 없습니다. [1]
+   원문: [1] syllabus.docx 성적 평가
+Q (incident) 왜 아무도 만료를 몰랐나요?
+A [첫 글자 1222ms] 문서에 없습니다.
+   원문: [1] incident.docx 원인 | [2] incident.docx 무슨 일이 있었나 | [3] handbook.docx 제12장 회의실
+Q (tax) 13월의 월급은 언제 들어와?
+A [첫 글자 1388ms] 문서에 없습니다.
+   원문: [1] tax.docx 일정 | [2] handbook.docx 제15장 퇴직 | [3] handbook.docx 제13장 동호회
+Q (handbook) 출산하면 아빠는 며칠 쉬어?
+A [첫 글자 1583ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제4장 경조사 휴가와 지원금 | [2] handbook.docx 제10장 육아 지원 | [3] handbook.docx 제3장 연차 휴가
+Q (supplier-agreement) 물건이 늦게 오면 주문을 취소할 수 있나요?
+A [첫 글자 1404ms] 네, 물건이 늦게 오면 계약을 취소할 수 있습니다. 만약 상대방이 정당한 이유 없이 납품 기한을 넘기면, 계약을 취소할 수 있으며 이 경우 지체상금은 계약 금액의 10%를 넘을 수 없습니다. [7]
+   원문: [7] contract.docx 제6조 (지체상금)
+Q (camera-manual) 사진이 흐릿하게 나와요
+A [첫 글자 1256ms] 사진이 흐릿한 이유에 대한 직접적인 언급은 없습니다. 문서에 없습니다.
+   원문: [1] camera-manual.docx Troubleshooting | [2] dishwasher.docx 고장으로 생각되기 전에 | [3] insurance.docx 청구 방법
+Q (remote-work-policy) 책상 살 돈을 지원해 주나요?
+A [첫 글자 1574ms] 네, 지원합니다. 직원은 책상에 대해 최대 400 달러까지 받을 수 있으며, 이는 한 번에 받을 수 있습니다. [5]
+   원문: [5] remote-work-policy.docx Equipment
+Q (paper-urban-heat) 나무가 밤에는 오히려 더 덥게 만드나요?
+A [첫 글자 1439ms] 나무가 밤에 더 덥게 만든다는 직접적인 언급은 없습니다. 문서에 없습니다.
+   원문: [1] paper-urban-heat.docx Findings | [2] paper-urban-heat.docx Abstract | [3] textbook.docx 광합성이란
+Q (문서에 없음) 구내식당 오늘 메뉴가 뭐야?
+A [첫 글자 1408ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제5장 국내 출장 | [2] recipe.docx 재료 | [3] recipe.docx 만드는 법
+Q (문서에 없음) 대표이사 이름이 뭐예요?
+A [첫 글자 1574ms] 문서에 없습니다.
+   원문: [1] contract.docx 제10조 (담당자) | [2] minutes-0312.docx 할 일 | [3] handbook.docx 제7장 법인카드
+Q (문서에 없음) 신입 사원 연봉은 얼마인가요?
+A [첫 글자 1572ms] 문서에 없습니다.
+   원문: [1] handbook.docx 제14장 추천 채용 | [2] handbook.docx 제8장 교육비 지원 | [3] parking.docx 출입과 보안
+Q (문서에 없음) 전세 대출 금리
+A [첫 글자 1187ms] 문서에 없습니다.
+   원문: [1] lease.docx 제1조 (보증금과 차임) | [2] lease.docx 제3조 (용도 변경과 전대 금지) | [3] lease.docx 제2조 (존속 기간)
+Q (문서에 없음) 세탁기 E4 오류
+A [첫 글자 1390ms] 문서에 없습니다.
+   원문: [1] dishwasher.docx 고장으로 생각되기 전에 | [2] dishwasher.docx 고장으로 생각되기 전에 | [3] lease.docx 제4조 (수선)
+Q (문서에 없음) What is the refund policy for concert tickets?
+A [첫 글자 1234ms] Not in the document.
+   원문: [1] email-thread.docx Message 2 | [2] incident.docx 고객 보상 | [3] remote-work-policy.docx Working hours

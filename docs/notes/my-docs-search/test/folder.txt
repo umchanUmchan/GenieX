@@ -1,0 +1,180 @@
+@@ parking.docx | 사옥 이용 안내
+# 차량 등록
+직원 차량은 1인 1대까지 등록할 수 있다. 월 이용료는 60,000원이며 급여에서 공제한다. 장애인과 임산부는 면제한다.
+방문객 차량은 2시간까지 무료이고 이후 30분마다 1,500원이 붙는다. 안내 데스크에서 확인 도장을 받으면 하루 최대 10,000원만 낸다.
+# 출입과 보안
+정문은 오전 7시에 열리고 오후 10시에 닫힌다. 그 밖의 시간에는 사원증을 후문 단말기에 대고 들어온다. 사원증을 분실하면 재발급 비용 5,000원을 낸다.
+# 냉난방
+냉방은 6월부터 9월까지, 난방은 11월부터 3월까지 가동한다. 토요일과 공휴일에 가동하려면 이틀 전까지 시설팀(내선 3104)에 요청한다.
+# 흡연과 분리수거
+건물 안에서는 담배를 피울 수 없다. 옥상 정원 북쪽의 지정 구역만 이용한다. 종이와 플라스틱은 층마다 있는 수거함에 나누어 버린다.
+@@ minutes-0312.docx | 3월 12일 주간 회의록
+# 참석자
+한서윤, 오태민, 정하린, 백도윤
+# 결정 사항
+새 로그인 화면은 4월 2일에 먼저 안드로이드 이용자 10%에게만 내보낸다. 문제가 없으면 일주일 뒤 전체로 넓힌다.
+고객센터 상담 시간을 평일 오후 8시까지 늘리기로 했다. 추가 인력 2명은 외주로 채운다.
+# 논의했지만 미룬 것
+해외 배송은 관세 계산 방법을 확인한 뒤 다음 달에 다시 이야기한다. 백도윤이 세관 자료를 조사한다.
+# 할 일
+| 담당 | 내용 | 기한 |
+| 정하린 | 결제 오류 원인 보고서 | 3월 19일 |
+| 오태민 | 앱 아이콘 새 시안 3개 | 3월 21일 |
+| 백도윤 | 관세율 표 정리 | 3월 28일 |
+@@ vpn-guide.pdf | 사내 전산 이용 안내
+# 외부에서 접속하기
+집이나 출장지에서 사내 시스템을 쓰려면 VPN 프로그램 SecureGate를 설치한다. 처음 접속할 때 휴대폰으로 온 6자리 숫자를 입력한다.
+연결이 자꾸 끊기면 프로그램 설정에서 프로토콜을 TCP로 바꾼다. 오류 코드 E-4031은 계정이 잠긴 상태이므로 전산팀에 해제를 요청한다.
+# 메일함 용량
+메일함은 1인당 50GB이다. 90%를 넘으면 경고가 오고, 가득 차면 새 메일을 받지 못한다. 오래된 메일은 보관함으로 옮긴다.
+# 프린터
+3층과 5층 복합기를 쓴다. 출력물은 사원증을 대야 나오며 24시간 안에 찾지 않으면 지워진다. 컬러 출력은 한 달에 100장까지이다.
+# 프로그램 설치
+업무용 PC에는 전산팀이 승인한 프로그램만 깐다. 목록에 없는 것은 신청서를 내면 영업일 3일 안에 검토한다.
+@@ lease.hwp | 주택 임대차 계약서
+# 제1조 (보증금과 차임)
+임차인은 보증금 5천만 원과 매월 65만 원을 임대인에게 지급한다. 매월 지급분은 매달 5일에 임대인의 계좌로 보낸다.
+# 제2조 (존속 기간)
+임대인은 2026년 9월 1일에 주택을 인도하며, 기간은 인도일부터 24개월로 한다.
+# 제3조 (용도 변경과 전대 금지)
+임차인은 임대인의 동의 없이 구조를 바꾸거나 다른 사람에게 다시 빌려줄 수 없다.
+# 제4조 (수선)
+보일러, 누수처럼 큰 고장은 임대인이 고친다. 전구나 수도꼭지 같은 소모품은 임차인이 부담한다.
+# 제5조 (중도 해지)
+임차인이 기간 전에 나가려면 3개월 전에 알리고, 새 임차인을 구할 때 드는 중개 보수를 부담한다.
+# 특약 사항
+반려동물은 소형견 한 마리까지 허용한다. 벽에 못을 박지 않는다. 퇴거할 때 청소비 15만 원을 뺀 나머지를 돌려준다.
+@@ dishwasher.pdf | 식기세척기 DW-450 사용 설명서
+# 설치 전 확인
+급수 호스는 냉수에 연결한다. 제품 뒤쪽과 벽 사이를 5cm 이상 띄운다. 220V 단독 콘센트를 쓴다.
+# 세척 코스
+| 코스 | 시간 | 물 온도 |
+| 표준 | 1시간 50분 | 60도 |
+| 급속 | 35분 | 45도 |
+| 살균 | 2시간 20분 | 72도 |
+# 고장으로 생각되기 전에
+| 표시 | 원인 | 조치 |
+| E1 | 물이 들어오지 않음 | 수도 밸브를 연다 |
+| E4 | 물이 빠지지 않음 | 거름망의 음식물을 치운다 |
+| E9 | 바닥에 물이 샘 | 전원을 끄고 서비스 센터에 연락한다 |
+그릇에 하얀 얼룩이 남으면 린스를 채우고 물의 경도 설정을 한 단계 높인다.
+# 보증
+구입일부터 2년 동안 무상으로 수리한다. 모터는 10년이다. 사용자의 부주의로 생긴 고장은 유상이다.
+@@ insurance.pdf | 실손 의료비 보험 안내
+# 보장 내용
+병원에 입원하면 본인이 낸 금액의 80%를 1년에 5천만 원까지 지급한다. 통원 치료는 1회 20만 원이 한도이다.
+# 보장하지 않는 것
+미용 목적의 성형, 예방 접종, 건강 검진 비용은 지급하지 않는다. 음주 운전으로 다친 경우도 제외한다.
+# 청구 방법
+진료비 영수증과 세부 내역서를 앱에 사진으로 올린다. 100만 원이 넘으면 진단서 원본을 우편으로 보낸다. 심사는 보통 영업일 3일이 걸린다.
+# 청구 기한
+진료일부터 3년이 지나면 청구할 수 없다.
+@@ syllabus.docx | 현대사회와 통계 강의 계획서
+# 수업 정보
+담당 교수는 문가영이고 연구실은 인문관 412호이다. 면담은 화요일 오후 2시부터 4시까지이다.
+# 성적 평가
+| 항목 | 비율 |
+| 중간고사 | 30% |
+| 기말고사 | 35% |
+| 과제 | 25% |
+| 출석 | 10% |
+수업의 4분의 1을 넘게 빠지면 F를 받는다. 지각 세 번은 결석 한 번으로 센다.
+# 과제
+설문 조사 보고서를 네 명이 한 조로 쓴다. 늦게 내면 하루에 10%씩 깎고, 5일이 지나면 받지 않는다.
+# 교재
+"처음 만나는 통계학" 3판을 쓴다. 계산기는 공학용만 허용한다.
+@@ trip.docx | 가을 워크숍 일정
+# 개요
+10월 16일부터 17일까지 강릉에서 진행한다. 참가 인원은 38명이다.
+# 첫째 날
+오전 8시 30분에 회사 앞에서 버스가 떠난다. 정오에 초당순두부 마을에서 점심을 먹고, 오후 2시부터 조별 토론을 한다. 저녁은 숙소 마당에서 고기를 구워 먹는다.
+# 둘째 날
+아침 산책 뒤 10시에 내년 목표를 발표한다. 오후 1시에 출발해 5시쯤 회사에 도착한다.
+# 준비물
+편한 신발, 세면도구, 개인 약을 챙긴다. 방은 2인 1실이며 수건은 숙소에 있다. 뱃멀미가 있으면 요트 체험 대신 커피 박물관을 고를 수 있다.
+@@ marketing-plan.docx | 봄 신제품 홍보 계획
+# 목표
+4월 말까지 신규 회원 2만 명을 모은다. 가장 중요한 고객은 처음 자취를 시작한 20대이다.
+# 예산
+| 매체 | 금액 | 비중 |
+| 짧은 영상 광고 | 3,600만 원 | 45% |
+| 검색 광고 | 2,000만 원 | 25% |
+| 지하철 광고 | 1,600만 원 | 20% |
+| 예비비 | 800만 원 | 10% |
+# 일정
+3월 첫째 주에 촬영하고, 3월 20일부터 광고를 내보낸다. 할인 쿠폰은 가입 후 7일 동안만 쓸 수 있다.
+# 위험
+경쟁사가 같은 시기에 가격을 내릴 수 있다. 이 경우 할인 폭을 키우지 않고 무료 배송 기간을 늘린다.
+@@ incident.docx | 결제 오류 원인 보고서
+# 무슨 일이 있었나
+3월 8일 오후 7시 40분부터 52분 동안 카드 결제가 되지 않았다. 주문 1,240건이 실패했고 추정 손실은 3,100만 원이다.
+# 원인
+인증서의 유효 기간이 끝났는데 담당자에게 알림이 가지 않았다. 알림 메일 주소가 퇴사한 직원의 것이었다.
+# 다시 생기지 않게 하려면
+만료 30일 전부터 팀 전체 메일로 매일 알린다. 예비 결제사를 5월까지 붙인다.
+# 고객 보상
+실패한 주문의 고객에게 5,000원 적립금을 주었다. 문의 312건에는 모두 답했다.
+@@ recipe.txt | 엄마의 김치찌개
+# 재료
+묵은지 반 포기, 돼지 앞다리살 300g, 두부 한 모, 대파 한 대, 고춧가루 한 숟갈, 설탕 반 숟갈
+# 만드는 법
+냄비에 들기름을 두르고 고기를 먼저 볶는다. 김치를 넣고 5분 더 볶다가 쌀뜨물을 자작하게 붓는다. 센 불에서 끓으면 중간 불로 줄여 25분 끓인다.
+마지막에 두부와 대파를 넣는다. 너무 시면 설탕을 조금 더 넣고, 싱거우면 새우젓으로 간을 맞춘다.
+@@ tax.pdf | 연말정산 준비 안내
+# 일정
+1월 15일부터 간소화 자료를 내려받을 수 있다. 자료는 1월 26일까지 인사팀에 올린다. 환급금은 2월 급여와 함께 들어온다.
+# 따로 챙길 서류
+안경 구입비, 교복 구입비, 기부금 영수증은 자동으로 나오지 않을 수 있다. 월세 세액공제를 받으려면 계약서 사본과 이체 내역을 낸다.
+# 부양가족
+한 해 소득이 100만 원을 넘는 가족은 올릴 수 없다. 맞벌이 부부는 자녀를 한 사람만 올린다.
+@@ supplier-agreement.docx | Master Supply Agreement
+# 1. Term and Renewal
+This Agreement begins on April 1, 2026 and continues for three years. It renews automatically for successive one-year periods unless either party gives written notice at least ninety days before the end of the current term.
+# 2. Prices and Payment
+Supplier shall invoice monthly. Buyer shall pay undisputed invoices within forty-five days of receipt. Late amounts bear interest at one percent per month.
+# 3. Delivery
+Title and risk of loss pass to Buyer upon delivery at the Busan warehouse. If a shipment is more than ten days late, Buyer may cancel the affected purchase order without charge.
+# 4. Warranty
+Supplier warrants that the goods will be free from defects in material and workmanship for eighteen months. Defective units will be repaired or replaced at Supplier's expense.
+# 5. Limitation of Liability
+Neither party's total liability shall exceed the amounts paid in the twelve months before the claim. This cap does not apply to breaches of confidentiality.
+# 6. Governing Law
+This Agreement is governed by the laws of Singapore. Disputes shall be settled by arbitration in Singapore under SIAC rules.
+@@ camera-manual.pdf | Trailcam S2 Quick Start Guide
+# Charging
+Charge the battery for four hours before first use. The red light turns green when charging is complete. Do not use a charger above 10 watts.
+# Mounting
+Attach the camera to a tree about one meter above the ground, facing north to avoid glare from the sun.
+# Night mode
+The infrared flash reaches 25 meters. Pictures taken at night are black and white. Use the low-glow setting if animals seem frightened.
+# Memory
+The camera takes SD cards up to 512 GB. When the card is full, the oldest pictures are overwritten unless Loop Recording is switched off.
+# Troubleshooting
+If the screen stays blank, remove the battery for thirty seconds and insert it again. If photos are blurry, wipe the lens with a dry cloth and check that the protective film has been peeled off.
+@@ remote-work-policy.docx | Remote Work Policy (Global)
+# Eligibility
+Employees who have completed their probation may work from another country for up to thirty days per calendar year. Contractors are not eligible.
+# Equipment
+The company ships a laptop and a headset. Employees buy their own desk and may claim up to 400 dollars for it once.
+# Working hours
+Everyone must be reachable between 10 a.m. and 2 p.m. Central European Time, whatever their location.
+# Security
+Never work from public Wi-Fi without the VPN. Lost devices must be reported to security@northbay.example within two hours.
+@@ paper-urban-heat.pdf | Street Trees and Summer Heat in Mid-Sized Cities
+# Abstract
+We measured air temperature on 126 streets in four cities during the summer of 2024. Streets with more than forty percent canopy cover were on average 2.8 degrees Celsius cooler at 3 p.m. than streets without trees.
+# Methods
+Sensors were fixed at a height of 1.5 meters and recorded every ten minutes from June to August. Days with rain were removed from the analysis.
+# Findings
+Cooling grew with canopy cover but levelled off above sixty percent. At night, dense canopies kept heat in, and shaded streets were 0.4 degrees warmer.
+# Policy implications
+Planting on narrow east-west streets gave the largest benefit per tree. We estimate a cost of 310 dollars per tree in the first five years, mostly for watering.
+# Limitations
+All four cities have a temperate climate, so the results may not hold in dry regions.
+@@ email-thread.txt | RE: Booth at the Osaka trade fair
+# Message 1
+Hi Minji, the organizers confirmed our booth, number B-27, in Hall 3. Setup starts at 8 a.m. on May 11 and everything has to be gone by 6 p.m. on May 14.
+# Message 2
+Please send the banner files by April 18, otherwise the printer adds a rush fee of 30 percent. The background must be in CMYK.
+# Message 3
+We still need two people who speak Japanese. Hotel rooms near the venue are nearly sold out, so book this week.

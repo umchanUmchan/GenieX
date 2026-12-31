@@ -1,0 +1,111 @@
+PR 50 (0e589c1) VL-4B 다시 확인, 스냅드래곤 (2026-12-31). 서명 없이 빌드, 시험용 데이터 폴더.
+
+=== 내 문서 20개, 뜻으로 찾기 ===
+Q (contract) 납기를 못 지키면 벌금이 얼마예요?
+A [답 호출의 첫 글자 -ms, 전체 1.3s, missing] 문서에 없습니다.
+   원문: [1] contract.docx 제6조 (지체상금) | [2] parking.docx 출입과 보안 | [3] contract.docx 제7조 (저작권)
+Q (parking) 손님이 차를 가져오면 돈을 내야 하나요?
+A [답 호출의 첫 글자 313ms, 전체 3.1s, cited] 손님이 차를 가져오면 2시간까지 무료이며, 이후 30분마다 1,500원이 붙습니다. [1]
+   원문: [1] parking.docx 차량 등록
+Q (vpn-guide) 재택할 때 회사 서버에 어떻게 들어가?
+A [답 호출의 첫 글자 -ms, 전체 1.3s, missing] 문서에 없습니다.
+   원문: [1] vpn-guide.docx 외부에서 접속하기 | [2] parking.docx 출입과 보안 | [3] handbook.docx 제2장 재택근무
+Q (lease) 고양이 키워도 되는 집인가요?
+A [답 호출의 첫 글자 227ms, 전체 1.9s, cited] 고양이 키워도 되는 집입니다. [1]
+   원문: [1] lease.docx 특약 사항
+Q (dishwasher) 접시에 물때가 하얗게 껴요
+A [답 호출의 첫 글자 218ms, 전체 3.4s, cited] 접시에 물때가 하얗게 껴요는 경우, 린스를 채우고 물의 경도 설정을 한 단계 높여야 합니다. [1]
+   원문: [1] dishwasher.docx 고장으로 생각되기 전에
+Q (insurance) 쌍꺼풀 수술도 보험금이 나오나요?
+A [답 호출의 첫 글자 219ms, 전체 2.0s, cited] 쌍꺼풀 수술도 보험금이 나오지 않습니다. [1]
+   원문: [1] insurance.docx 보장하지 않는 것
+Q (syllabus) 수업에 몇 번 빠지면 낙제인가요?
+A [답 호출의 첫 글자 217ms, 전체 2.3s, cited] 수업의 4분의 1을 넘게 빠지면 낙제입니다. [1]
+   원문: [1] syllabus.docx 성적 평가
+Q (incident) 왜 아무도 만료를 몰랐나요?
+A [답 호출의 첫 글자 -ms, 전체 6.1s, missing] 문서에 없습니다.
+   원문: [1] incident.docx 원인 | [2] incident.docx 무슨 일이 있었나 | [3] handbook.docx 제12장 회의실
+Q (tax) 13월의 월급은 언제 들어와?
+A [답 호출의 첫 글자 -ms, 전체 1.2s, missing] 문서에 없습니다.
+   원문: [1] tax.docx 일정 | [2] handbook.docx 제15장 퇴직 | [3] handbook.docx 제13장 동호회
+Q (handbook) 출산하면 아빠는 며칠 쉬어?
+A [답 호출의 첫 글자 312ms, 전체 2.8s, cited] 배우자 출산하면 20일 쉬어 50만 원 지원금을 받습니다. [1]
+   원문: [1] handbook.docx 제4장 경조사 휴가와 지원금
+Q (supplier-agreement) 물건이 늦게 오면 주문을 취소할 수 있나요?
+A [답 호출의 첫 글자 217ms, 전체 2.5s, cited] 물건이 10일 이상 늦게 오면, 주문을 취소할 수 있습니다. [1]
+   원문: [1] supplier-agreement.docx 3. Delivery
+Q (camera-manual) 사진이 흐릿하게 나와요
+A [답 호출의 첫 글자 217ms, 전체 3.3s, cited] 사진이 흐릿하게 나와요: 렌즈를 건조한 천으로 닦아내고 보호 필름이 벗어나了吗. [1]
+   원문: [1] camera-manual.docx Troubleshooting
+Q (remote-work-policy) 책상 살 돈을 지원해 주나요?
+A [답 호출의 첫 글자 216ms, 전체 2.1s, cited] 400달러까지 지원해 주는다. [1]
+   원문: [1] remote-work-policy.docx Equipment
+Q (paper-urban-heat) 나무가 밤에는 오히려 더 덥게 만드나요?
+A [답 호출의 첫 글자 218ms, 전체 4.1s, cited] 문단에 따르면, 나무는 밤에 덥게 만드는 것이 아니라, 낮 3시에 평균 2.8도 더 뜨거운 곳보다 더 차가운 환경을 제공합니다. [1]
+   원문: [1] paper-urban-heat.docx Abstract
+Q (문서에 없음) 구내식당 오늘 메뉴가 뭐야?
+A [답 호출의 첫 글자 -ms, 전체 1.2s, missing] 문서에 없습니다.
+   원문: [1] handbook.docx 제5장 국내 출장 | [2] recipe.docx 재료 | [3] recipe.docx 만드는 법
+Q (문서에 없음) 대표이사 이름이 뭐예요?
+A [답 호출의 첫 글자 -ms, 전체 1.2s, missing] 문서에 없습니다.
+   원문: [1] contract.docx 제10조 (담당자) | [2] minutes-0312.docx 할 일 | [3] handbook.docx 제7장 법인카드
+Q (문서에 없음) 신입 사원 연봉은 얼마인가요?
+A [답 호출의 첫 글자 -ms, 전체 1.3s, missing] 문서에 없습니다.
+   원문: [1] handbook.docx 제14장 추천 채용 | [2] handbook.docx 제8장 교육비 지원 | [3] parking.docx 출입과 보안
+Q (문서에 없음) 전세 대출 금리
+A [답 호출의 첫 글자 -ms, 전체 6.1s, missing] 문서에 없습니다.
+   원문: [1] lease.docx 제1조 (보증금과 차임) | [2] lease.docx 제3조 (용도 변경과 전대 금지) | [3] lease.docx 제2조 (존속 기간)
+Q (문서에 없음) 세탁기 E4 오류
+A [답 호출의 첫 글자 -ms, 전체 1.2s, missing] 문서에 없습니다.
+   원문: [1] dishwasher.docx 고장으로 생각되기 전에 | [2] dishwasher.docx 고장으로 생각되기 전에 | [3] lease.docx 제4조 (수선)
+Q (문서에 없음) What is the refund policy for concert tickets?
+A [답 호출의 첫 글자 639ms, 전체 1.5s, missing] Not in the document.
+   원문: [1] email-thread.docx Message 2 | [2] incident.docx 고객 보상 | [3] remote-work-policy.docx Working hours
+
+=== 이어 묻기, 다시 답하기, 답 쓰는 중 멈추기 ===
+Q 수업에 몇 번 빠지면 낙제인가요?
+   [ttft 217 ms, 22.2 tok/s, 2.4 s, cited, GenieX Local · Hexagon NPU] 수업의 4분의 1을 넘게 빠지면 낙제입니다. [1]
+  source: [1]syllabus.docx
+Q 그럼 지각은 어떻게 세요?
+   [ttft 218 ms, 22.5 tok/s, 2.1 s, cited, GenieX Local · Hexagon NPU] 지각 세 번은 결석 한 번으로 센다. [1]
+  source: [1]syllabus.docx
+다시 답하기: ok
+Q (다시 답하기)
+   [ttft 1711 ms, 19.6 tok/s, undefined s, missing, GenieX Local · Hexagon NPU] 문서에 없습니다.
+  source: [1]recipe.docx [2]syllabus.docx [3]syllabus.docx
+send: ok
+멈추기 after 827 ms: ok
+  quiet after 1.4 s | messages +2
+  screen: cx에서 찾음 | 복사 | 메일로 복사 | Word로 저장 | 답이 이상해요 | 내 문서 | search-docs · 22개 | 문서 | 내 문서 | 사진 | 화면 찍기 | 음성 파일 | 말하기 | 보내기 | 원문 | 1 | dishwasher.docx | search-docs › 업무 · 2026년 12월 31일 수정 | 고장으로 생각되기 전에 | 그릇에 하얀 얼룩이 남으면 린스를 채우고 물의 경도 설정을 한 단계 높인다. | 파일 열기 | 이 문서에서만 찾기
+Q 쌍꺼풀 수술도 보험금이 나오나요?
+   [ttft 221 ms, 21.2 tok/s, 2.0 s, cited, GenieX Local · Hexagon NPU] 쌍꺼풀 수술도 보험금이 나오지 않습니다. [1]
+  source: [1]insurance.docx
+send: ok
+멈추기 after 2117 ms: ok
+  quiet after 2.7 s | messages +2
+  screen: cx에서 찾음 | 복사 | 메일로 복사 | Word로 저장 | 답이 이상해요 | 내 문서 | search-docs · 22개 | 문서 | 내 문서 | 사진 | 화면 찍기 | 음성 파일 | 말하기 | 보내기 | 원문 | 1 | dishwasher.docx | search-docs › 업무 · 2026년 12월 31일 수정 | 고장으로 생각되기 전에 | 그릇에 하얀 얼룩이 남으면 린스를 채우고 물의 경도 설정을 한 단계 높인다. | 파일 열기 | 이 문서에서만 찾기
+Q 쌍꺼풀 수술도 보험금이 나오나요?
+   [ttft 217 ms, 21.1 tok/s, 2.0 s, cited, GenieX Local · Hexagon NPU] 쌍꺼풀 수술도 보험금이 나오지 않습니다. [1]
+  source: [1]insurance.docx
+header: GenieX Studio | 모델 | Qwen3-VL-4B-Instruct | 문서는 이 PC 밖으로 나가지 않습니다 | 전문가 모드
+
+=== 문단 고르는 중 멈추기 ===
+stopped at 33 ms
+  saved: [["user","접시에 물때가 하얗게 껴요",null],["assistant","",null]]
+  screen: 접시에 물때가 하얗게 껴요 | AI | 답이 이상해요 | 내 문서 | search-docs · 22개 | 문서 | 내 문서 | 사진 | 화면 찍기 | 음성 파일 | 말하기 | 보내기
+stopped at 265 ms
+  saved: [["user","접시에 물때가 하얗게 껴요",null],["assistant","",null]]
+  screen: 접시에 물때가 하얗게 껴요 | AI | 답이 이상해요 | 내 문서 | search-docs · 22개 | 문서 | 내 문서 | 사진 | 화면 찍기 | 음성 파일 | 말하기 | 보내기
+stopped at 458 ms
+  saved: [["user","접시에 물때가 하얗게 껴요",null],["assistant","",null]]
+  screen: 접시에 물때가 하얗게 껴요 | AI | 답이 이상해요 | 내 문서 | search-docs · 22개 | 문서 | 내 문서 | 사진 | 화면 찍기 | 음성 파일 | 말하기 | 보내기
+next: 쌍꺼풀 수술도 보험금이 나오지 않습니다. [1] | ttft 219 | 2.0 s
+first letter shown after -1 ms | 수업에 몇 번 빠지면 낙제인가요?
+first letter shown after -1 ms | 책상 살 돈을 지원해 주나요?
+first letter shown after -1 ms | 손님이 차를 가져오면 돈을 내야 하나요?
+
+=== 보내기부터 첫 글자까지 ===
+first words after 872 ms | 수업에 몇 번 빠지면 낙제인가요? | 수업 내 문서 search-docs · 22개 문서 내
+first words after 1042 ms | 책상 살 돈을 지원해 주나요? | 400 내 문서 search-docs · 22개 문서 
+first words after 1068 ms | 손님이 차를 가져오면 돈을 내야 하나요? | 손님이 내 문서 search-docs · 22개 문서 
+first words after 875 ms | 물건이 늦게 오면 주문을 취소할 수 있나요? | 물건 내 문서 search-docs · 22개 문서 내

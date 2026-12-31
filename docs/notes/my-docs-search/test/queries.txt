@@ -1,0 +1,98 @@
+syn|parking|주차비는 한 달에 얼마야?|60,000원
+syn|parking|손님이 차를 가져오면 돈을 내야 하나요?|2시간까지 무료
+syn|parking|출입카드를 잃어버렸는데 다시 만들려면?|재발급 비용
+syn|parking|주말에 에어컨 켜려면 어떻게 해?|이틀 전까지
+syn|minutes-0312|신규 로그인 화면 출시일이 언제로 정해졌지?|4월 2일
+syn|minutes-0312|콜센터 운영 시간은 어떻게 바뀌나요?|오후 8시
+syn|minutes-0312|수출입 세금은 누가 알아보기로 했어?|세관 자료\|관세율 표
+syn|vpn-guide|재택할 때 회사 서버에 어떻게 들어가?|SecureGate
+syn|vpn-guide|이메일이 안 들어와요. 꽉 찬 것 같아요|50GB
+syn|vpn-guide|인쇄한 종이가 사라졌어요|24시간 안에
+syn|vpn-guide|포토샵 깔아도 되나요?|승인한 프로그램
+syn|lease|월세는 며칠에 내야 하나요?|매달 5일
+syn|lease|고양이 키워도 되는 집인가요?|반려동물
+syn|lease|세탁기 물이 새면 누가 고쳐 주나요?|누수
+syn|lease|계약 기간 중간에 이사 가면 복비는 누가 내?|중개 보수
+syn|dishwasher|접시에 물때가 하얗게 껴요|하얀 얼룩
+syn|dishwasher|제일 빨리 끝나는 모드는 몇 분이야?|급속
+syn|dishwasher|배수가 안 될 때 해결 방법|거름망
+syn|insurance|쌍꺼풀 수술도 보험금이 나오나요?|성형
+syn|insurance|독감 주사 비용을 돌려받을 수 있나요?|예방 접종
+syn|insurance|작년에 다친 것도 지금 신청할 수 있어?|3년이 지나면
+syn|syllabus|시험 비중이 어떻게 돼?|중간고사
+syn|syllabus|수업에 몇 번 빠지면 낙제인가요?|4분의 1
+syn|syllabus|팀플은 몇 명이서 해?|네 명이 한 조
+syn|syllabus|레포트를 이틀 늦게 내면 감점이 얼마야?|10%씩
+syn|trip|야유회는 어디로 가?|강릉
+syn|trip|바비큐는 언제 해?|고기를 구워
+syn|trip|배 타기 싫은 사람은 뭐 해?|커피 박물관
+syn|marketing-plan|유튜브 쇼츠 같은 데 쓰는 돈은 얼마?|짧은 영상
+syn|marketing-plan|주요 타깃층이 누구야?|20대
+syn|marketing-plan|다른 회사가 할인하면 어떻게 대응해?|무료 배송 기간
+syn|incident|서버 장애가 얼마나 오래갔어?|52분
+syn|incident|왜 아무도 만료를 몰랐나요?|퇴사한 직원
+syn|incident|피해를 본 사람들에게 뭘 해 줬어?|적립금
+syn|recipe|찌개가 너무 신데 어떡해?|너무 시면
+syn|tax|13월의 월급은 언제 들어와?|환급금
+syn|tax|부모님을 공제 대상에 넣을 수 있는 조건은?|소득이 100만
+syn|tax|집세 낸 것도 돌려받을 수 있어?|월세 세액공제
+syn|handbook|출산하면 아빠는 며칠 쉬어?|배우자 출산
+syn|handbook|자기계발비 한도가 얼마야?|120만 원
+syn|handbook|아이가 초등학교 들어가면 늦게 출근해도 되나?|초등학교 입학
+syn|contract|납기를 못 지키면 벌금이 얼마예요?|지체상금
+syn|report|환불이 늘어난 까닭은?|사이즈 문의
+kw|vpn-guide|E-4031 오류|E-4031
+kw|dishwasher|E4 표시|E4
+kw|dishwasher|DW-450 보증 기간|2년 동안
+kw|parking|내선 3104는 어디야?|3104
+kw|email-thread|B-27|B-27
+kw|syllabus|문가영 교수 연구실|412호
+kw|minutes-0312|오태민이 할 일|아이콘
+kw|marketing-plan|지하철 광고 금액|1,600만
+kw|incident|3월 8일에 무슨 일이 있었어?|3월 8일
+kw|supplier-agreement|SIAC|SIAC
+kw|contract|031-000-7725는 누구 번호야?|031-000-7725
+kw|report|텀블러 판매량|14,880
+kw|handbook|동남아시아 숙박비 한도|120달러
+kw|trip|초당순두부|초당순두부
+short|handbook|연차 이월|쓰지 않은 연차
+short|handbook|밥값|하루 식비
+short|handbook|경조사비|본인 결혼
+short|insurance|입원비|80%
+short|lease|강아지|소형견
+short|syllabus|결석|4분의 1
+short|recipe|몇 분 끓여?|25분
+short|tax|안경|안경 구입비
+short|trip|몇 시 출발?|8시 30분
+short|vpn-guide|컬러 인쇄|컬러 출력
+ke|supplier-agreement|공급 계약은 언제까지고 자동으로 연장되나요?|renews automatically
+ke|supplier-agreement|대금은 며칠 안에 줘야 해?|forty-five days
+ke|supplier-agreement|물건이 늦게 오면 주문을 취소할 수 있나요?|ten days late
+ke|supplier-agreement|하자 보증 기간|eighteen months
+ke|supplier-agreement|손해배상 한도는 얼마까지인가요?|total liability
+ke|supplier-agreement|소송은 어느 나라 법을 따르나요?|laws of Singapore
+ke|camera-manual|사진이 흐릿하게 나와요|blurry
+ke|camera-manual|야간 촬영은 몇 미터까지 돼?|25 meters
+ke|camera-manual|충전은 몇 시간 해야 해?|four hours
+ke|camera-manual|메모리 카드가 꽉 차면 어떻게 되나요?|overwritten
+ke|remote-work-policy|해외에서 며칠까지 일할 수 있어?|thirty days
+ke|remote-work-policy|책상 살 돈을 지원해 주나요?|400 dollars
+ke|remote-work-policy|노트북을 잃어버리면 몇 시간 안에 신고해야 해?|two hours
+ke|remote-work-policy|카페 와이파이 써도 돼?|public Wi-Fi
+ke|paper-urban-heat|가로수가 있으면 낮에 몇 도나 시원해지나요?|2.8 degrees
+ke|paper-urban-heat|나무가 밤에는 오히려 더 덥게 만드나요?|warmer
+ke|paper-urban-heat|나무 한 그루 심는 데 드는 비용은?|310 dollars
+ke|email-thread|오사카 박람회 부스 설치는 언제 시작해?|May 11
+ke|email-thread|현수막 파일 마감일이 언제야?|April 18
+ke|english|낮잠 연구에서 잠을 못 잔 사람은 몇 명이었나요?|did not fall asleep
+ke|english|커피를 많이 마시는 사람도 실험에 참가했나요?|cups of coffee
+ek|parking|How much does employee parking cost per month?|60,000원
+ek|lease|Am I allowed to sublet the apartment?|다시 빌려줄
+ek|dishwasher|What does error E9 mean?|E9
+ek|insurance|How do I file a claim?|앱에 사진으로
+ek|syllabus|What percentage is the final exam?|기말고사
+ek|handbook|How many days of annual leave do I get in my first year?|1년 미만
+ek|incident|How long did the payment outage last?|52분
+ek|trip|What should I bring to the workshop?|세면도구
+ek|contract|Who owns the copyright of the final deliverables?|저작재산권
+ek|textbook|Where in the cell does photosynthesis take place?|엽록체

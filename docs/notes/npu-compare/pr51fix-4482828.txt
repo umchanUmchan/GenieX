@@ -1,0 +1,47 @@
+PR 51 4482828, 충전기 꽂힘 (2026-12-31 밤)
+
+run 1 press: ok
+run 1 42s new=true npu 1644/8293ms 19.1W cpu12% | cpu 7314/12553ms 77.8W cpu100% | 이 PC에서는 NPU가 CPU보다 1.5배 빨리 답했습니다. 전기는 CPU의 약 16%만 썼습니다.
+run 1 ask: wall 1.2s ttft 139 tps 21.7 GenieX Local · Hexagon NPU | 대한민국의 수도는 서울이다.
+run 1 status "id":"unsloth/Qwen3-4B-Instruct-2507-GGUF" "device":"HTP0" "state":"idle"
+run 2 press: ok
+run 2 44s new=true npu 1646/8324ms 19.8W cpu8% | cpu 7491/13781ms 61.6W cpu100% | 이 PC에서는 NPU가 CPU보다 1.7배 빨리 답했습니다. 전기는 CPU의 약 19%만 썼습니다.
+run 2 ask: wall 1.2s ttft 139 tps 21.7 GenieX Local · Hexagon NPU | 대한민국의 수도는 서울이다.
+run 2 status "id":"unsloth/Qwen3-4B-Instruct-2507-GGUF" "device":"HTP0" "state":"idle"
+run 3 press: ok
+run 3 46s new=true npu 1647/8282ms 19.3W cpu10% | cpu 7383/14085ms 61.9W cpu100% | 이 PC에서는 NPU가 CPU보다 1.7배 빨리 답했습니다. 전기는 CPU의 약 18%만 썼습니다.
+run 3 ask: wall 1.2s ttft 138 tps 21.7 GenieX Local · Hexagon NPU | 대한민국의 수도는 서울이다.
+run 3 status "id":"unsloth/Qwen3-4B-Instruct-2507-GGUF" "device":"HTP0" "state":"idle"
+run 4 press: ok
+run 4 46s new=true npu 1645/8326ms 19.1W cpu10% | cpu 7879/14154ms 60.2W cpu100% | 이 PC에서는 NPU가 CPU보다 1.7배 빨리 답했습니다. 전기는 CPU의 약 19%만 썼습니다.
+run 4 ask: wall 1.2s ttft 140 tps 21.8 GenieX Local · Hexagon NPU | 대한민국의 수도는 서울이다.
+run 4 status "id":"unsloth/Qwen3-4B-Instruct-2507-GGUF" "device":"HTP0" "state":"idle"
+run 5 press: ok
+run 5 46s new=true npu 1643/8262ms 19.3W cpu11% | cpu 8204/14218ms 60.5W cpu100% | 이 PC에서는 NPU가 CPU보다 1.7배 빨리 답했습니다. 전기는 CPU의 약 19%만 썼습니다.
+run 5 ask: wall 1.2s ttft 138 tps 21.7 GenieX Local · Hexagon NPU | 대한민국의 수도는 서울이다.
+run 5 status "id":"unsloth/Qwen3-4B-Instruct-2507-GGUF" "device":"HTP0" "state":"idle"
+== VL-4B 사진
+header: GenieX Studio 모델 Qwen3-VL-4B-Instruct 전문가 모드 | card: false
+attached: penguin.png | 문서 | 내 문서 | 사진 | 화면 찍기 | 음성 파일 | 말하기 | 보내기
+ask: wall 13.5s ttft 568 tps 22.9 GenieX Local · Hexagon NPU | 이 그림에는 펭귄이 있습니다.
+status "id":"qualcomm/Qwen3-VL-4B-Instruct" "device":"NPU" "state":"idle"
+== 사용량 창 4482828
+before: Target: WoS Local · GenieX serve (127.0.0.1:18181) | TTFT 568ms | Decode 22.9 tok/s | Eng 5.7 GB | CPU 3% | GPU 0% | NPU 0% | RAM 16.6/31.6 GB
+press: ok
+0.0s Target: WoS Local · GenieX serve (127.0.0.1:18181) | TTFT 568ms | Decode 22.9 tok/s | Eng 5.7 GB | CPU 3% | GPU 0% | NPU 0% | RAM 16.6/31.6 GB
+1.0s Target: WoS Local · GenieX serve (127.0.0.1:18181) | TTFT 568ms | Decode 22.9 tok/s | Eng 1.7 GB | CPU 19% | GPU 0% | NPU 1% | RAM 12.7/31.6 GB
+2.0s Target: WoS Local · GenieX serve (127.0.0.1:18181) | TTFT 568ms | Decode 22.9 tok/s | Eng 1.7 GB | CPU 19% | GPU 0% | NPU 1% | RAM 12.7/31.6 GB
+3.0s Target: WoS Local · GenieX serve (127.0.0.1:18181) | TTFT 568ms | Decode 22.9 tok/s | Eng 3.1 GB | CPU 43% | GPU 0% | NPU n/a | RAM 13.4/31.6 GB
+4.0s Target: WoS Local · GenieX serve (127.0.0.1:18181) | TTFT 568ms | Decode 22.9 tok/s | Eng 3.1 GB | CPU 43% | GPU 0% | NPU n/a | RAM 13.4/31.6 GB
+5.0s Target: WoS Local · GenieX serve (127.0.0.1:18181) | TTFT 132ms | Decode 21.1 tok/s | Eng 3.8 GB | CPU 39% | GPU 0% | NPU n/a | RAM 14/31.6 GB
+== 사용량 창 0e589c1(전 버전, 같음)
+21.2s Target: WoS Local · GenieX serve (127.0.0.1:18181) | TTFT 139ms | Decode 20.3 tok/s | Eng 3.4 GB | CPU 11% | GPU 4% | NPU n/a | RAM 13.7/31.6 GB
+22.2s Target: WoS Local · GenieX serve (127.0.0.1:18181) | TTFT 139ms | Decode 20.3 tok/s | Eng 3.4 GB | CPU 11% | GPU 4% | NPU n/a | RAM 13.7/31.6 GB
+after: Target: WoS Local · GenieX serve (127.0.0.1:18181) | TTFT 139ms | Decode 20.7 tok/s (live 20.7) | Eng 3.4 GB | CPU 2% | GPU 1% | NPU n/a | RAM 13.7/31.6 GB
+== CPU 전용: GGML_HEXAGON_DEVICES=none은 HTP 장치 0개, 안 주면 --compute cpu에서도 HTP0 세션을 엶. 둘 다 읽기 약 280, 쓰기 36 tok/s
+ggml-hex: invalid device name format 'none', must start with HTP
+ggml-hex: Hexagon backend (experimental) : allocating new registry : ndev 0
+ggml-hex: Hexagon backend (experimental) : allocating new registry : ndev 2
+ggml-hex: device 0: HTP0 (phys=0, virt=0, domain=cdsp:3)
+ggml-hex: device 1: HTP1 (phys=0, virt=1, domain=cdsp:3)
+ggml-hex: HTP0 new session : session-id 0 domain-id 3 uri file:///C:\Users\<user>\AppData\Local\GENIEX~1\LLAMA_~1\libggml

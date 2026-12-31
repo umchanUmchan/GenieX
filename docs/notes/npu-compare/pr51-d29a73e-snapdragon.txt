@@ -1,0 +1,56 @@
+PR 51 d29a73e, 스냅드래곤 (2026-12-31 ~ 01-01)
+1 통과(비교 2번) / 2 통과(CPU 대화, CPU 사진, 자동 복귀) / 3 실패(CPU 모델 여는 중 뽑기) / 4 통과(배터리에서 누르기) / 5 HighQoS 효과 없음
+
+== 1
+run 1 press: ok
+run 1 40s new=true npu 1642/8217ms 20.9W cpu10% | cpu 6970/12138ms 72.3W cpu100% | 이 PC에서는 NPU가 CPU보다 1.5배 빨리 답했습니다. 전기는 CPU의 약 20%만 썼습니다.
+run 1 ask: wall 1.1s ttft 138 tps 21.8 GenieX Local · Hexagon NPU | 대한민국의 수도는 서울이다.
+run 1 status "id":"unsloth/Qwen3-4B-Instruct-2507-GGUF" "device":"HTP0" "state":"idle"
+run 2 press: ok
+run 2 44s new=true npu 1643/8245ms 20.2W cpu10% | cpu 7483/12868ms 66.7W cpu100% | 이 PC에서는 NPU가 CPU보다 1.6배 빨리 답했습니다. 전기는 CPU의 약 19%만 썼습니다.
+run 2 ask: wall 1.2s ttft 138 tps 21.7 GenieX Local · Hexagon NPU | 대한민국의 수도는 서울이다.
+run 2 status "id":"unsloth/Qwen3-4B-Instruct-2507-GGUF" "device":"HTP0" "state":"idle"
+== 2 CPU 대화
+wall 7.1s
+{"wall":7.126,"seq":34,"id":"a-<id>","session_id":"s-<id>","role":"assistant","reasoning":null,"attachment_label":null,"engine_badge":"GenieX Local · CPU","ttft_ms":267,"decode_tps":27.3,"total_tokens":10,"created_at":1798725537000}
+대한민국의 수도는 서울이다.
+== 2 CPU 사진(Qwen3.5)
+header: GenieX Studio 모델 Qwen3.5-4B-GGUF 전문가 모드 | card: false
+attached: penguin.png | 문서 | 내 문서 | 사진 | 화면 찍기 | 음성 파일 | 말하기 | 보내기
+ask: wall 16.4s ttft 9429 tps 24.4 GenieX Local · CPU | 이 그림에는 파란 배경 위에 흰색 땅 위에 서 있는 검은색 펭귄이 있습니다.
+status "id":"unsloth/Qwen3.5-4B-GGUF" "device":"" "state":"idle"
+== 2 자동
+{"wall":8.85,"seq":38,"id":"a-<id>","session_id":"s-<id>","role":"assistant","reasoning":null,"attachment_label":null,"engine_badge":"GenieX Local · Hexagon NPU","ttft_ms":162,"decode_tps":19.3,"total_tokens":8,"created_at":17987255920
+대한민국의 수도는 서울입니다.
+status {"alive":true,"version":"v0.14.0","uptime_seconds":6,"keepalive_seconds":300,"models":[{"id":"unsloth/Qwen3.5-4B-GGUF","type":"vlm","runtime":"llama_cpp","device":"HTP0","state":"idle","loaded_at":"2026-12-31T22:59:51.963482+09:00","last_activity":"2026-12-31T22:59:52.5413143+09:00","idle_sec
+{"wall":5.533,"seq":40,"id":"a-<id>","session_id":"s-<id>","role":"assistant","reasoning":null,"attachment_label":null,"engine_badge":"GenieX Local · Hexagon NPU","ttft_ms":138,"decode_tps":21.8,"total_tokens":10,"created_at":179872560
+대한민국의 수도는 서울이다.
+
+== 3
+00:17:07 try 1: start pressed, charger in
+00:17:10 press: ok
+00:17:25 window red: the CPU side began
+00:17:28 charger pulled while: CPU에서 모델을 여는 중입니다
+00:19:41 card after: 이 PC에서는 NPU가 CPU보다 1.7배 빨리 답했습니다. 전기는 CPU의 약 18%만 썼습니다. | 2분 안에 끝나지 않아 비교를 그만두었습니다. 다른 프로그램을 닫고 다시 해 보세요. | 첫 글자가 �
+00:19:41 stored unchanged: true
+00:19:43 ask: wall 1.3s ttft 176 tps 19.9 GenieX Local · Hexagon NPU | 대한민국의 수도는 서울이다.
+00:19:43 status "id":"unsloth/Qwen3-4B-Instruct-2507-GGUF" "device":"HTP0" "state":"idle"
+00:19:43 stuck flag: null
+00:19:43 DONE
+
+== 4
+23:06:30 charger online: False
+23:06:31 engine before: 5780 22:59:46
+23:06:32 press: ok
+23:06:32 card after 621ms: 이 PC에서는 NPU가 CPU보다 1.6배 빨리 답했습니다. 전기는 CPU의 약 19%만 썼습니다. | 충전기를 꽂고 다시 눌러 주세요. 배터리로 쓰는 동안에는 CPU가 너무 느려져서 비교가 끝나지 
+23:06:36 engine after: 5780 22:59:46
+23:06:37 stored unchanged: true
+23:06:43 ask: wall 6.2s ttft 4974 tps 20.0 GenieX Local · Hexagon NPU | 1 더하기 1은 2입니다.
+23:06:43 status "id":"unsloth/Qwen3-4B-Instruct-2507-GGUF" "device":"HTP0" "state":"idle"
+23:06:43 stuck flag: null
+23:06:43 charger online at the end: False
+
+== 5
+as started (on battery): read 25 at 1.49/s, wrote 6 at 0.04/s, 199s
+HighQoS set
+after HighQoS (on battery): read 22 at 1.33/s, wrote 6 at 0.04/s, 175s

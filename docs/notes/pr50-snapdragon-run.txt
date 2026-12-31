@@ -1,0 +1,154 @@
+PR 50 (24cec05) 스냅드래곤 앱 확인 (2026-12-31). 서명 없이 빌드, 시험용 데이터 폴더, 설치된 0.5.0은 그대로.
+
+=== 내 문서, Qwen3 4B Instruct GGUF Q4_0 ===
+Q (contract) 납기를 못 지키면 벌금이 얼마예요?
+A [첫 글자 321ms, 4.2s, cited] 납기를 못 지키면 1일마다 계약 금액의 1,000분의 1.5를 지체상금으로 지급하지만, 총액은 계약 금액의 10%를 넘을 수 없습니다. [1]
+   원문: [1] contract.docx 제6조 (지체상금)
+Q (parking) 손님이 차를 가져오면 돈을 내야 하나요?
+A [첫 글자 362ms, 4.0s, cited] 손님이 차를 가져오면 2시간까지는 무료이며, 이후 30분마다 1,500원이 붙습니다. 하루 최대 10,000원까지 낼 수 있습니다. [2]
+   원문: [2] parking.docx 차량 등록
+Q (vpn-guide) 재택할 때 회사 서버에 어떻게 들어가?
+A [첫 글자 354ms, 3.4s, cited] 외부에서 사내 시스템에 접속하려면 VPN 프로그램인 SecureGate를 설치하고, 휴대폰으로 6자리 숫자를 입력해야 합니다. [1]
+   원문: [1] vpn-guide.docx 외부에서 접속하기
+Q (lease) 고양이 키워도 되는 집인가요?
+A [첫 글자 255ms, 6.1s, missing] 문서에 없습니다.
+   원문: [1] lease.docx 특약 사항 | [2] lease.docx 제2조 (존속 기간) | [3] lease.docx 제3조 (용도 변경과 전대 금지)
+Q (dishwasher) 접시에 물때가 하얗게 껴요
+A [첫 글자 286ms, 3.3s, cited] 물때가 하얗게 껴요는 린스를 채우고 물의 경도 설정을 한 단계 높인다라는 내용을 담고 있습니다. [1]
+   원문: [1] dishwasher.docx 고장으로 생각되기 전에
+Q (insurance) 쌍꺼풀 수술도 보험금이 나오나요?
+A [첫 글자 259ms, 2.6s, cited] 아니요, 쌍꺼풀 수술은 미용 목적의 성형에 해당하므로 보험금이 지급되지 않습니다. [1]
+   원문: [1] insurance.docx 보장하지 않는 것
+Q (syllabus) 수업에 몇 번 빠지면 낙제인가요?
+A [첫 글자 253ms, 2.9s, cited] 수업의 4분의 1을 넘게 빠지면 F를 받는다. 지각 세 번은 결석 한 번으로 센다. [1]
+   원문: [1] syllabus.docx 성적 평가
+Q (incident) 왜 아무도 만료를 몰랐나요?
+A [첫 글자 296ms, 3.4s, cited] 인증서의 유효 기간이 끝났는데 담당자에게 알림이 가지 않았다. 알림 메일 주소가 퇴사한 직원의 것이었다. [1]
+   원문: [1] incident.docx 원인
+Q (tax) 13월의 월급은 언제 들어와?
+A [첫 글자 303ms, 6.2s, missing] 문서에 없습니다.
+   원문: [1] tax.docx 일정 | [2] handbook.docx 제15장 퇴직 | [3] handbook.docx 제13장 동호회
+Q (handbook) 출산하면 아빠는 며칠 쉬어?
+A [첫 글자 453ms, 3.1s, cited] 출산하면 아빠는 배우자 출산 시 20일 휴가를 받습니다. 지원금은 50만 원입니다. [1]
+   원문: [1] handbook.docx 제4장 경조사 휴가와 지원금
+Q (supplier-agreement) 물건이 늦게 오면 주문을 취소할 수 있나요?
+A [첫 글자 295ms, 6.0s, cited] 네, 물건이 10일 이상 늦으면 구매자(사용자)는 해당 구매주문을 취소할 수 있습니다. 이는 3월 8일 오후 7시 40분부터 52분 동안 카드 결제가 되지 않았을 때와는 관련이 없으며, 주문 취소 조건은 10일 이상 지연 시에 적용됩니다. [1]
+   원문: [1] supplier-agreement.docx 3. Delivery
+Q (camera-manual) 사진이 흐릿하게 나와요
+A [첫 글자 255ms, 3.8s, cited] 화면이 빈 상태로 남으면 배터리를 30초간 제거 후 다시 삽입합니다. 렌즈를 건조한 천으로 닦고 보호 필름이 제거되었는지 확인하세요. [1]
+   원문: [1] camera-manual.docx Troubleshooting
+Q (remote-work-policy) 책상 살 돈을 지원해 주나요?
+A [첫 글자 376ms, 1.2s, missing] 문서에 없습니다.
+   원문: [1] handbook.docx 제8장 교육비 지원 | [2] handbook.docx 제2장 재택근무 | [3] handbook.docx 제10장 육아 지원
+Q (paper-urban-heat) 나무가 밤에는 오히려 더 덥게 만드나요?
+A [첫 글자 338ms, 3.8s, cited] 밤에는 밀집한 나무의 그늘 아래에서 온도가 0.4도 높아지며, 나무가 밤에 더 덥게 만든다는 의미로 해석할 수 있습니다. [1]
+   원문: [1] paper-urban-heat.docx Findings
+Q (문서에 없음) 구내식당 오늘 메뉴가 뭐야?
+A [첫 글자 361ms, 1.4s, missing] 문서에 없습니다. [0]
+   원문: [1] handbook.docx 제5장 국내 출장 | [2] recipe.docx 재료 | [3] recipe.docx 만드는 법
+Q (문서에 없음) 대표이사 이름이 뭐예요?
+A [첫 글자 330ms, 1.2s, missing] 문서에 없습니다.
+   원문: [1] contract.docx 제10조 (담당자) | [2] minutes-0312.docx 할 일 | [3] handbook.docx 제7장 법인카드
+Q (문서에 없음) 신입 사원 연봉은 얼마인가요?
+A [첫 글자 327ms, 1.2s, missing] 문서에 없습니다.
+   원문: [1] handbook.docx 제14장 추천 채용 | [2] handbook.docx 제8장 교육비 지원 | [3] parking.docx 출입과 보안
+Q (문서에 없음) 전세 대출 금리
+A [첫 글자 254ms, 6.1s, missing] 문서에 없습니다.
+   원문: [1] lease.docx 제1조 (보증금과 차임) | [2] lease.docx 제3조 (용도 변경과 전대 금지) | [3] lease.docx 제2조 (존속 기간)
+Q (문서에 없음) 세탁기 E4 오류
+A [첫 글자 284ms, 2.9s, cited] E4 오류의 원인은 물이 빠지지 않음이며, 이를 해결하기 위해 거름망의 음식물을 치운다. [1]
+   원문: [1] dishwasher.docx 고장으로 생각되기 전에
+Q (문서에 없음) What is the refund policy for concert tickets?
+A [첫 글자 503ms, 1.4s, missing] Not in the document.
+   원문: [1] email-thread.docx Message 2 | [2] incident.docx 고객 보상 | [3] remote-work-policy.docx Working hours
+
+=== 내 문서, Qwen3 VL 4B (AI Hub) ===
+Q (contract) 납기를 못 지키면 벌금이 얼마예요?
+A [첫 글자 522ms, 1.4s, missing] 문서에 없습니다.
+   원문: [1] contract.docx 제6조 (지체상금) | [2] parking.docx 출입과 보안 | [3] contract.docx 제7조 (저작권)
+Q (parking) 손님이 차를 가져오면 돈을 내야 하나요?
+A [첫 글자 620ms, 1.5s, missing] 문서에 없습니다.
+   원문: [1] handbook.docx 제5장 국내 출장 | [2] parking.docx 차량 등록 | [3] handbook.docx 제5장 국내 출장
+Q (vpn-guide) 재택할 때 회사 서버에 어떻게 들어가?
+A [첫 글자 520ms, 1.4s, missing] 문서에 없습니다.
+   원문: [1] vpn-guide.docx 외부에서 접속하기 | [2] parking.docx 출입과 보안 | [3] handbook.docx 제2장 재택근무
+Q (lease) 고양이 키워도 되는 집인가요?
+A [첫 글자 417ms, 2.1s, cited] 반려동물은 소형견 한 마리까지 허용한다. [1]
+   원문: [1] lease.docx 특약 사항
+Q (dishwasher) 접시에 물때가 하얗게 껴요
+A [첫 글자 517ms, 4.2s, cited] [1] 문서: 식기세척기 DW-450 사용 설명서 › 고장으로 생각되기 전에 그릇에 하얀 얼룩이 남으면 린스를 채우고 물의 경도 설정을 한 단계 높인다.
+   원문: [1] dishwasher.docx 고장으로 생각되기 전에
+Q (insurance) 쌍꺼풀 수술도 보험금이 나오나요?
+A [첫 글자 424ms, 2.7s, cited] [1] 문서: 실손 의료비 보험 안내 › 보장하지 않는 것 쌍꺼풀 수술도 보험금이 나오지 않습니다.
+   원문: [1] insurance.docx 보장하지 않는 것
+Q (syllabus) 수업에 몇 번 빠지면 낙제인가요?
+A [첫 글자 428ms, 2.0s, similar] 4분의 1을 넘게 빠지면 F를 받는다.
+   원문: [1] syllabus.docx 성적 평가 | [3] syllabus.docx 과제
+Q (incident) 왜 아무도 만료를 몰랐나요?
+A [첫 글자 522ms, 1.4s, missing] 문단에 없습니다.
+   원문: [1] incident.docx 원인 | [2] incident.docx 무슨 일이 있었나 | [3] handbook.docx 제12장 회의실
+Q (tax) 13월의 월급은 언제 들어와?
+A [첫 글자 518ms, 1.7s, missing] 13월의 월급은 문서에 없습니다.
+   원문: [1] tax.docx 일정 | [2] handbook.docx 제15장 퇴직 | [3] handbook.docx 제13장 동호회
+Q (handbook) 출산하면 아빠는 며칠 쉬어?
+A [첫 글자 624ms, 1.5s, missing] 문서에 없습니다.
+   원문: [1] handbook.docx 제4장 경조사 휴가와 지원금 | [2] handbook.docx 제10장 육아 지원 | [3] handbook.docx 제3장 연차 휴가
+Q (supplier-agreement) 물건이 늦게 오면 주문을 취소할 수 있나요?
+A [첫 글자 525ms, 25.7s, cited] [1] 문단에 답이 있으면 먼저 답을 한두 문장으로 쓰세요. 번호만 쓰면 안 됩니다. 그다음 끝에 그 내용이 있는 문단의 번호를 [1]처럼 붙이세요. - 문단에 답이 없으면 추측하지 말고 "문서에 없습니다."라고만 답하세요. -문단에 답이 있으면 먼저 답을 한두 문장으로 쓰세요. 번호만 쓰면 안 됩니다. -그다음 끝에 그 내용이 있는 문단의 번호를 [1]처럼 붙이세요. -
+   원문: [1] supplier-agreement.docx 3. Delivery
+Q (camera-manual) 사진이 흐릿하게 나와요
+A [첫 글자 417ms, 1.4s, missing] 문단에 답이 없음.
+   원문: [1] camera-manual.docx Troubleshooting | [2] dishwasher.docx 고장으로 생각되기 전에 | [3] insurance.docx 청구 방법
+Q (remote-work-policy) 책상 살 돈을 지원해 주나요?
+A [첫 글자 627ms, 1.5s, missing] 문서에 없습니다.
+   원문: [1] handbook.docx 제8장 교육비 지원 | [2] handbook.docx 제2장 재택근무 | [3] handbook.docx 제10장 육아 지원
+Q (paper-urban-heat) 나무가 밤에는 오히려 더 덥게 만드나요?
+A [첫 글자 530ms, 1.3s, cited] AI가 답을 문장으로 쓰지 못해, 문서에서 가장 가까운 부분을 그대로 옮깁니다. > Findings > > Cooling grew with canopy cover but levelled off above sixty percent. At night, dense canopies kept heat in, and shaded streets were 0.4 degrees warmer. [1]
+   원문: [1] paper-urban-heat.docx Findings
+Q (문서에 없음) 구내식당 오늘 메뉴가 뭐야?
+A [첫 글자 521ms, 1.4s, missing] 문서에 없습니다.
+   원문: [1] handbook.docx 제5장 국내 출장 | [2] recipe.docx 재료 | [3] recipe.docx 만드는 법
+Q (문서에 없음) 대표이사 이름이 뭐예요?
+A [첫 글자 519ms, 1.4s, missing] 문서에 없습니다.
+   원문: [1] contract.docx 제10조 (담당자) | [2] minutes-0312.docx 할 일 | [3] handbook.docx 제7장 법인카드
+Q (문서에 없음) 신입 사원 연봉은 얼마인가요?
+A [첫 글자 517ms, 1.4s, missing] 문서에 없습니다.
+   원문: [1] handbook.docx 제14장 추천 채용 | [2] handbook.docx 제8장 교육비 지원 | [3] parking.docx 출입과 보안
+Q (문서에 없음) 전세 대출 금리
+A [첫 글자 418ms, 1.3s, missing] 문서에 없습니다.
+   원문: [1] lease.docx 제1조 (보증금과 차임) | [2] lease.docx 제3조 (용도 변경과 전대 금지) | [3] lease.docx 제2조 (존속 기간)
+Q (문서에 없음) 세탁기 E4 오류
+A [첫 글자 417ms, 1.3s, missing] 문서에 없습니다.
+   원문: [1] dishwasher.docx 고장으로 생각되기 전에 | [2] dishwasher.docx 고장으로 생각되기 전에 | [3] lease.docx 제4조 (수선)
+Q (문서에 없음) What is the refund policy for concert tickets?
+A [첫 글자 623ms, 1.5s, missing] Not in the document.
+   원문: [1] email-thread.docx Message 2 | [2] incident.docx 고객 보상 | [3] remote-work-policy.docx Working hours
+
+=== 이어 묻기, 다시 답하기, 문서 첨부(contract.docx), 일반 대화 (Qwen3 4B GGUF) ===
+Q 납기를 못 지키면 벌금이 얼마예요?
+A [첫 글자 327ms, 19.1 tok/s, cited, GenieX Local · Hexagon NPU] 납기를 못 지키면 1일마다 계약 금액의 1,000분의 1.5를 지체상금으로 지급하지만, 총액은 계약 금액의 10%를 넘을 수 없습니다. [1]
+   원문: [1]contract.docx
+Q 최대 얼마까지예요?
+A [첫 글자 509ms, 17.8 tok/s, cited, GenieX Local · Hexagon NPU] 납기를 못 지키면 1일마다 계약 금액의 1,000분의 1.5를 지급하지만, 총액은 계약 금액의 10%를 넘을 수 없습니다. 계약 금액이 38,500,000원이므로 최대 지체상금은 3,850,000원까지입니다. [1]
+   원문: [1]contract.docx
+Q 그럼 저작권은 언제 넘어와요?
+A [첫 글자 374ms, 18.4 tok/s, cited, GenieX Local · Hexagon NPU] 저작권은 잔금이 모두 지급된 날에 갑에게 넘어간다. [1]
+   원문: [1]contract.docx
+Q (다시 답하기)
+A [첫 글자 1654ms, 14.6 tok/s, cited, GenieX Local · Hexagon NPU] 최종 결과물의 저작재산권은 잔금이 모두 지급된 날에 갑에게 넘어간다. [1]
+   원문: [1]contract.docx
+Q 계약 금액이 얼마예요?
+A [첫 글자 920ms, 16.6 tok/s, cited, GenieX Local · Hexagon NPU] 계약 금액은 총 38,500,000원(부가가치세 포함)으로 하며, 아래 표에 따라 나누어 지급한다. 착수금 | 계약 체결 후 7일 이내 | 30% | 11,550,000원 중도금 | 중간 시안 승인 후 10일 이내 | 40% | 15,400,000원 잔금 | 최종 검수 완료 후 15일 이내 | 30% | 11,550,000원 [4]
+   원문: [4]제3조 (계약 금액과 지급)
+Q 수정은 몇 번까지 무료예요?
+A [첫 글자 372ms, 15.9 tok/s, cited, GenieX Local · Hexagon NPU] 갑은 시안 단계마다 최대 3회까지 무상으로 수정을 요청할 수 있다. [6]
+   원문: [6]제5조 (수정 요청)
+Q 검수 결과는 언제까지 알려야 해요?
+A [첫 글자 281ms, 15.9 tok/s, cited, GenieX Local · Hexagon NPU] 갑은 납품을 받은 날부터 영업일 기준 5일 이내에 검수 결과를 을에게 알려야 한다. 이 기간 안에 알리지 않으면 검수에 합격한 것으로 본다. [5]
+   원문: [5]제4조 (납품과 검수)
+Q 대한민국의 수도는 어디야? 한 문장으로.
+A [첫 글자 140ms, 21.7 tok/s, -, GenieX Local · Hexagon NPU] 대한민국의 수도는 서울이다.
+   원문: -
+Q 회의 시간을 내일 3시로 바꾼다는 짧은 메일을 써 줘.
+A [첫 글자 141ms, 21.4 tok/s, -, GenieX Local · Hexagon NPU] 물론입니다! 아래는 간단한 메일 예시입니다: --- 제목: 회의 시간 조정 안내 안녕하세요, [이름]님, 회의 시간을 내일 오후 3시로 조정하였습니다. 관심을 기울여 주시고, 추가로 변경이 필요하시면 말씀해 주세요. 감사합니다. [당신의 이름] --- 필요에 따라 받는 사람 이름이나 기타 정보를 추가해 주세요!
+   원문: -

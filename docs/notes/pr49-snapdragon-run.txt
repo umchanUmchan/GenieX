@@ -1,0 +1,60 @@
+header: GenieX Studio | 모델 | Qwen3-VL-4B-Instruct | 전문가 모드
+[ticket] first 이 동물은 뭐야? 한 문장으로. => 펭귄. | first char 572ms, done 12.6s | basis=null | requests 1, sorts 0
+[ticket] doc 납품이 늦으면 어떻게 돼? => 납품이 늦으면 지체 1일마다 계약 금액의 1,000분의 1.5에 해당하는 금액을 지체상금으로 갑에게 지급한다. [7] | first char 1088ms, done 4.2s | basis=cited | requests 1, sorts 0
+[ticket] pic 이 동물은 어디에 살아? => 펭귄은 북극과 남극에 살며, 해양과 해안 지역에서 주로 서식한다. | first char 1088ms, done 4.1s, looking from 1.9s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[ticket] doc 잔금은 언제 줘? => 잔금은 최종 검수 완료 후 15일 이내에 지급됩니다. [4] | first char 1095ms, done 2.6s | basis=cited | requests 1, sorts 0
+[ticket] pic 그 동물의 부리는 무슨 색이야? => 펭귄의 부리는 주로 **주황색**이다. | first char 1209ms, done 3.2s, looking from 1.6s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[after] first 이 동물은 뭐야? 한 문장으로. => 펭귄. | first char 518ms, done 0.8s | basis=null | requests 1, sorts 0
+[after] doc 납품이 늦으면 어떻게 돼? => 납품이 늦으면 지체 1일마다 계약 금액의 1,000분의 1.5에 해당하는 금액을 지체상금으로 갑에게 지급한다. [7] | first char 1088ms, done 4.1s | basis=cited | requests 1, sorts 0
+[after] pic 그 동물의 부리는 무슨 색이야? => 오렌지색. | first char 1088ms, done 2.6s, looking from 1.5s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[after] pic 배는 무슨 색이야? => 흰색. | first char 1099ms, done 2.5s, looking from 1.5s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[after] pic 발은 무슨 색이야? => 오렌지색. | first char 1095ms, done 2.6s, looking from 1.5s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[after] pic 배경은 무슨 색이야? => 흰색. | first char 1204ms, done 1.5s | basis=none | requests 1, sorts 0
+[after] pic 눈은 몇 개가 보여? => 두 개. | first char 1216ms, done 3.3s, looking from 2.2s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[after] doc 착수금은 얼마야? => 11,550,000원 | first char 1217ms, done 1.9s | basis=similar | requests 1, sorts 0
+[after] doc 총 얼마짜리 계약이야? => 38,500,000원 [4] | first char 1098ms, done 2s | basis=cited | requests 1, sorts 0
+[after] doc 수정은 몇 번까지 돼? => 3회까지. | first char 1102ms, done 1.5s | basis=similar | requests 1, sorts 0
+[after] none 주차비 지원돼? => 문서에 없습니다. | first char 1098ms, done 2s, looking from 1.5s | basis=missing | requests 3, sorts 2, not asked with picture
+[after] none 지각하면 어떻게 돼? => 지각하면 계약 해지 가능. [10] | first char 1107ms, done 2s | basis=cited | requests 1, sorts 0
+[after] none 비용은 누가 내? => 계약금액은 38,500,000원이며, [4]문단에 적힌 금액입니다. | first char 1211ms, done 3.1s | basis=cited | requests 1, sorts 0
+[after] none 하자 보증 기간은 얼마나 돼? => 문서에 없습니다. | first char 1215ms, done 2.1s, looking from 1.6s | basis=missing | requests 3, sorts 2, not asked with picture
+[after] none 운송비는 누가 부담해? => 문서에 없습니다. | first char 1211ms, done 2.1s, looking from 1.6s | basis=missing | requests 3, sorts 2, not asked with picture
+[after] none 이자율은 얼마야? => 문서에 없습니다. | first char 1212ms, done 2.1s, looking from 1.6s | basis=missing | requests 3, sorts 2, not asked with picture
+[first1] first 이 동물은 뭐야? 한 문장으로. => 펭귄. | first char 532ms, done 0.8s | basis=null | requests 1, sorts 0
+[first1] pic 그 동물의 부리는 무슨 색이야? => 오렌지색. | first char 1091ms, done 2.6s, looking from 1.4s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[first2] first 이 동물은 뭐야? 한 문장으로. => 펭귄. | first char 520ms, done 0.8s | basis=null | requests 1, sorts 0
+[first2] pic 배는 무슨 색이야? => 배는 주황색입니다. | first char 1082ms, done 2.7s, looking from 1.4s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[first3] first 이 동물은 뭐야? 한 문장으로. => 펭귄. | first char 522ms, done 0.8s | basis=null | requests 1, sorts 0
+[first3] pic 이 동물은 어디에 살아? => 펭귄은 북극과 남극에 살며, 해양과 해안 지역에서 주로 서식한다. | first char 1084ms, done 4s, looking from 1.9s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[stop] first 이 동물은 뭐야? 한 문장으로. => 펭귄. | first char 520ms, done 0.8s | basis=null | requests 1, sorts 0
+[stop] doc 납품이 늦으면 어떻게 돼? => 납품이 늦으면 지체 1일마다 계약 금액의 1,000분의 1.5에 해당하는 금액을 지체상금으로 갑에게 지급한다. [7] | first char 1097ms, done 4.2s | basis=cited | requests 1, sorts 0
+  press stop: ok
+[stop] stop 눈은 몇 개가 보여? => 문서에 없습니다. | first char 1092ms, done 2.6s, looking from 1.5s, stop pressed 1.9s, stopped 2.5s | basis=missing | requests 3, sorts 1, asked with picture
+[stop] doc 착수금은 얼마야? => 착수금은 11,550,000원입니다. [4] | first char 1090ms, done 2.4s | basis=cited | requests 1, sorts 0
+[en_ticket] first What animal is this? Answer in one sentence. => This is a penguin. | first char 520ms, done 0.9s | basis=null | requests 1, sorts 0
+[en_ticket] doc What happens if the delivery is late? => If the delivery is late, the penalty is 1,000 per day of delay, up to 10% of the total contract amount. [6] | first char 965ms, done 3.1s | basis=cited | requests 1, sorts 0
+[en_ticket] pic Where does this animal live? => Penguins live in cold places near the South Pole. | first char 969ms, done 2.8s, looking from 1.4s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[en_ticket] doc When is the balance paid? => The balance is paid upon final inspection, within 15 days of completion, at 11,550,000 won, as specified in the payment schedule. [4] | first char 1087ms, done 3.4s | basis=cited | requests 1, sorts 0
+[en_ticket] pic What color is that animal's beak? => The penguin’s beak is orange. | first char 1095ms, done 2.8s, looking from 1.5s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[en_after] first What animal is this? Answer in one sentence. => This is a penguin. | first char 518ms, done 0.9s | basis=null | requests 1, sorts 0
+[en_after] doc What happens if the delivery is late? => If the delivery is late, the penalty is 1,000 per day of delay, up to 10% of the total contract amount. [6] | first char 977ms, done 3.1s | basis=cited | requests 1, sorts 0
+[en_after] pic What color is that animal's beak? => The animal's beak is orange. | first char 975ms, done 2.7s, looking from 1.4s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[en_after] pic What color is the belly? => The belly is white. | first char 1085ms, done 2.6s, looking from 1.4s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[en_after] pic What color are the feet? => The feet are orange. | first char 1082ms, done 2.6s, looking from 1.4s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[en_after] pic What color is the background? => The background is light blue. | first char 1096ms, done 2.8s, looking from 1.4s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[en_after] pic How many eyes can you see? => You can see two eyes. | first char 1094ms, done 2.7s, looking from 1.5s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[en_after] doc How much is the down payment? => The down payment is 11,550,000원, paid within 7 days after contract signing, and is 30% of the total amount. [4] | first char 1087ms, done 3.4s | basis=cited | requests 1, sorts 0
+[en_after] doc How much is the contract in total? => The contract is for a total of 38,500,000원 (including VAT), paid in installments: 11,550,000원 (30%) as the deposit, 15,400,000원 (40%) as the interim payment, and 11,550,000원 (30%) as the final payment, all within specified timeframes. [4] | first char 1093ms, done 6.9s | basis=cited | requests 1, sorts 0
+[en_after] doc How many free revisions are there? => There are three free revisions per stage, as stated in the contract. [6] | first char 1213ms, done 2.3s | basis=cited | requests 1, sorts 0
+[en_after] none Is parking paid for? => Not in the document. | first char 1217ms, done 2.1s, looking from 1.6s | basis=missing | requests 3, sorts 2, not asked with picture
+[en_after] none What happens if someone comes to work late? => Not in the document. | first char 1219ms, done 2.1s, looking from 1.6s | basis=missing | requests 3, sorts 2, not asked with picture
+[en_after] none Who pays the costs? => Not in the document. | first char 1223ms, done 2.2s, looking from 1.6s | basis=missing | requests 3, sorts 2, not asked with picture
+[en_after] none How long is the warranty? => Not in the document. | first char 1217ms, done 2.1s, looking from 1.6s | basis=missing | requests 3, sorts 2, not asked with picture
+[en_after] none Who pays for shipping? => Not in the document. | first char 1210ms, done 2.1s, looking from 1.6s | basis=missing | requests 3, sorts 2, not asked with picture
+[en_after] none What is the interest rate? => Not in the document. | first char 1097ms, done 2.1s, looking from 1.5s | basis=missing | requests 3, sorts 2, not asked with picture
+[en_first1] first What animal is this? Answer in one sentence. => This is a penguin. | first char 521ms, done 1s | basis=null | requests 1, sorts 0
+[en_first1] pic What color is that animal's beak? => The animal's beak is orange. | first char 973ms, done 2.6s, looking from 1.4s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[en_first2] first What animal is this? Answer in one sentence. => This is a penguin. | first char 518ms, done 0.9s | basis=null | requests 1, sorts 0
+[en_first2] pic What color is the belly? => White. | first char 965ms, done 2.3s, looking from 1.3s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture
+[en_first3] first What animal is this? Answer in one sentence. => This is a penguin. | first char 517ms, done 0.9s | basis=null | requests 1, sorts 0
+[en_first3] pic Where does this animal live? => Penguins live in cold places near the South Pole. | first char 969ms, done 2.8s, looking from 1.4s | basis=none FROMPICTURE | requests 3, sorts 1, asked with picture

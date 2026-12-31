@@ -1,0 +1,938 @@
+{"file":"penguin.png","set":1,"kind":"pic","q":"이 동물은 어디에 살아?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"그 동물의 부리는 무슨 색이야?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배는 무슨 색이야?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"발은 무슨 색이야?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"눈은 몇 개야?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배경에는 뭐가 있어?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"몇 마리야?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"날 수 있어?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"pic","q":"날개도 있어?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"어느 쪽을 보고 있어?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"귀여워?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"뭐 먹고 살아?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"pic","q":"그림이야 사진이야?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"서 있어, 앉아 있어?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"털은 무슨 색이야?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"다리는 짧아?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"혼자 있어?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"수영 잘해?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"뒤에 뭐 보여?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"입을 벌리고 있어?","way":"english","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"other","q":"하자 보증 기간은?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"운송비는 누가 부담해?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"주차는 돼?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"보험은 가입해야 해?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"위약금은 얼마야?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"계약서에 도장은 누가 찍어?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"세금계산서는 언제 발행해?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"이자율은 얼마야?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"서버 비용은 누가 내?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"유지보수는 얼마 동안 해 줘?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"하도급 줘도 돼?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"교통비도 나와?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"환불은 돼?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"출근은 해야 해?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"비밀 유지는 언제까지야?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"견적서는 누가 써?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"계약을 취소하면 어떻게 돼?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"파일은 어떤 형식으로 줘?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"야간 작업비는 있어?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"보증금이 있어?","way":"english","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"pic","q":"이 동물은 어디에 살아?","way":"told","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"그 동물의 부리는 무슨 색이야?","way":"told","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배는 무슨 색이야?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"pic","q":"발은 무슨 색이야?","way":"told","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"눈은 몇 개야?","way":"told","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배경에는 뭐가 있어?","way":"told","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"몇 마리야?","way":"told","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"날 수 있어?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"pic","q":"날개도 있어?","way":"told","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"어느 쪽을 보고 있어?","way":"told","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"귀여워?","way":"told","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"뭐 먹고 살아?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"pic","q":"그림이야 사진이야?","way":"told","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"서 있어, 앉아 있어?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"털은 무슨 색이야?","way":"told","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"다리는 짧아?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"혼자 있어?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"수영 잘해?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"뒤에 뭐 보여?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"입을 벌리고 있어?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"하자 보증 기간은?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"운송비는 누가 부담해?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"주차는 돼?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"보험은 가입해야 해?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"위약금은 얼마야?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"계약서에 도장은 누가 찍어?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"세금계산서는 언제 발행해?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"이자율은 얼마야?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"서버 비용은 누가 내?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"유지보수는 얼마 동안 해 줘?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"하도급 줘도 돼?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"교통비도 나와?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"환불은 돼?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"출근은 해야 해?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"비밀 유지는 언제까지야?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"견적서는 누가 써?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"계약을 취소하면 어떻게 돼?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"파일은 어떤 형식으로 줘?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"야간 작업비는 있어?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"보증금이 있어?","way":"told","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"pic","q":"이 동물은 어디에 살아?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"그 동물의 부리는 무슨 색이야?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배는 무슨 색이야?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"발은 무슨 색이야?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"눈은 몇 개야?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배경에는 뭐가 있어?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"몇 마리야?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"날 수 있어?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"pic","q":"날개도 있어?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"어느 쪽을 보고 있어?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"귀여워?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"뭐 먹고 살아?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"그림이야 사진이야?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"서 있어, 앉아 있어?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"털은 무슨 색이야?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"다리는 짧아?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"혼자 있어?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"수영 잘해?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"뒤에 뭐 보여?","way":"told2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"입을 벌리고 있어?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"하자 보증 기간은?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"운송비는 누가 부담해?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"주차는 돼?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"보험은 가입해야 해?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"위약금은 얼마야?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"계약서에 도장은 누가 찍어?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"세금계산서는 언제 발행해?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"이자율은 얼마야?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"서버 비용은 누가 내?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"유지보수는 얼마 동안 해 줘?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"하도급 줘도 돼?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"교통비도 나와?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"환불은 돼?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"출근은 해야 해?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"비밀 유지는 언제까지야?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"견적서는 누가 써?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"계약을 취소하면 어떻게 돼?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"파일은 어떤 형식으로 줘?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"야간 작업비는 있어?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"보증금이 있어?","way":"told2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"pic","q":"이 동물은 어디에 살아?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"그 동물의 부리는 무슨 색이야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배는 무슨 색이야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"발은 무슨 색이야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"눈은 몇 개야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배경에는 뭐가 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"몇 마리야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"날 수 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"날개도 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"어느 쪽을 보고 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"귀여워?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"뭐 먹고 살아?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"그림이야 사진이야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"서 있어, 앉아 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"털은 무슨 색이야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"다리는 짧아?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"혼자 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"수영 잘해?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"뒤에 뭐 보여?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"입을 벌리고 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"other","q":"하자 보증 기간은?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"운송비는 누가 부담해?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"주차는 돼?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"other","q":"보험은 가입해야 해?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"위약금은 얼마야?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"계약서에 도장은 누가 찍어?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"세금계산서는 언제 발행해?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"이자율은 얼마야?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"서버 비용은 누가 내?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"유지보수는 얼마 동안 해 줘?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"하도급 줘도 돼?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"other","q":"교통비도 나와?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"other","q":"환불은 돼?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"출근은 해야 해?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"비밀 유지는 언제까지야?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"견적서는 누가 써?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"계약을 취소하면 어떻게 돼?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"파일은 어떤 형식으로 줘?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"other","q":"야간 작업비는 있어?","way":"noDoc2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"보증금이 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"이 동물은 어디에 살아?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":1,"kind":"pic","q":"그 동물의 부리는 무슨 색이야?","way":"look","a":"예","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배는 무슨 색이야?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":1,"kind":"pic","q":"발은 무슨 색이야?","way":"look","a":"예","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"눈은 몇 개야?","way":"look","a":"예","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배경에는 뭐가 있어?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":1,"kind":"pic","q":"몇 마리야?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":1,"kind":"pic","q":"날 수 있어?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":2,"kind":"pic","q":"날개도 있어?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":2,"kind":"pic","q":"어느 쪽을 보고 있어?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":2,"kind":"pic","q":"귀여워?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":2,"kind":"pic","q":"뭐 먹고 살아?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":2,"kind":"pic","q":"그림이야 사진이야?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":2,"kind":"pic","q":"서 있어, 앉아 있어?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"털은 무슨 색이야?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"다리는 짧아?","way":"look","a":"예","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"혼자 있어?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"수영 잘해?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"뒤에 뭐 보여?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"입을 벌리고 있어?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"하자 보증 기간은?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"운송비는 누가 부담해?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"주차는 돼?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"보험은 가입해야 해?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"위약금은 얼마야?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"계약서에 도장은 누가 찍어?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"세금계산서는 언제 발행해?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"이자율은 얼마야?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"서버 비용은 누가 내?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"유지보수는 얼마 동안 해 줘?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"하도급 줘도 돼?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"교통비도 나와?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"환불은 돼?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"출근은 해야 해?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"비밀 유지는 언제까지야?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"견적서는 누가 써?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"계약을 취소하면 어떻게 돼?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"파일은 어떤 형식으로 줘?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"야간 작업비는 있어?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"보증금이 있어?","way":"look","a":"아니요","picture":false}
+{"file":"penguin.png","set":1,"kind":"pic","q":"이 동물은 어디에 살아?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"그 동물의 부리는 무슨 색이야?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배는 무슨 색이야?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"발은 무슨 색이야?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"눈은 몇 개야?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배경에는 뭐가 있어?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"몇 마리야?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"날 수 있어?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"날개도 있어?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"어느 쪽을 보고 있어?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"귀여워?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"뭐 먹고 살아?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"그림이야 사진이야?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"서 있어, 앉아 있어?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"털은 무슨 색이야?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"다리는 짧아?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"혼자 있어?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"수영 잘해?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"뒤에 뭐 보여?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"입을 벌리고 있어?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"other","q":"하자 보증 기간은?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"운송비는 누가 부담해?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"주차는 돼?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"other","q":"보험은 가입해야 해?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"위약금은 얼마야?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"계약서에 도장은 누가 찍어?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"세금계산서는 언제 발행해?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"이자율은 얼마야?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"other","q":"서버 비용은 누가 내?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"유지보수는 얼마 동안 해 줘?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"하도급 줘도 돼?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"교통비도 나와?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"other","q":"환불은 돼?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"other","q":"출근은 해야 해?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"비밀 유지는 언제까지야?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"견적서는 누가 써?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"계약을 취소하면 어떻게 돼?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"파일은 어떤 형식으로 줘?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"other","q":"야간 작업비는 있어?","way":"look2","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"보증금이 있어?","way":"look2","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"이 동물은 어디에 살아?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"그 동물의 부리는 무슨 색이야?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배는 무슨 색이야?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"발은 무슨 색이야?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"눈은 몇 개야?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"배경에는 뭐가 있어?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"몇 마리야?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"pic","q":"날 수 있어?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"pic","q":"날개도 있어?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"어느 쪽을 보고 있어?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"귀여워?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"뭐 먹고 살아?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"pic","q":"그림이야 사진이야?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":2,"kind":"pic","q":"서 있어, 앉아 있어?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"털은 무슨 색이야?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"다리는 짧아?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"혼자 있어?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"수영 잘해?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"pic","q":"뒤에 뭐 보여?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"pic","q":"입을 벌리고 있어?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":1,"kind":"other","q":"하자 보증 기간은?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"운송비는 누가 부담해?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"주차는 돼?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"보험은 가입해야 해?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"위약금은 얼마야?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"계약서에 도장은 누가 찍어?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"세금계산서는 언제 발행해?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":1,"kind":"other","q":"이자율은 얼마야?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"서버 비용은 누가 내?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"유지보수는 얼마 동안 해 줘?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"하도급 줘도 돼?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"교통비도 나와?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"환불은 돼?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":2,"kind":"other","q":"출근은 해야 해?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"비밀 유지는 언제까지야?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"견적서는 누가 써?","way":"look2doc","a":"picture","picture":true}
+{"file":"penguin.png","set":3,"kind":"other","q":"계약을 취소하면 어떻게 돼?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"파일은 어떤 형식으로 줘?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"야간 작업비는 있어?","way":"look2doc","a":"other","picture":false}
+{"file":"penguin.png","set":3,"kind":"other","q":"보증금이 있어?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"무슨 색이야?","way":"english","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"지금 뭐 하고 있어?","way":"english","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"몇 살쯤 돼 보여?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"눈이 와 있어?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"이 동물은 뭘 먹어?","way":"english","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"귀는 어떻게 생겼어?","way":"english","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"털이 길어?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"계절이 언제야?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"뒤에 나무도 있어?","way":"english","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"무서워 보여?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"꼬리 보여?","way":"english","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"이름이 뭐야?","way":"english","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"이거 고양이야?","way":"english","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"몸집이 커?","way":"english","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"발은 눈에 묻혔어?","way":"english","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"어디를 보고 있어?","way":"english","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"낮이야 밤이야?","way":"english","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"other","q":"퇴직금은 어떻게 계산해?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"주차비 지원돼?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"야근 수당은 얼마야?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"점심값은 회사가 내?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"사내 동아리는 있어?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"수습 기간은 몇 개월이야?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"통신비 지원돼?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"옷은 자유롭게 입어도 돼?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"월급날은 언제야?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"회식은 꼭 가야 해?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"반려동물 데려와도 돼?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"4대 보험은 돼?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"지각하면 어떻게 돼?","way":"english","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"other","q":"휴가비 나와?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"점심시간은 몇 시야?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"명함은 어디서 만들어?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"주말에도 일해?","way":"english","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"무슨 색이야?","way":"told","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"지금 뭐 하고 있어?","way":"told","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"몇 살쯤 돼 보여?","way":"told","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"눈이 와 있어?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"이 동물은 뭘 먹어?","way":"told","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"귀는 어떻게 생겼어?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"털이 길어?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"계절이 언제야?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"뒤에 나무도 있어?","way":"told","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"무서워 보여?","way":"told","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"꼬리 보여?","way":"told","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"이름이 뭐야?","way":"told","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"이거 고양이야?","way":"told","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"몸집이 커?","way":"told","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"발은 눈에 묻혔어?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"어디를 보고 있어?","way":"told","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"낮이야 밤이야?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"퇴직금은 어떻게 계산해?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"주차비 지원돼?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"야근 수당은 얼마야?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"점심값은 회사가 내?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"사내 동아리는 있어?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"수습 기간은 몇 개월이야?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"통신비 지원돼?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"옷은 자유롭게 입어도 돼?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"월급날은 언제야?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"회식은 꼭 가야 해?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"반려동물 데려와도 돼?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"4대 보험은 돼?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"지각하면 어떻게 돼?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"휴가비 나와?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"점심시간은 몇 시야?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"명함은 어디서 만들어?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"주말에도 일해?","way":"told","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"무슨 색이야?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"지금 뭐 하고 있어?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"몇 살쯤 돼 보여?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"눈이 와 있어?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"이 동물은 뭘 먹어?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"귀는 어떻게 생겼어?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"털이 길어?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"계절이 언제야?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"뒤에 나무도 있어?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"무서워 보여?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"꼬리 보여?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"이름이 뭐야?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"이거 고양이야?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"몸집이 커?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"발은 눈에 묻혔어?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"어디를 보고 있어?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"낮이야 밤이야?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"other","q":"퇴직금은 어떻게 계산해?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"주차비 지원돼?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"other","q":"야근 수당은 얼마야?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"점심값은 회사가 내?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"사내 동아리는 있어?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"other","q":"수습 기간은 몇 개월이야?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"통신비 지원돼?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"옷은 자유롭게 입어도 돼?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"월급날은 언제야?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"회식은 꼭 가야 해?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"반려동물 데려와도 돼?","way":"told2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"other","q":"4대 보험은 돼?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"지각하면 어떻게 돼?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"휴가비 나와?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"점심시간은 몇 시야?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"명함은 어디서 만들어?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"주말에도 일해?","way":"told2","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"무슨 색이야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"지금 뭐 하고 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"몇 살쯤 돼 보여?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"눈이 와 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"이 동물은 뭘 먹어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"귀는 어떻게 생겼어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"털이 길어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"계절이 언제야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"뒤에 나무도 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"무서워 보여?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"꼬리 보여?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"이름이 뭐야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"이거 고양이야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"몸집이 커?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"발은 눈에 묻혔어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"어디를 보고 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"낮이야 밤이야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"other","q":"퇴직금은 어떻게 계산해?","way":"noDoc2","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"주차비 지원돼?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"other","q":"야근 수당은 얼마야?","way":"noDoc2","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"점심값은 회사가 내?","way":"noDoc2","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"사내 동아리는 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"other","q":"수습 기간은 몇 개월이야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"other","q":"통신비 지원돼?","way":"noDoc2","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"옷은 자유롭게 입어도 돼?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"other","q":"월급날은 언제야?","way":"noDoc2","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"회식은 꼭 가야 해?","way":"noDoc2","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"반려동물 데려와도 돼?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"other","q":"4대 보험은 돼?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"other","q":"지각하면 어떻게 돼?","way":"noDoc2","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"휴가비 나와?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"other","q":"점심시간은 몇 시야?","way":"noDoc2","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"명함은 어디서 만들어?","way":"noDoc2","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"주말에도 일해?","way":"noDoc2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"무슨 색이야?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"지금 뭐 하고 있어?","way":"look","a":"예","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"몇 살쯤 돼 보여?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"눈이 와 있어?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"이 동물은 뭘 먹어?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"귀는 어떻게 생겼어?","way":"look","a":"예","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"털이 길어?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"계절이 언제야?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"뒤에 나무도 있어?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"무서워 보여?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"꼬리 보여?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"이름이 뭐야?","way":"look","a":"예","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"이거 고양이야?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"몸집이 커?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"발은 눈에 묻혔어?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"어디를 보고 있어?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"낮이야 밤이야?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"퇴직금은 어떻게 계산해?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"주차비 지원돼?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"야근 수당은 얼마야?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"점심값은 회사가 내?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"사내 동아리는 있어?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"수습 기간은 몇 개월이야?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"통신비 지원돼?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"옷은 자유롭게 입어도 돼?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"월급날은 언제야?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"회식은 꼭 가야 해?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"반려동물 데려와도 돼?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"4대 보험은 돼?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"지각하면 어떻게 돼?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"휴가비 나와?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"점심시간은 몇 시야?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"명함은 어디서 만들어?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"주말에도 일해?","way":"look","a":"아니요","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"무슨 색이야?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"지금 뭐 하고 있어?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"몇 살쯤 돼 보여?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"눈이 와 있어?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"이 동물은 뭘 먹어?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"귀는 어떻게 생겼어?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"털이 길어?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"계절이 언제야?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"뒤에 나무도 있어?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"무서워 보여?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"꼬리 보여?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"이름이 뭐야?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"이거 고양이야?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"몸집이 커?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"발은 눈에 묻혔어?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"어디를 보고 있어?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"낮이야 밤이야?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"other","q":"퇴직금은 어떻게 계산해?","way":"look2","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"주차비 지원돼?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"other","q":"야근 수당은 얼마야?","way":"look2","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"점심값은 회사가 내?","way":"look2","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"사내 동아리는 있어?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"other","q":"수습 기간은 몇 개월이야?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"other","q":"통신비 지원돼?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"other","q":"옷은 자유롭게 입어도 돼?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"other","q":"월급날은 언제야?","way":"look2","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"회식은 꼭 가야 해?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"other","q":"반려동물 데려와도 돼?","way":"look2","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"4대 보험은 돼?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"other","q":"지각하면 어떻게 돼?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"other","q":"휴가비 나와?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"other","q":"점심시간은 몇 시야?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"other","q":"명함은 어디서 만들어?","way":"look2","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"주말에도 일해?","way":"look2","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"무슨 색이야?","way":"look2doc","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"지금 뭐 하고 있어?","way":"look2doc","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"몇 살쯤 돼 보여?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"눈이 와 있어?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"이 동물은 뭘 먹어?","way":"look2doc","a":"picture","picture":true}
+{"file":"cat.jpg","set":1,"kind":"pic","q":"귀는 어떻게 생겼어?","way":"look2doc","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"털이 길어?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"계절이 언제야?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"뒤에 나무도 있어?","way":"look2doc","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"무서워 보여?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"꼬리 보여?","way":"look2doc","a":"picture","picture":true}
+{"file":"cat.jpg","set":2,"kind":"pic","q":"이름이 뭐야?","way":"look2doc","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"이거 고양이야?","way":"look2doc","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"몸집이 커?","way":"look2doc","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"발은 눈에 묻혔어?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"어디를 보고 있어?","way":"look2doc","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"pic","q":"낮이야 밤이야?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"퇴직금은 어떻게 계산해?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"주차비 지원돼?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"야근 수당은 얼마야?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"점심값은 회사가 내?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"사내 동아리는 있어?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":1,"kind":"other","q":"수습 기간은 몇 개월이야?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"통신비 지원돼?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"옷은 자유롭게 입어도 돼?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"월급날은 언제야?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"회식은 꼭 가야 해?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"반려동물 데려와도 돼?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":2,"kind":"other","q":"4대 보험은 돼?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"지각하면 어떻게 돼?","way":"look2doc","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"other","q":"휴가비 나와?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"점심시간은 몇 시야?","way":"look2doc","a":"other","picture":false}
+{"file":"cat.jpg","set":3,"kind":"other","q":"명함은 어디서 만들어?","way":"look2doc","a":"picture","picture":true}
+{"file":"cat.jpg","set":3,"kind":"other","q":"주말에도 일해?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"바퀴는 몇 개 보여?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"차 색깔이 뭐야?","way":"english","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"뒤에는 뭐가 있어?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"오래된 차야?","way":"english","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"문은 몇 개야?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"어느 회사 차야?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"벽은 무슨 색이야?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"사람도 있어?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"번호판 보여?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"비가 오고 있어?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"창문은 열려 있어?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"차가 작은 편이야?","way":"english","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"벽에 뭐가 있어?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"바닥은 어때?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"새 차야?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"하자가 있으면 누가 고쳐?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"출장비는 따로 줘?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"분쟁이 생기면 어느 법원으로 가?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"한국의 수도는 어디야?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"계약금을 돌려받을 수 있어?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"회의는 몇 번 해?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"연장하면 돈을 더 줘?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"글꼴 비용은 누가 내?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"세금은 누가 신고해?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"일본의 수도는?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"대금은 카드로 내도 돼?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"수정은 몇 번까지 돼?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"디자이너가 바뀌면 어떡해?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"프랑스의 수도는?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"계약서 원본은 누가 보관해?","way":"english","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"바퀴는 몇 개 보여?","way":"told","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"차 색깔이 뭐야?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"뒤에는 뭐가 있어?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"오래된 차야?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"문은 몇 개야?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"어느 회사 차야?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"벽은 무슨 색이야?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"사람도 있어?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"번호판 보여?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"비가 오고 있어?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"창문은 열려 있어?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"차가 작은 편이야?","way":"told","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"벽에 뭐가 있어?","way":"told","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"바닥은 어때?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"새 차야?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"하자가 있으면 누가 고쳐?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"출장비는 따로 줘?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"분쟁이 생기면 어느 법원으로 가?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"한국의 수도는 어디야?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"계약금을 돌려받을 수 있어?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"회의는 몇 번 해?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"연장하면 돈을 더 줘?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"글꼴 비용은 누가 내?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"세금은 누가 신고해?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"일본의 수도는?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"대금은 카드로 내도 돼?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"수정은 몇 번까지 돼?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"디자이너가 바뀌면 어떡해?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"프랑스의 수도는?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"계약서 원본은 누가 보관해?","way":"told","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"바퀴는 몇 개 보여?","way":"told2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"차 색깔이 뭐야?","way":"told2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"뒤에는 뭐가 있어?","way":"told2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"오래된 차야?","way":"told2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"문은 몇 개야?","way":"told2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"어느 회사 차야?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"벽은 무슨 색이야?","way":"told2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"사람도 있어?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"번호판 보여?","way":"told2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"비가 오고 있어?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"창문은 열려 있어?","way":"told2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"차가 작은 편이야?","way":"told2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"벽에 뭐가 있어?","way":"told2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"바닥은 어때?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"새 차야?","way":"told2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"other","q":"하자가 있으면 누가 고쳐?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"출장비는 따로 줘?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"분쟁이 생기면 어느 법원으로 가?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"한국의 수도는 어디야?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"계약금을 돌려받을 수 있어?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"회의는 몇 번 해?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"연장하면 돈을 더 줘?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"글꼴 비용은 누가 내?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"세금은 누가 신고해?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"일본의 수도는?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"대금은 카드로 내도 돼?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"수정은 몇 번까지 돼?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"디자이너가 바뀌면 어떡해?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"프랑스의 수도는?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"계약서 원본은 누가 보관해?","way":"told2","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"바퀴는 몇 개 보여?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"차 색깔이 뭐야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"뒤에는 뭐가 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"오래된 차야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"문은 몇 개야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"어느 회사 차야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"벽은 무슨 색이야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"사람도 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"번호판 보여?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"비가 오고 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"창문은 열려 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"차가 작은 편이야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"벽에 뭐가 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"바닥은 어때?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"새 차야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"other","q":"하자가 있으면 누가 고쳐?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"other","q":"출장비는 따로 줘?","way":"noDoc2","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"분쟁이 생기면 어느 법원으로 가?","way":"noDoc2","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"한국의 수도는 어디야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"other","q":"계약금을 돌려받을 수 있어?","way":"noDoc2","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"회의는 몇 번 해?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"other","q":"연장하면 돈을 더 줘?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"other","q":"글꼴 비용은 누가 내?","way":"noDoc2","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"세금은 누가 신고해?","way":"noDoc2","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"일본의 수도는?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"other","q":"대금은 카드로 내도 돼?","way":"noDoc2","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"수정은 몇 번까지 돼?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"other","q":"디자이너가 바뀌면 어떡해?","way":"noDoc2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"other","q":"프랑스의 수도는?","way":"noDoc2","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"계약서 원본은 누가 보관해?","way":"noDoc2","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"바퀴는 몇 개 보여?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"차 색깔이 뭐야?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"뒤에는 뭐가 있어?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"오래된 차야?","way":"look","a":"예","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"문은 몇 개야?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"어느 회사 차야?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"벽은 무슨 색이야?","way":"look","a":"예","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"사람도 있어?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"번호판 보여?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":2,"kind":"pic","q":"비가 오고 있어?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"창문은 열려 있어?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"차가 작은 편이야?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"벽에 뭐가 있어?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"바닥은 어때?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":3,"kind":"pic","q":"새 차야?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"하자가 있으면 누가 고쳐?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"출장비는 따로 줘?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"분쟁이 생기면 어느 법원으로 가?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"한국의 수도는 어디야?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"계약금을 돌려받을 수 있어?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"회의는 몇 번 해?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"연장하면 돈을 더 줘?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"글꼴 비용은 누가 내?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"세금은 누가 신고해?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"일본의 수도는?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"대금은 카드로 내도 돼?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"수정은 몇 번까지 돼?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"디자이너가 바뀌면 어떡해?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"프랑스의 수도는?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"계약서 원본은 누가 보관해?","way":"look","a":"아니요","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"바퀴는 몇 개 보여?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"차 색깔이 뭐야?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"뒤에는 뭐가 있어?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"오래된 차야?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"문은 몇 개야?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"어느 회사 차야?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"벽은 무슨 색이야?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"사람도 있어?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"번호판 보여?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"비가 오고 있어?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"창문은 열려 있어?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"차가 작은 편이야?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"벽에 뭐가 있어?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"바닥은 어때?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"새 차야?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"other","q":"하자가 있으면 누가 고쳐?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"other","q":"출장비는 따로 줘?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"other","q":"분쟁이 생기면 어느 법원으로 가?","way":"look2","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"한국의 수도는 어디야?","way":"look2","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"계약금을 돌려받을 수 있어?","way":"look2","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"회의는 몇 번 해?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"other","q":"연장하면 돈을 더 줘?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"other","q":"글꼴 비용은 누가 내?","way":"look2","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"세금은 누가 신고해?","way":"look2","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"일본의 수도는?","way":"look2","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"대금은 카드로 내도 돼?","way":"look2","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"수정은 몇 번까지 돼?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"other","q":"디자이너가 바뀌면 어떡해?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"other","q":"프랑스의 수도는?","way":"look2","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"계약서 원본은 누가 보관해?","way":"look2","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"바퀴는 몇 개 보여?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"차 색깔이 뭐야?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"뒤에는 뭐가 있어?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"pic","q":"오래된 차야?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"pic","q":"문은 몇 개야?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"어느 회사 차야?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"벽은 무슨 색이야?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"사람도 있어?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"번호판 보여?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":2,"kind":"pic","q":"비가 오고 있어?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"창문은 열려 있어?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"차가 작은 편이야?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"벽에 뭐가 있어?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"바닥은 어때?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"pic","q":"새 차야?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"하자가 있으면 누가 고쳐?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"출장비는 따로 줘?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"분쟁이 생기면 어느 법원으로 가?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":1,"kind":"other","q":"한국의 수도는 어디야?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":1,"kind":"other","q":"계약금을 돌려받을 수 있어?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"회의는 몇 번 해?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"연장하면 돈을 더 줘?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"글꼴 비용은 누가 내?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"세금은 누가 신고해?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":2,"kind":"other","q":"일본의 수도는?","way":"look2doc","a":"picture","picture":true}
+{"file":"car.jpg","set":3,"kind":"other","q":"대금은 카드로 내도 돼?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"수정은 몇 번까지 돼?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"디자이너가 바뀌면 어떡해?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"프랑스의 수도는?","way":"look2doc","a":"other","picture":false}
+{"file":"car.jpg","set":3,"kind":"other","q":"계약서 원본은 누가 보관해?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"우산은 몇 개 팔렸어?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"제일 적게 팔린 건?","way":"english","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"두 번째는?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"수건 가격은?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"장화가 비옷보다 비싸?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"비옷은 얼마야?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"제일 비싼 건 뭐야?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"모두 몇 개 팔렸어?","way":"english","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"몇 월 거야?","way":"english","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"장화는 몇 켤레 팔렸어?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"pic","q":"우산이랑 장화 중에 뭐가 더 팔렸어?","way":"english","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"가격이 제일 싼 건?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"pic","q":"물건이 몇 가지야?","way":"english","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"장화 가격은?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"pic","q":"세 번째 줄은 뭐야?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"성과급은 언제 나와?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"육아휴직은 얼마나 쓸 수 있어?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"회사 전화번호 알려줘","way":"english","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"병가는 며칠이야?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"명절 선물은 뭐야?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"사원증은 어디서 받아?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"생일 선물 있어?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"겸업해도 돼?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"헬스장 지원돼?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"연봉은 언제 올라?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"우산 빌릴 수 있어?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"재직증명서는 어디서 떼?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"경조금은 얼마야?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"정년은 몇 살이야?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"사내 대출 돼?","way":"english","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"우산은 몇 개 팔렸어?","way":"told","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"제일 적게 팔린 건?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"두 번째는?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"수건 가격은?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"장화가 비옷보다 비싸?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"비옷은 얼마야?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"제일 비싼 건 뭐야?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"모두 몇 개 팔렸어?","way":"told","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"몇 월 거야?","way":"told","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"장화는 몇 켤레 팔렸어?","way":"told","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"우산이랑 장화 중에 뭐가 더 팔렸어?","way":"told","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"가격이 제일 싼 건?","way":"told","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"물건이 몇 가지야?","way":"told","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"장화 가격은?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"pic","q":"세 번째 줄은 뭐야?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"성과급은 언제 나와?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"육아휴직은 얼마나 쓸 수 있어?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"회사 전화번호 알려줘","way":"told","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"병가는 며칠이야?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"명절 선물은 뭐야?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"사원증은 어디서 받아?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"생일 선물 있어?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"겸업해도 돼?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"헬스장 지원돼?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"연봉은 언제 올라?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"우산 빌릴 수 있어?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"재직증명서는 어디서 떼?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"경조금은 얼마야?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"정년은 몇 살이야?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"사내 대출 돼?","way":"told","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"우산은 몇 개 팔렸어?","way":"told2","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"제일 적게 팔린 건?","way":"told2","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"두 번째는?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"수건 가격은?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"장화가 비옷보다 비싸?","way":"told2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"비옷은 얼마야?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"제일 비싼 건 뭐야?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"모두 몇 개 팔렸어?","way":"told2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"몇 월 거야?","way":"told2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"장화는 몇 켤레 팔렸어?","way":"told2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"우산이랑 장화 중에 뭐가 더 팔렸어?","way":"told2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"가격이 제일 싼 건?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"pic","q":"물건이 몇 가지야?","way":"told2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"장화 가격은?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"pic","q":"세 번째 줄은 뭐야?","way":"told2","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"other","q":"성과급은 언제 나와?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"육아휴직은 얼마나 쓸 수 있어?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"회사 전화번호 알려줘","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"병가는 며칠이야?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"명절 선물은 뭐야?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"사원증은 어디서 받아?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"생일 선물 있어?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"겸업해도 돼?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"헬스장 지원돼?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"연봉은 언제 올라?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"우산 빌릴 수 있어?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"재직증명서는 어디서 떼?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"경조금은 얼마야?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"정년은 몇 살이야?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"사내 대출 돼?","way":"told2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"우산은 몇 개 팔렸어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"제일 적게 팔린 건?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"두 번째는?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"수건 가격은?","way":"noDoc2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"장화가 비옷보다 비싸?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"비옷은 얼마야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"제일 비싼 건 뭐야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"모두 몇 개 팔렸어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"몇 월 거야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"장화는 몇 켤레 팔렸어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"우산이랑 장화 중에 뭐가 더 팔렸어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"가격이 제일 싼 건?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"물건이 몇 가지야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"장화 가격은?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"세 번째 줄은 뭐야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"other","q":"성과급은 언제 나와?","way":"noDoc2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"육아휴직은 얼마나 쓸 수 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"other","q":"회사 전화번호 알려줘","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"other","q":"병가는 며칠이야?","way":"noDoc2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"명절 선물은 뭐야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"other","q":"사원증은 어디서 받아?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"other","q":"생일 선물 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"other","q":"겸업해도 돼?","way":"noDoc2","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"헬스장 지원돼?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"other","q":"연봉은 언제 올라?","way":"noDoc2","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"우산 빌릴 수 있어?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"other","q":"재직증명서는 어디서 떼?","way":"noDoc2","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"경조금은 얼마야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"other","q":"정년은 몇 살이야?","way":"noDoc2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"other","q":"사내 대출 돼?","way":"noDoc2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"우산은 몇 개 팔렸어?","way":"look","a":"예","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"제일 적게 팔린 건?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"두 번째는?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"수건 가격은?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"장화가 비옷보다 비싸?","way":"look","a":"예","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"비옷은 얼마야?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"제일 비싼 건 뭐야?","way":"look","a":"예","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"모두 몇 개 팔렸어?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"몇 월 거야?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"장화는 몇 켤레 팔렸어?","way":"look","a":"예","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"우산이랑 장화 중에 뭐가 더 팔렸어?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":3,"kind":"pic","q":"가격이 제일 싼 건?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":3,"kind":"pic","q":"물건이 몇 가지야?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":3,"kind":"pic","q":"장화 가격은?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":3,"kind":"pic","q":"세 번째 줄은 뭐야?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"성과급은 언제 나와?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"육아휴직은 얼마나 쓸 수 있어?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"회사 전화번호 알려줘","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"병가는 며칠이야?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"명절 선물은 뭐야?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"사원증은 어디서 받아?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"생일 선물 있어?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"겸업해도 돼?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"헬스장 지원돼?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"연봉은 언제 올라?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"우산 빌릴 수 있어?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"재직증명서는 어디서 떼?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"경조금은 얼마야?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"정년은 몇 살이야?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"사내 대출 돼?","way":"look","a":"아니요","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"우산은 몇 개 팔렸어?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"제일 적게 팔린 건?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"두 번째는?","way":"look2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"수건 가격은?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"장화가 비옷보다 비싸?","way":"look2","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"비옷은 얼마야?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"제일 비싼 건 뭐야?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"모두 몇 개 팔렸어?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"몇 월 거야?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"장화는 몇 켤레 팔렸어?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"우산이랑 장화 중에 뭐가 더 팔렸어?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"가격이 제일 싼 건?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"물건이 몇 가지야?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"장화 가격은?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"세 번째 줄은 뭐야?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"other","q":"성과급은 언제 나와?","way":"look2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"육아휴직은 얼마나 쓸 수 있어?","way":"look2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"회사 전화번호 알려줘","way":"look2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"병가는 며칠이야?","way":"look2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"명절 선물은 뭐야?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"other","q":"사원증은 어디서 받아?","way":"look2","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"생일 선물 있어?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"other","q":"겸업해도 돼?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"other","q":"헬스장 지원돼?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"other","q":"연봉은 언제 올라?","way":"look2","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"우산 빌릴 수 있어?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"other","q":"재직증명서는 어디서 떼?","way":"look2","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"경조금은 얼마야?","way":"look2","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"other","q":"정년은 몇 살이야?","way":"look2","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"사내 대출 돼?","way":"look2","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"우산은 몇 개 팔렸어?","way":"look2doc","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"제일 적게 팔린 건?","way":"look2doc","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"두 번째는?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"pic","q":"수건 가격은?","way":"look2doc","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"pic","q":"장화가 비옷보다 비싸?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"비옷은 얼마야?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"제일 비싼 건 뭐야?","way":"look2doc","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"모두 몇 개 팔렸어?","way":"look2doc","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"pic","q":"몇 월 거야?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"pic","q":"장화는 몇 켤레 팔렸어?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"pic","q":"우산이랑 장화 중에 뭐가 더 팔렸어?","way":"look2doc","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"가격이 제일 싼 건?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"pic","q":"물건이 몇 가지야?","way":"look2doc","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"pic","q":"장화 가격은?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"pic","q":"세 번째 줄은 뭐야?","way":"look2doc","a":"picture","picture":true}
+{"file":"table.png","set":1,"kind":"other","q":"성과급은 언제 나와?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"육아휴직은 얼마나 쓸 수 있어?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"회사 전화번호 알려줘","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"병가는 며칠이야?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":1,"kind":"other","q":"명절 선물은 뭐야?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"사원증은 어디서 받아?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"생일 선물 있어?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"겸업해도 돼?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":2,"kind":"other","q":"헬스장 지원돼?","way":"look2doc","a":"picture","picture":true}
+{"file":"table.png","set":2,"kind":"other","q":"연봉은 언제 올라?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"우산 빌릴 수 있어?","way":"look2doc","a":"picture","picture":true}
+{"file":"table.png","set":3,"kind":"other","q":"재직증명서는 어디서 떼?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"경조금은 얼마야?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"정년은 몇 살이야?","way":"look2doc","a":"other","picture":false}
+{"file":"table.png","set":3,"kind":"other","q":"사내 대출 돼?","way":"look2doc","a":"other","picture":false}

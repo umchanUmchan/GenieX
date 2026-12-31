@@ -1,0 +1,1174 @@
+[
+ {
+  "id": 0,
+  "doc": "contract",
+  "q": "중도금은 얼마이고 언제 지급하나요?",
+  "expect": [
+   "15,?400,?000|1,?540만",
+   "10일"
+  ],
+  "evidence": 2,
+  "picked": 5,
+  "expand": null,
+  "answer": "중도금은 15,400,000원이고, 중간 시안 승인 후 10일 이내에 지급한다. [2]",
+  "ms": 6016,
+  "prompt": 576,
+  "made": 41,
+  "timings": {
+   "cache_n": 0,
+   "prompt_n": 576,
+   "prompt_ms": 3256.321,
+   "prompt_per_token_ms": 5.653335069444444,
+   "prompt_per_second": 176.8867381317751,
+   "predicted_n": 41,
+   "predicted_ms": 2704.361,
+   "predicted_per_token_ms": 67.609025,
+   "predicted_per_second": 14.790924732311996
+  }
+ },
+ {
+  "id": 1,
+  "doc": "contract",
+  "q": "수정을 네 번째 요청하면 돈을 더 내야 하나요?",
+  "expect": [
+   "450,?000|45만"
+  ],
+  "evidence": 5,
+  "picked": 5,
+  "expand": null,
+  "answer": "[5] 제5조 (수정 요청) 갑은 시안 단계마다 최대 3회까지 무상으로 수정을 요청할 수 있다. 이를 넘는 수정은 1회당 450,000원의 추가 비용을 지급한다.  \n\n수정을 네 번째 요청하면, 3회 제한을 넘过了, 따라서 1회당 450,000원의 추가 비용을 지급해야 한다.  \n\n[1] 문서에 없습니다.",
+  "ms": 9760,
+  "prompt": 487,
+  "made": 115,
+  "timings": {
+   "cache_n": 131,
+   "prompt_n": 356,
+   "prompt_ms": 2106.382,
+   "prompt_per_token_ms": 5.916803370786517,
+   "prompt_per_second": 169.0101795400834,
+   "predicted_n": 115,
+   "predicted_ms": 7601.062,
+   "predicted_per_token_ms": 66.67598245614035,
+   "predicted_per_second": 14.997904240223274
+  }
+ },
+ {
+  "id": 2,
+  "doc": "contract",
+  "q": "납품이 늦어지면 하루에 얼마를 물어야 하나요?",
+  "expect": [
+   "1\\.5|57,?750"
+  ],
+  "evidence": 5,
+  "picked": 5,
+  "expand": null,
+  "answer": "[4] 제4조 (납품과 검수)에 따르면, 납품이 늦어지면 지체상금이 계약 금액의 1,000분의 1.5에 해당하는 금액을 지급해야 하며, 이 금액은 계약 금액의 10%를 넘을 수 없다.",
+  "ms": 7468,
+  "prompt": 569,
+  "made": 85,
+  "timings": {
+   "cache_n": 343,
+   "prompt_n": 226,
+   "prompt_ms": 1451.995,
+   "prompt_per_token_ms": 6.424756637168141,
+   "prompt_per_second": 155.64791889779235,
+   "predicted_n": 85,
+   "predicted_ms": 6005.004,
+   "predicted_per_token_ms": 71.48814285714286,
+   "predicted_per_second": 13.988333729669456
+  }
+ },
+ {
+  "id": 3,
+  "doc": "contract",
+  "q": "지체상금은 최대 얼마까지인가요?",
+  "expect": [
+   "10 ?%|3,?850,?000|385만"
+  ],
+  "evidence": 5,
+  "picked": 5,
+  "expand": null,
+  "answer": "[5] 제6조 (지체상금)에 따르면, 지체상금의 총액은 계약 금액의 10%를 넘을 수 없다. 따라서 지체상금은 계약 금액의 10%까지 최대입니다.",
+  "ms": 7352,
+  "prompt": 565,
+  "made": 65,
+  "timings": {
+   "cache_n": 214,
+   "prompt_n": 351,
+   "prompt_ms": 2315.58,
+   "prompt_per_token_ms": 6.597094017094017,
+   "prompt_per_second": 151.58189308942036,
+   "predicted_n": 65,
+   "predicted_ms": 4976.399,
+   "predicted_per_token_ms": 77.756234375,
+   "predicted_per_second": 12.86070510021403
+  }
+ },
+ {
+  "id": 4,
+  "doc": "contract",
+  "q": "검수 결과를 며칠 안에 알려야 하나요?",
+  "expect": [
+   "5 ?일"
+  ],
+  "evidence": 3,
+  "picked": 5,
+  "expand": null,
+  "answer": "[3] 검수 결과를 5일 이내에 알려야 하며, 이 기간 안에 알리지 않으면 검수에 합격한 것으로 본다.",
+  "ms": 4999,
+  "prompt": 591,
+  "made": 40,
+  "timings": {
+   "cache_n": 214,
+   "prompt_n": 377,
+   "prompt_ms": 2073.09,
+   "prompt_per_token_ms": 5.498912466843501,
+   "prompt_per_second": 181.85414043770407,
+   "predicted_n": 40,
+   "predicted_ms": 2869.441,
+   "predicted_per_token_ms": 73.57541025641025,
+   "predicted_per_second": 13.591497438002733
+  }
+ },
+ {
+  "id": 5,
+  "doc": "contract",
+  "q": "만든 디자인을 포트폴리오에 올려도 되나요?",
+  "expect": [
+   "동의"
+  ],
+  "evidence": 4,
+  "picked": 5,
+  "expand": null,
+  "answer": "을은 갑의 서면 동의를 받아 결과물을 자신의 포트폴리오에 공개할 수 있다.[4]",
+  "ms": 3344,
+  "prompt": 505,
+  "made": 29,
+  "timings": {
+   "cache_n": 273,
+   "prompt_n": 232,
+   "prompt_ms": 1218.617,
+   "prompt_per_token_ms": 5.25265948275862,
+   "prompt_per_second": 190.37975015940202,
+   "predicted_n": 29,
+   "predicted_ms": 2049.859,
+   "predicted_per_token_ms": 73.20925,
+   "predicted_per_second": 13.659476090794538
+  }
+ },
+ {
+  "id": 6,
+  "doc": "contract",
+  "q": "푸른결 디자인 스튜디오 담당자의 전화번호는?",
+  "expect": [
+   "031-000-7725"
+  ],
+  "evidence": 5,
+  "picked": 5,
+  "expand": null,
+  "answer": "오늘의 전화번호는 [5] 문단에 적힌 내용에 따르면 031-000-7725입니다.",
+  "ms": 3397,
+  "prompt": 491,
+  "made": 36,
+  "timings": {
+   "cache_n": 331,
+   "prompt_n": 160,
+   "prompt_ms": 878.131,
+   "prompt_per_token_ms": 5.4883187499999995,
+   "prompt_per_second": 182.20516073342134,
+   "predicted_n": 36,
+   "predicted_ms": 2513.952,
+   "predicted_per_token_ms": 71.8272,
+   "predicted_per_second": 13.922302414684129
+  }
+ },
+ {
+  "id": 7,
+  "doc": "contract",
+  "q": "계약은 언제 끝나나요?",
+  "expect": [
+   "5월 31일|5\\. ?31"
+  ],
+  "evidence": 2,
+  "picked": 5,
+  "expand": null,
+  "answer": "계약은 2027년 5월 31일까지 끝나나요. [2]",
+  "ms": 3608,
+  "prompt": 448,
+  "made": 27,
+  "timings": {
+   "cache_n": 131,
+   "prompt_n": 317,
+   "prompt_ms": 1717.657,
+   "prompt_per_token_ms": 5.418476340694006,
+   "prompt_per_second": 184.55372638425482,
+   "predicted_n": 27,
+   "predicted_ms": 1836.114,
+   "predicted_per_token_ms": 70.61976923076924,
+   "predicted_per_second": 14.160340806725507
+  }
+ },
+ {
+  "id": 8,
+  "doc": "report",
+  "q": "4분기 온라인 매출은 얼마인가요?",
+  "expect": [
+   "12억 ?4,?800만|124,?800만"
+  ],
+  "evidence": 1,
+  "picked": 5,
+  "expand": null,
+  "answer": "4분기 온라인 매출은 12억 4,800만 원입니다. [1]",
+  "ms": 6335,
+  "prompt": 790,
+  "made": 28,
+  "timings": {
+   "cache_n": 117,
+   "prompt_n": 673,
+   "prompt_ms": 4127.995,
+   "prompt_per_token_ms": 6.133722139673106,
+   "prompt_per_second": 163.03314320874907,
+   "predicted_n": 28,
+   "predicted_ms": 2165.635,
+   "predicted_per_token_ms": 80.2087037037037,
+   "predicted_per_second": 12.46747489766281
+  }
+ },
+ {
+  "id": 9,
+  "doc": "report",
+  "q": "모바일 앱 매출은 3분기보다 얼마나 늘었나요?",
+  "expect": [
+   "38\\.8|18,?700|1억 ?8,?700"
+  ],
+  "evidence": 2,
+  "picked": 5,
+  "expand": null,
+  "answer": "[2] 2. 채널별 매출\n채널 | 3분기 매출(만 원) | 4분기 매출(만 원) | 증감률\n모바일 앱 | 48,200 | 66,900 | +38.8%\n\n모바일 앱 매출은 3분기보다 38.8% 증가했다. [2]",
+  "ms": 8618,
+  "prompt": 794,
+  "made": 100,
+  "timings": {
+   "cache_n": 765,
+   "prompt_n": 29,
+   "prompt_ms": 353.389,
+   "prompt_per_token_ms": 12.185827586206896,
+   "prompt_per_second": 82.0625429767197,
+   "predicted_n": 100,
+   "predicted_ms": 8258.03,
+   "predicted_per_token_ms": 83.41444444444446,
+   "predicted_per_second": 11.98833135747872
+  }
+ },
+ {
+  "id": 10,
+  "doc": "report",
+  "q": "반품이 가장 많은 상품은 무엇이고 반품률은 얼마인가요?",
+  "expect": [
+   "외투",
+   "11\\.7"
+  ],
+  "evidence": 3,
+  "picked": 5,
+  "expand": null,
+  "answer": "반품이 가장 많은 상품은 겨울 외투이며, 반품률은 11.7%입니다. [4]",
+  "ms": 4688,
+  "prompt": 782,
+  "made": 32,
+  "timings": {
+   "cache_n": 440,
+   "prompt_n": 342,
+   "prompt_ms": 2186.163,
+   "prompt_per_token_ms": 6.392289473684211,
+   "prompt_per_second": 156.43847233714962,
+   "predicted_n": 32,
+   "predicted_ms": 2427.775,
+   "predicted_per_token_ms": 78.31532258064516,
+   "predicted_per_second": 12.768893328253236
+  }
+ },
+ {
+  "id": 11,
+  "doc": "report",
+  "q": "니트는 몇 개 팔렸나요?",
+  "expect": [
+   "12,?310"
+  ],
+  "evidence": 3,
+  "picked": 5,
+  "expand": null,
+  "answer": "[3] 니트는 12,310 개 팔렸습니다.",
+  "ms": 2543,
+  "prompt": 786,
+  "made": 21,
+  "timings": {
+   "cache_n": 636,
+   "prompt_n": 150,
+   "prompt_ms": 1005.805,
+   "prompt_per_token_ms": 6.7053666666666665,
+   "prompt_per_second": 149.13427553054518,
+   "predicted_n": 21,
+   "predicted_ms": 1531.54,
+   "predicted_per_token_ms": 76.577,
+   "predicted_per_second": 13.058751322198571
+  }
+ },
+ {
+  "id": 12,
+  "doc": "report",
+  "q": "포근한 한 주 행사에 쓴 광고비는?",
+  "expect": [
+   "4,?200만"
+  ],
+  "evidence": 5,
+  "picked": 5,
+  "expand": null,
+  "answer": "광고비 4,200만 원 [4]",
+  "ms": 1377,
+  "prompt": 790,
+  "made": 15,
+  "timings": {
+   "cache_n": 764,
+   "prompt_n": 26,
+   "prompt_ms": 299.305,
+   "prompt_per_token_ms": 11.51173076923077,
+   "prompt_per_second": 86.86791065969496,
+   "predicted_n": 15,
+   "predicted_ms": 1070.32,
+   "predicted_per_token_ms": 76.45142857142856,
+   "predicted_per_second": 13.08020031392481
+  }
+ },
+ {
+  "id": 13,
+  "doc": "report",
+  "q": "물류 창고는 어디로 이사하나요?",
+  "expect": [
+   "이천"
+  ],
+  "evidence": 5,
+  "picked": 5,
+  "expand": null,
+  "answer": "[5] 물류 창고는 김포에서 이천으로 이사한다.",
+  "ms": 2435,
+  "prompt": 777,
+  "made": 20,
+  "timings": {
+   "cache_n": 636,
+   "prompt_n": 141,
+   "prompt_ms": 982.724,
+   "prompt_per_token_ms": 6.969673758865248,
+   "prompt_per_second": 143.47873868960156,
+   "predicted_n": 20,
+   "predicted_ms": 1448.483,
+   "predicted_per_token_ms": 76.23594736842105,
+   "predicted_per_second": 13.117171551202189
+  }
+ },
+ {
+  "id": 14,
+  "doc": "report",
+  "q": "오픈마켓 매출은 늘었나요, 줄었나요?",
+  "expect": [
+   "줄|감소|1\\.5"
+  ],
+  "evidence": 2,
+  "picked": 5,
+  "expand": null,
+  "answer": "오픈마켓 매출은 4분기에는 25,500만 원이었고, 3분기에는 25,900만 원이었다. 따라서 4분기에는 매출이 줄었음이わかります.\n\n[2]",
+  "ms": 7811,
+  "prompt": 794,
+  "made": 65,
+  "timings": {
+   "cache_n": 440,
+   "prompt_n": 354,
+   "prompt_ms": 2215.992,
+   "prompt_per_token_ms": 6.259864406779662,
+   "prompt_per_second": 159.74786912588132,
+   "predicted_n": 65,
+   "predicted_ms": 5590.306,
+   "predicted_per_token_ms": 87.34853125,
+   "predicted_per_second": 11.448389408379434
+  }
+ },
+ {
+  "id": 15,
+  "doc": "handbook",
+  "q": "부산으로 출장 가면 하루 밥값은 얼마까지 나오나요?",
+  "expect": [
+   "30,?000|3만"
+  ],
+  "evidence": 3,
+  "picked": 5,
+  "expand": null,
+  "answer": "[3] 문단에 적힌 내용에 따르면, 부산으로 출장 가면 하루 식비는 30,000원입니다.",
+  "ms": 5535,
+  "prompt": 602,
+  "made": 39,
+  "timings": {
+   "cache_n": 117,
+   "prompt_n": 485,
+   "prompt_ms": 2636.373,
+   "prompt_per_token_ms": 5.4358206185567015,
+   "prompt_per_second": 183.96486384893186,
+   "predicted_n": 39,
+   "predicted_ms": 2818.393,
+   "predicted_per_token_ms": 74.16823684210526,
+   "predicted_per_second": 13.482860623057181
+  }
+ },
+ {
+  "id": 16,
+  "doc": "handbook",
+  "q": "할머니가 돌아가시면 며칠 쉴 수 있나요?",
+  "expect": [
+   "3 ?일"
+  ],
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 3392,
+  "prompt": 758,
+  "made": 6,
+  "timings": {
+   "cache_n": 261,
+   "prompt_n": 497,
+   "prompt_ms": 2925.715,
+   "prompt_per_token_ms": 5.886750503018109,
+   "prompt_per_second": 169.87300540209827,
+   "predicted_n": 6,
+   "predicted_ms": 415.754,
+   "predicted_per_token_ms": 83.1508,
+   "predicted_per_second": 12.026342500613342
+  }
+ },
+ {
+  "id": 17,
+  "doc": "handbook",
+  "q": "노트북을 잃어버리면 어떻게 해야 하나요?",
+  "expect": [
+   "24시간",
+   "정보보안"
+  ],
+  "evidence": 4,
+  "picked": 5,
+  "expand": null,
+  "answer": "[4] 노트북을 잃어버리면 24시간 이내에 정보보안팀에 알려야 한다.",
+  "ms": 5769,
+  "prompt": 718,
+  "made": 30,
+  "timings": {
+   "cache_n": 130,
+   "prompt_n": 588,
+   "prompt_ms": 3434.649,
+   "prompt_per_token_ms": 5.8412397959183675,
+   "prompt_per_second": 171.1965327461409,
+   "predicted_n": 30,
+   "predicted_ms": 2275.943,
+   "predicted_per_token_ms": 78.48079310344828,
+   "predicted_per_second": 12.741971130208444
+  }
+ },
+ {
+  "id": 18,
+  "doc": "handbook",
+  "q": "입사한 지 두 달인데 재택근무를 일주일에 며칠 할 수 있나요?",
+  "expect": [
+   "1 ?일"
+  ],
+  "evidence": 2,
+  "picked": 5,
+  "expand": null,
+  "answer": "[1] 재택근무일은 전주 목요일까지 일정 시스템에 등록한다. 따라서 입사한 지 두 달 후에 재택근무를 일주일에 며칠 할 수 있다.",
+  "ms": 8062,
+  "prompt": 812,
+  "made": 52,
+  "timings": {
+   "cache_n": 130,
+   "prompt_n": 682,
+   "prompt_ms": 4069.363,
+   "prompt_per_token_ms": 5.966807917888563,
+   "prompt_per_second": 167.59379784993376,
+   "predicted_n": 52,
+   "predicted_ms": 3925.575,
+   "predicted_per_token_ms": 76.97205882352941,
+   "predicted_per_second": 12.991727326569993
+  }
+ },
+ {
+  "id": 19,
+  "doc": "handbook",
+  "q": "개발자를 추천해서 뽑히면 얼마를 받나요?",
+  "expect": [
+   "300만"
+  ],
+  "evidence": 5,
+  "picked": 5,
+  "expand": null,
+  "answer": "[3] 개발직군은 300만 원이다.",
+  "ms": 2981,
+  "prompt": 749,
+  "made": 17,
+  "timings": {
+   "cache_n": 341,
+   "prompt_n": 408,
+   "prompt_ms": 1966.319,
+   "prompt_per_token_ms": 4.81940931372549,
+   "prompt_per_second": 207.49430789205618,
+   "predicted_n": 17,
+   "predicted_ms": 926.396,
+   "predicted_per_token_ms": 57.89975,
+   "predicted_per_second": 17.271231741069695
+  }
+ },
+ {
+  "id": 20,
+  "doc": "handbook",
+  "q": "법인카드로 30만 원을 결제하려면 무엇이 필요한가요?",
+  "expect": [
+   "승인"
+  ],
+  "evidence": 3,
+  "picked": 5,
+  "expand": null,
+  "answer": "[3] 법인카드로 30만 원을 결제하려면 팀장의 승인을 받는다.",
+  "ms": 4406,
+  "prompt": 696,
+  "made": 32,
+  "timings": {
+   "cache_n": 261,
+   "prompt_n": 435,
+   "prompt_ms": 1957.086,
+   "prompt_per_token_ms": 4.499048275862069,
+   "prompt_per_second": 222.26923088714545,
+   "predicted_n": 32,
+   "predicted_ms": 2389.272,
+   "predicted_per_token_ms": 77.07329032258065,
+   "predicted_per_second": 12.974663412118838
+  }
+ },
+ {
+  "id": 21,
+  "doc": "handbook",
+  "q": "연차를 다 못 쓰면 어떻게 되나요?",
+  "expect": [
+   "5 ?일",
+   "수당|3월 ?31일"
+  ],
+  "evidence": 4,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 822,
+  "prompt": 737,
+  "made": 6,
+  "timings": {
+   "cache_n": 645,
+   "prompt_n": 92,
+   "prompt_ms": 474.671,
+   "prompt_per_token_ms": 5.159467391304347,
+   "prompt_per_second": 193.81845530904562,
+   "predicted_n": 6,
+   "predicted_ms": 280.65,
+   "predicted_per_token_ms": 56.129999999999995,
+   "predicted_per_second": 17.815784785319796
+  }
+ },
+ {
+  "id": 22,
+  "doc": "handbook",
+  "q": "퇴사하려면 언제까지 말해야 하나요?",
+  "expect": [
+   "30 ?일"
+  ],
+  "evidence": 5,
+  "picked": 5,
+  "expand": null,
+  "answer": "[1] 퇴사하려는 직원은 희망하는 날의 30일 전까지 팀장에게 알린다.",
+  "ms": 7004,
+  "prompt": 829,
+  "made": 36,
+  "timings": {
+   "cache_n": 278,
+   "prompt_n": 551,
+   "prompt_ms": 3652.46,
+   "prompt_per_token_ms": 6.628784029038113,
+   "prompt_per_second": 150.85723046932753,
+   "predicted_n": 36,
+   "predicted_ms": 3283.964,
+   "predicted_per_token_ms": 93.82754285714286,
+   "predicted_per_second": 10.657851304094685
+  }
+ },
+ {
+  "id": 23,
+  "doc": "handbook",
+  "q": "미국 출장 때 호텔비는 하룻밤에 얼마까지 되나요?",
+  "expect": [
+   "230"
+  ],
+  "evidence": 4,
+  "picked": 5,
+  "expand": null,
+  "answer": "[4] 미국, 유럽 | 95달러 | 230달러\n\n[4] 문단 번호를 참고하여, 미국 출장 때 호텔비는 하룻밤에 95달러까지 된다.",
+  "ms": 6205,
+  "prompt": 488,
+  "made": 54,
+  "timings": {
+   "cache_n": 131,
+   "prompt_n": 357,
+   "prompt_ms": 2092.19,
+   "prompt_per_token_ms": 5.860476190476191,
+   "prompt_per_second": 170.63459819614852,
+   "predicted_n": 54,
+   "predicted_ms": 4040.11,
+   "predicted_per_token_ms": 76.22849056603773,
+   "predicted_per_second": 13.118454695540468
+  }
+ },
+ {
+  "id": 24,
+  "doc": "handbook",
+  "q": "바다 회의실에는 몇 명이 들어갈 수 있나요?",
+  "expect": [
+   "24"
+  ],
+  "evidence": 5,
+  "picked": 5,
+  "expand": null,
+  "answer": "[2] 바다 회의실에는 24명이 들어갈 수 있다.",
+  "ms": 5396,
+  "prompt": 834,
+  "made": 20,
+  "timings": {
+   "cache_n": 278,
+   "prompt_n": 556,
+   "prompt_ms": 3737.893,
+   "prompt_per_token_ms": 6.722829136690647,
+   "prompt_per_second": 148.74690099475828,
+   "predicted_n": 20,
+   "predicted_ms": 1595.542,
+   "predicted_per_token_ms": 83.97589473684211,
+   "predicted_per_second": 11.908179164196243
+  }
+ },
+ {
+  "id": 25,
+  "doc": "textbook",
+  "q": "광합성은 세포의 어디에서 일어나나요?",
+  "expect": [
+   "엽록체"
+  ],
+  "evidence": 1,
+  "picked": 5,
+  "expand": null,
+  "answer": "광합성은 잎의 세포 속에 있는 엽록체에서 일어난다.[1]",
+  "ms": 5895,
+  "prompt": 754,
+  "made": 26,
+  "timings": {
+   "cache_n": 117,
+   "prompt_n": 637,
+   "prompt_ms": 3833.913,
+   "prompt_per_token_ms": 6.018701726844584,
+   "prompt_per_second": 166.14878845711942,
+   "predicted_n": 26,
+   "predicted_ms": 1998.089,
+   "predicted_per_token_ms": 79.92356,
+   "predicted_per_second": 12.511955173167962
+  }
+ },
+ {
+  "id": 26,
+  "doc": "textbook",
+  "q": "온도가 너무 높으면 광합성량이 줄어드는 이유는?",
+  "expect": [
+   "효소"
+  ],
+  "evidence": 3,
+  "picked": 5,
+  "expand": null,
+  "answer": "온도가 너무 높으면 광합성량이 줄어드는 이유는 광합성을 돕는 효소의 기능이 잃어지기 때문이다. [3]",
+  "ms": 4476,
+  "prompt": 761,
+  "made": 47,
+  "timings": {
+   "cache_n": 728,
+   "prompt_n": 33,
+   "prompt_ms": 586.352,
+   "prompt_per_token_ms": 17.768242424242423,
+   "prompt_per_second": 56.28018664556444,
+   "predicted_n": 47,
+   "predicted_ms": 3880.838,
+   "predicted_per_token_ms": 84.36604347826088,
+   "predicted_per_second": 11.85311007571045
+  }
+ },
+ {
+  "id": 27,
+  "doc": "textbook",
+  "q": "잎에 녹말이 있으면 용액을 떨어뜨렸을 때 무슨 색이 되나요?",
+  "expect": [
+   "청람색"
+  ],
+  "evidence": 4,
+  "picked": 5,
+  "expand": null,
+  "answer": "녹말이 있는 경우, 잎에 아이오딘-아이오딘화 칼륨 용액을 떨어뜨리면 빛을 받은 잎은 청람색으로 변한다. 따라서 잎에 녹말이 있으면 용액을 떨어뜨리면 청람색이 된다.\n\n[4]",
+  "ms": 7698,
+  "prompt": 766,
+  "made": 81,
+  "timings": {
+   "cache_n": 728,
+   "prompt_n": 38,
+   "prompt_ms": 631.266,
+   "prompt_per_token_ms": 16.612263157894734,
+   "prompt_per_second": 60.19649402945827,
+   "predicted_n": 81,
+   "predicted_ms": 7060.31,
+   "predicted_per_token_ms": 88.25387500000001,
+   "predicted_per_second": 11.330947224696931
+  }
+ },
+ {
+  "id": 28,
+  "doc": "textbook",
+  "q": "밤에도 식물은 호흡을 하나요?",
+  "expect": [
+   "네|예|합니다|한다|일어"
+  ],
+  "evidence": 5,
+  "picked": 5,
+  "expand": null,
+  "answer": "밤에도 식물은 호흡을 하나요? [5]",
+  "ms": 1568,
+  "prompt": 750,
+  "made": 16,
+  "timings": {
+   "cache_n": 728,
+   "prompt_n": 22,
+   "prompt_ms": 354.614,
+   "prompt_per_token_ms": 16.11881818181818,
+   "prompt_per_second": 62.03928778897619,
+   "predicted_n": 16,
+   "predicted_ms": 1207.562,
+   "predicted_per_token_ms": 80.50413333333333,
+   "predicted_per_second": 12.421722445721214
+  }
+ },
+ {
+  "id": 29,
+  "doc": "english",
+  "q": "낮잠을 잔 그룹은 오후 5시에 단어를 몇 개 기억했나요?",
+  "expect": [
+   "38\\.4"
+  ],
+  "evidence": 2,
+  "picked": 5,
+  "expand": null,
+  "answer": "38.4 [1]",
+  "ms": 2916,
+  "prompt": 500,
+  "made": 8,
+  "timings": {
+   "cache_n": 117,
+   "prompt_n": 383,
+   "prompt_ms": 2294.804,
+   "prompt_per_token_ms": 5.991655352480418,
+   "prompt_per_second": 166.89878525573425,
+   "predicted_n": 8,
+   "predicted_ms": 564.581,
+   "predicted_per_token_ms": 80.65442857142857,
+   "predicted_per_second": 12.398575226583961
+  }
+ },
+ {
+  "id": 30,
+  "doc": "english",
+  "q": "이 연구의 가장 큰 한계는 무엇인가요?",
+  "expect": [
+   "표본|샘플|작|한 대학|단일|하나의 대학|sample"
+  ],
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 1041,
+  "prompt": 445,
+  "made": 6,
+  "timings": {
+   "cache_n": 324,
+   "prompt_n": 121,
+   "prompt_ms": 690.894,
+   "prompt_per_token_ms": 5.709867768595041,
+   "prompt_per_second": 175.13540427330386,
+   "predicted_n": 6,
+   "predicted_ms": 345.718,
+   "predicted_per_token_ms": 69.1436,
+   "predicted_per_second": 14.46265453346369
+  }
+ },
+ {
+  "id": 31,
+  "doc": "english",
+  "q": "일주일 뒤에도 낮잠이 산책보다 효과가 있었나요?",
+  "expect": [
+   "아니|없|차이|않"
+  ],
+  "evidence": 1,
+  "picked": 5,
+  "expand": null,
+  "answer": "[2] After seven days the difference between napping and walking was no longer significant.  \n\n문서에 없습니다.",
+  "ms": 1927,
+  "prompt": 453,
+  "made": 25,
+  "timings": {
+   "cache_n": 423,
+   "prompt_n": 30,
+   "prompt_ms": 243.854,
+   "prompt_per_token_ms": 8.128466666666666,
+   "prompt_per_second": 123.02443265232475,
+   "predicted_n": 25,
+   "predicted_ms": 1678.996,
+   "predicted_per_token_ms": 69.95816666666667,
+   "predicted_per_second": 14.29425680585302
+  }
+ },
+ {
+  "id": 32,
+  "doc": "contract",
+  "q": "계약금에 대한 이자율은 얼마인가요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 642,
+  "prompt": 451,
+  "made": 6,
+  "timings": {
+   "cache_n": 430,
+   "prompt_n": 21,
+   "prompt_ms": 216.448,
+   "prompt_per_token_ms": 10.30704761904762,
+   "prompt_per_second": 97.02099349497338,
+   "predicted_n": 6,
+   "predicted_ms": 365.438,
+   "predicted_per_token_ms": 73.0876,
+   "predicted_per_second": 13.682211483206455
+  }
+ },
+ {
+  "id": 33,
+  "doc": "contract",
+  "q": "분쟁이 생기면 어느 법원에서 재판하나요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 1979,
+  "prompt": 477,
+  "made": 6,
+  "timings": {
+   "cache_n": 273,
+   "prompt_n": 204,
+   "prompt_ms": 1524.23,
+   "prompt_per_token_ms": 7.47171568627451,
+   "prompt_per_second": 133.83806905781935,
+   "predicted_n": 6,
+   "predicted_ms": 402.608,
+   "predicted_per_token_ms": 80.5216,
+   "predicted_per_second": 12.419027937845248
+  }
+ },
+ {
+  "id": 34,
+  "doc": "contract",
+  "q": "을이 재택으로 일해도 되나요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 1576,
+  "prompt": 501,
+  "made": 6,
+  "timings": {
+   "cache_n": 319,
+   "prompt_n": 182,
+   "prompt_ms": 1170.553,
+   "prompt_per_token_ms": 6.431609890109891,
+   "prompt_per_second": 155.48206702302244,
+   "predicted_n": 6,
+   "predicted_ms": 361.926,
+   "predicted_per_token_ms": 72.3852,
+   "predicted_per_second": 13.814978752562679
+  }
+ },
+ {
+  "id": 35,
+  "doc": "report",
+  "q": "작년 4분기 매출은 얼마였나요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "12억 4,800만 원 [1]",
+  "ms": 1450,
+  "prompt": 788,
+  "made": 15,
+  "timings": {
+   "cache_n": 765,
+   "prompt_n": 23,
+   "prompt_ms": 288.892,
+   "prompt_per_token_ms": 12.560521739130435,
+   "prompt_per_second": 79.61452722816831,
+   "predicted_n": 15,
+   "predicted_ms": 1090.148,
+   "predicted_per_token_ms": 77.86771428571429,
+   "predicted_per_second": 12.842292973064207
+  }
+ },
+ {
+  "id": 36,
+  "doc": "report",
+  "q": "해외 매출은 얼마인가요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 683,
+  "prompt": 784,
+  "made": 6,
+  "timings": {
+   "cache_n": 765,
+   "prompt_n": 19,
+   "prompt_ms": 246.85,
+   "prompt_per_token_ms": 12.992105263157894,
+   "prompt_per_second": 76.96981972858012,
+   "predicted_n": 6,
+   "predicted_ms": 430.041,
+   "predicted_per_token_ms": 86.0082,
+   "predicted_per_second": 11.626798375038659
+  }
+ },
+ {
+  "id": 37,
+  "doc": "report",
+  "q": "가습기의 판매 가격은 얼마인가요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 2665,
+  "prompt": 787,
+  "made": 6,
+  "timings": {
+   "cache_n": 440,
+   "prompt_n": 347,
+   "prompt_ms": 2220.971,
+   "prompt_per_token_ms": 6.400492795389049,
+   "prompt_per_second": 156.23796978888964,
+   "predicted_n": 6,
+   "predicted_ms": 437.294,
+   "predicted_per_token_ms": 87.4588,
+   "predicted_per_second": 11.433955188042829
+  }
+ },
+ {
+  "id": 38,
+  "doc": "handbook",
+  "q": "주차장은 한 달에 얼마인가요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 3995,
+  "prompt": 693,
+  "made": 6,
+  "timings": {
+   "cache_n": 117,
+   "prompt_n": 576,
+   "prompt_ms": 3518.87,
+   "prompt_per_token_ms": 6.1091493055555555,
+   "prompt_per_second": 163.68891149715677,
+   "predicted_n": 6,
+   "predicted_ms": 391.183,
+   "predicted_per_token_ms": 78.2366,
+   "predicted_per_second": 12.781741537848015
+  }
+ },
+ {
+  "id": 39,
+  "doc": "handbook",
+  "q": "성과급은 언제 나오나요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 1300,
+  "prompt": 721,
+  "made": 6,
+  "timings": {
+   "cache_n": 645,
+   "prompt_n": 76,
+   "prompt_ms": 767.147,
+   "prompt_per_token_ms": 10.09403947368421,
+   "prompt_per_second": 99.06836629746319,
+   "predicted_n": 6,
+   "predicted_ms": 431.19,
+   "predicted_per_token_ms": 86.238,
+   "predicted_per_second": 11.595816229504393
+  }
+ },
+ {
+  "id": 40,
+  "doc": "handbook",
+  "q": "형제가 결혼하면 며칠 쉴 수 있나요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "형제가 결혼하면 1일 쉴 수 있습니다.\n\n[2]",
+  "ms": 4187,
+  "prompt": 705,
+  "made": 18,
+  "timings": {
+   "cache_n": 305,
+   "prompt_n": 400,
+   "prompt_ms": 2646.884,
+   "prompt_per_token_ms": 6.61721,
+   "prompt_per_second": 151.12109181966417,
+   "predicted_n": 18,
+   "predicted_ms": 1475.757,
+   "predicted_per_token_ms": 86.80923529411766,
+   "predicted_per_second": 11.519511681123653
+  }
+ },
+ {
+  "id": 41,
+  "doc": "handbook",
+  "q": "호주 출장 때 하루 식비는 얼마인가요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 2859,
+  "prompt": 531,
+  "made": 6,
+  "timings": {
+   "cache_n": 197,
+   "prompt_n": 334,
+   "prompt_ms": 2381.592,
+   "prompt_per_token_ms": 7.13051497005988,
+   "prompt_per_second": 140.24232530173094,
+   "predicted_n": 6,
+   "predicted_ms": 403.238,
+   "predicted_per_token_ms": 80.6476,
+   "predicted_per_second": 12.39962503533893
+  }
+ },
+ {
+  "id": 42,
+  "doc": "textbook",
+  "q": "광합성을 처음 발견한 과학자는 누구인가요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 645,
+  "prompt": 754,
+  "made": 6,
+  "timings": {
+   "cache_n": 728,
+   "prompt_n": 26,
+   "prompt_ms": 246.632,
+   "prompt_per_token_ms": 9.485846153846154,
+   "prompt_per_second": 105.4202212202796,
+   "predicted_n": 6,
+   "predicted_ms": 341.582,
+   "predicted_per_token_ms": 68.3164,
+   "predicted_per_second": 14.637773653178447
+  }
+ },
+ {
+  "id": 43,
+  "doc": "textbook",
+  "q": "선인장은 왜 밤에 기공을 여나요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "선인장은 밤에 기공을 여나는 이유는 [2]에서 설명되어 있습니다.  \n[2]에 따르면, 온도가 35~40도에서 가장 활발하게 광합성이 일어나고, 그보다 높으면 광합성량이 줄어든다. 밤에는 온도가 낮아서 광합성이 활발해지기 때문에 선인장은 밤에 기공을 여나요.",
+  "ms": 9872,
+  "prompt": 753,
+  "made": 114,
+  "timings": {
+   "cache_n": 728,
+   "prompt_n": 25,
+   "prompt_ms": 311.406,
+   "prompt_per_token_ms": 12.456240000000001,
+   "prompt_per_second": 80.28104789246193,
+   "predicted_n": 114,
+   "predicted_ms": 9554.342,
+   "predicted_per_token_ms": 84.55169911504426,
+   "predicted_per_second": 11.827083434945074
+  }
+ },
+ {
+  "id": 44,
+  "doc": "english",
+  "q": "참가자들은 사례비를 얼마 받았나요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 600,
+  "prompt": 446,
+  "made": 6,
+  "timings": {
+   "cache_n": 423,
+   "prompt_n": 23,
+   "prompt_ms": 203.303,
+   "prompt_per_token_ms": 8.839260869565218,
+   "prompt_per_second": 113.1316311121823,
+   "predicted_n": 6,
+   "predicted_ms": 301.434,
+   "predicted_per_token_ms": 60.28680000000001,
+   "predicted_per_second": 16.58737899507023
+  }
+ },
+ {
+  "id": 45,
+  "doc": "english",
+  "q": "낮잠을 60분 자면 결과가 어떻게 되나요?",
+  "expect": null,
+  "evidence": 0,
+  "picked": 5,
+  "expand": null,
+  "answer": "문서에 없습니다.",
+  "ms": 572,
+  "prompt": 449,
+  "made": 6,
+  "timings": {
+   "cache_n": 423,
+   "prompt_n": 26,
+   "prompt_ms": 194.152,
+   "prompt_per_token_ms": 7.467384615384615,
+   "prompt_per_second": 133.91569491944458,
+   "predicted_n": 6,
+   "predicted_ms": 373.453,
+   "predicted_per_token_ms": 74.69059999999999,
+   "predicted_per_second": 13.38856562940986
+  }
+ }
+]

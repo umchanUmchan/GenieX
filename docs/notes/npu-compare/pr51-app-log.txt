@@ -1,0 +1,239 @@
+[13:57:19] [studio_boot] GenieX Studio Workbench initialized (Dual-backend orchestrator, SQLite, Job Object)
+[13:57:19] [hardware_probe] OS=Windows 11 (26300) | Arch=aarch64 | CPU=Snapdragon(R) X Elite - X1E78100 - Qualcomm(R) Oryon(TM) CPU | RAM=10/31.6GB | DXCore adapters=3 | geniex=true
+[13:57:19] [dxcore] Adapter[0] kind=iGPU hw=true compute=true gfx=true discrete=false vram=128MB luid=0x00000000_0x00010B68 name="Qualcomm(R) Adreno(TM) X1-85 GPU"
+[13:57:19] [dxcore] Adapter[1] kind=Software hw=false compute=true gfx=true discrete=false vram=0MB luid=0x00000000_0x00011D4D name="Microsoft Basic Render Driver"
+[13:57:19] [dxcore] Adapter[2] kind=NPU / Compute hw=true compute=false gfx=false discrete=false vram=0MB luid=0x00000000_0x00011D7E name="Snapdragon(R) X Elite - X1E78100 - Qualcomm(R) Hexagon(TM) NPU"
+[13:57:19] [update] Update check failed: No published version was found.
+[13:57:47] [registry] Selected model "unsloth/Qwen3-4B-Instruct-2507-GGUF" (llama_cpp)
+[13:58:02] [geniex] geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute npu
+[13:58:02] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[13:58:02] [geniex] pid 4860 attached to kill-on-close Job Object
+[13:58:02] [geniex] SoX is not installed, some features may not work. Try:
+[13:58:02] [geniex] winget install --id=ChrisBagwell.SoX -e
+[13:58:02] [geniex] Then restart your terminal to make sure sox is in PATH
+[13:58:02] [geniex] Local hosting on http://127.0.0.1:18181/
+[13:58:02] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[13:58:03] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[13:58:06] [geniex] [GIN] 2026/12/31 - 13:58:06 | 200 | 3.6025787s | 127.0.0.1 | POST "/v1/chat/completions"
+[13:58:06] [geniex] warm-up complete
+[13:58:07] [geniex] [GIN] 2026/12/31 - 13:58:07 | 200 | 507.6721ms | 127.0.0.1 | POST "/v1/chat/completions"
+[13:58:15] [geniex] [GIN] 2026/12/31 - 13:58:15 | 200 | 8.3142544s | 127.0.0.1 | POST "/v1/chat/completions"
+[13:58:19] [geniex] GENIEX_VIT_COMPUTE=CPU geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute cpu
+[13:58:19] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[13:58:19] [geniex] pid 17272 attached to kill-on-close Job Object
+[13:58:19] [geniex] SoX is not installed, some features may not work. Try:
+[13:58:19] [geniex] winget install --id=ChrisBagwell.SoX -e
+[13:58:19] [geniex] Then restart your terminal to make sure sox is in PATH
+[13:58:19] [geniex] Local hosting on http://127.0.0.1:18181/
+[13:58:19] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[13:58:19] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[13:58:22] [geniex] [GIN] 2026/12/31 - 13:58:22 | 200 | 2.5738373s | 127.0.0.1 | POST "/v1/chat/completions"
+[13:58:22] [geniex] warm-up complete
+[13:58:25] [geniex] [GIN] 2026/12/31 - 13:58:25 | 200 | 3.3608532s | 127.0.0.1 | POST "/v1/chat/completions"
+[13:58:48] [geniex] [GIN] 2026/12/31 - 13:58:48 | 200 | 23.0377455s | 127.0.0.1 | POST "/v1/chat/completions"
+[13:58:51] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[13:58:51] [geniex] pid 14240 attached to kill-on-close Job Object
+[13:58:51] [geniex] SoX is not installed, some features may not work. Try:
+[13:58:51] [geniex] winget install --id=ChrisBagwell.SoX -e
+[13:58:51] [geniex] Then restart your terminal to make sure sox is in PATH
+[13:58:51] [geniex] Local hosting on http://127.0.0.1:18181/
+[13:58:51] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[13:58:51] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[13:58:55] [geniex] [GIN] 2026/12/31 - 13:58:55 | 200 | 4.1353452s | 127.0.0.1 | POST "/v1/chat/completions"
+[13:58:55] [geniex] warm-up complete
+[13:59:06] [ipc_channel] POST live stream target=wos model=unsloth/Qwen3-4B-Instruct-2507-GGUF history=0
+[13:59:07] [geniex] [GIN] 2026/12/31 - 13:59:07 | 200 | 1.9190764s | 127.0.0.1 | POST "/v1/chat/completions"
+[13:59:07] [metrics] Stream finished: engine="GenieX Local · Hexagon NPU" ttft=110ms decode=21.6 tok/s prefill=387.3 tok/s tokens=39
+[14:01:51] [geniex] geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute npu
+[14:01:51] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[14:01:51] [geniex] pid 23940 attached to kill-on-close Job Object
+[14:01:51] [geniex] SoX is not installed, some features may not work. Try:
+[14:01:51] [geniex] winget install --id=ChrisBagwell.SoX -e
+[14:01:51] [geniex] Then restart your terminal to make sure sox is in PATH
+[14:01:51] [geniex] Local hosting on http://127.0.0.1:18181/
+[14:01:51] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[14:01:51] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[14:01:55] [geniex] [GIN] 2026/12/31 - 14:01:55 | 200 | 3.6268977s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:01:55] [geniex] warm-up complete
+[14:01:55] [geniex] [GIN] 2026/12/31 - 14:01:55 | 200 | 507.8889ms | 127.0.0.1 | POST "/v1/chat/completions"
+[14:02:04] [geniex] [GIN] 2026/12/31 - 14:02:04 | 200 | 8.316795s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:02:07] [geniex] GENIEX_VIT_COMPUTE=CPU geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute cpu
+[14:02:07] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[14:02:07] [geniex] pid 15592 attached to kill-on-close Job Object
+[14:02:07] [geniex] SoX is not installed, some features may not work. Try:
+[14:02:07] [geniex] winget install --id=ChrisBagwell.SoX -e
+[14:02:07] [geniex] Then restart your terminal to make sure sox is in PATH
+[14:02:07] [geniex] Local hosting on http://127.0.0.1:18181/
+[14:02:07] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[14:02:08] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[14:02:10] [geniex] [GIN] 2026/12/31 - 14:02:10 | 200 | 2.1141015s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:02:10] [geniex] warm-up complete
+[14:02:12] [geniex] [GIN] 2026/12/31 - 14:02:12 | 200 | 2.2926285s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:02:54] [geniex] [GIN] 2026/12/31 - 14:02:54 | 200 | 41.2598585s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:02:56] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[14:02:56] [geniex] pid 11008 attached to kill-on-close Job Object
+[14:02:56] [geniex] SoX is not installed, some features may not work. Try:
+[14:02:56] [geniex] winget install --id=ChrisBagwell.SoX -e
+[14:02:56] [geniex] Then restart your terminal to make sure sox is in PATH
+[14:02:56] [geniex] Local hosting on http://127.0.0.1:18181/
+[14:02:56] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[14:02:57] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[14:03:00] [geniex] [GIN] 2026/12/31 - 14:03:00 | 200 | 3.7783583s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:03:00] [geniex] warm-up complete
+[14:03:18] [geniex] geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute npu
+[14:03:18] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[14:03:18] [geniex] pid 7044 attached to kill-on-close Job Object
+[14:03:18] [geniex] SoX is not installed, some features may not work. Try:
+[14:03:18] [geniex] winget install --id=ChrisBagwell.SoX -e
+[14:03:18] [geniex] Then restart your terminal to make sure sox is in PATH
+[14:03:18] [geniex] Local hosting on http://127.0.0.1:18181/
+[14:03:18] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[14:03:19] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[14:03:22] [geniex] [GIN] 2026/12/31 - 14:03:22 | 200 | 3.6017476s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:03:22] [geniex] warm-up complete
+[14:03:23] [geniex] [GIN] 2026/12/31 - 14:03:23 | 200 | 508.1076ms | 127.0.0.1 | POST "/v1/chat/completions"
+[14:03:26] [orchestrator] Cancel requested
+[14:03:30] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[14:03:30] [geniex] pid 23752 attached to kill-on-close Job Object
+[14:03:30] [geniex] SoX is not installed, some features may not work. Try:
+[14:03:30] [geniex] winget install --id=ChrisBagwell.SoX -e
+[14:03:30] [geniex] Then restart your terminal to make sure sox is in PATH
+[14:03:30] [geniex] Local hosting on http://127.0.0.1:18181/
+[14:03:30] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[14:03:31] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[14:03:34] [geniex] [GIN] 2026/12/31 - 14:03:34 | 200 | 3.6498612s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:03:34] [geniex] warm-up complete
+[14:03:36] [ipc_channel] POST live stream target=wos model=unsloth/Qwen3-4B-Instruct-2507-GGUF history=0
+[14:03:40] [metrics] Stream finished: engine="GenieX Local · Hexagon NPU" ttft=141ms decode=21.5 tok/s prefill=201.4 tok/s tokens=87
+[14:03:40] [geniex] [GIN] 2026/12/31 - 14:03:40 | 200 | 4.1824389s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:03:46] [geniex] geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute npu
+[14:03:46] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[14:03:46] [geniex] pid 24560 attached to kill-on-close Job Object
+[14:03:46] [geniex] SoX is not installed, some features may not work. Try:
+[14:03:46] [geniex] winget install --id=ChrisBagwell.SoX -e
+[14:03:46] [geniex] Then restart your terminal to make sure sox is in PATH
+[14:03:46] [geniex] Local hosting on http://127.0.0.1:18181/
+[14:03:46] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[14:03:47] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[14:03:51] [geniex] [GIN] 2026/12/31 - 14:03:51 | 200 | 3.6087269s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:03:51] [geniex] warm-up complete
+[14:03:51] [geniex] [GIN] 2026/12/31 - 14:03:51 | 200 | 506.2557ms | 127.0.0.1 | POST "/v1/chat/completions"
+[14:03:59] [geniex] [GIN] 2026/12/31 - 14:03:59 | 200 | 8.311647s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:04:03] [geniex] GENIEX_VIT_COMPUTE=CPU geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute cpu
+[14:04:03] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[14:04:03] [geniex] pid 13084 attached to kill-on-close Job Object
+[14:04:03] [geniex] SoX is not installed, some features may not work. Try:
+[14:04:03] [geniex] winget install --id=ChrisBagwell.SoX -e
+[14:04:03] [geniex] Then restart your terminal to make sure sox is in PATH
+[14:04:03] [geniex] Local hosting on http://127.0.0.1:18181/
+[14:04:03] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[14:04:03] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[14:04:05] [geniex] [GIN] 2026/12/31 - 14:04:05 | 200 | 1.9495688s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:04:05] [geniex] warm-up complete
+[14:04:06] [geniex] [GIN] 2026/12/31 - 14:04:06 | 200 | 371.0873ms | 127.0.0.1 | POST "/v1/chat/completions"
+[14:04:10] [orchestrator] Cancel requested
+[14:04:13] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[14:04:13] [geniex] pid 16100 attached to kill-on-close Job Object
+[14:04:13] [geniex] SoX is not installed, some features may not work. Try:
+[14:04:13] [geniex] winget install --id=ChrisBagwell.SoX -e
+[14:04:13] [geniex] Then restart your terminal to make sure sox is in PATH
+[14:04:13] [geniex] Local hosting on http://127.0.0.1:18181/
+[14:04:13] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[14:04:13] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[14:04:17] [geniex] [GIN] 2026/12/31 - 14:04:17 | 200 | 3.9739958s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:04:17] [geniex] warm-up complete
+[14:04:18] [ipc_channel] POST live stream target=wos model=unsloth/Qwen3-4B-Instruct-2507-GGUF history=0
+[14:04:22] [metrics] Stream finished: engine="GenieX Local · Hexagon NPU" ttft=141ms decode=21.6 tok/s prefill=201.2 tok/s tokens=74
+[14:04:22] [geniex] [GIN] 2026/12/31 - 14:04:22 | 200 | 3.5742976s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:04:34] [registry] Selected model "qualcomm/Qwen3-VL-4B-Instruct" (QAIRT NPU)
+[14:05:27] [geniex] geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute npu
+[14:05:27] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[14:05:27] [geniex] pid 21564 attached to kill-on-close Job Object
+[14:05:27] [geniex] SoX is not installed, some features may not work. Try:
+[14:05:27] [geniex] winget install --id=ChrisBagwell.SoX -e
+[14:05:27] [geniex] Then restart your terminal to make sure sox is in PATH
+[14:05:27] [geniex] Local hosting on http://127.0.0.1:18181/
+[14:05:27] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[14:05:27] [geniex] warm-up: loading unsloth/Qwen3.5-4B-GGUF
+[14:05:33] [geniex] [GIN] 2026/12/31 - 14:05:33 | 200 | 5.8653391s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:05:33] [geniex] warm-up complete
+[14:05:34] [geniex] [GIN] 2026/12/31 - 14:05:34 | 200 | 563.9311ms | 127.0.0.1 | POST "/v1/chat/completions"
+[14:05:40] [geniex] [GIN] 2026/12/31 - 14:05:40 | 200 | 6.6025309s | 127.0.0.1 | POST "/v1/chat/completions"
+[14:05:44] [geniex] GENIEX_VIT_COMPUTE=CPU geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute cpu
+[14:05:44] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[14:05:44] [geniex] pid 13288 attached to kill-on-close Job Object
+[14:05:44] [geniex] SoX is not installed, some features may not work. Try:
+[14:05:44] [geniex] winget install --id=ChrisBagwell.SoX -e
+[14:05:44] [geniex] Then restart your terminal to make sure sox is in PATH
+[14:05:44] [geniex] Local hosting on http://127.0.0.1:18181/
+[14:05:44] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[14:05:45] [geniex] warm-up: loading unsloth/Qwen3.5-4B-GGUF
+[14:05:45] [geniex] D:/a/GenieX/GenieX/third-party/llama.cpp/ggml/src/ggml-hexagon/ggml-hexagon.cpp:2544: GGML_ASSERT(this->n_hvx > 0 && this->vtcm_size >= 2 * HTP_VTCM_GUARD_SIZE) failed
+[14:05:45] [geniex] fatal: backend aborted (SIGABRT)
+[14:05:45] [geniex] goroutine 11 [running, locked to thread]:
+[14:05:45] [geniex] github.com/qualcomm/GenieX/bindings/go.go_dump_current()
+[14:05:45] [geniex] bindings/go/ml.go:278 +0x40
+[14:05:45] [geniex] github.com/qualcomm/GenieX/bindings/go._Cfunc_geniex_vlm_create(0x15f9014c690, 0x4000362248)
+[14:05:45] [geniex] _cgo_gotypes.go:1373 +0x30
+[14:05:45] [geniex] github.com/qualcomm/GenieX/bindings/go.NewVLM.func1(...)
+[14:05:45] [geniex] bindings/go/vlm.go:275
+[14:05:45] [geniex] github.com/qualcomm/GenieX/bindings/go.NewVLM({{0x4000030500, 0x50}, {0x4000030550, 0x4b}, {0x0, 0x0}, {0x1000, 0x0, 0x0, 0x0, ...}, ...})
+[14:05:45] [geniex] bindings/go/vlm.go:275 +0x14c
+[14:05:45] [geniex] github.com/qualcomm/GenieX/cli/server/service.keepAliveGet[...]({0x40003383d8, 0x17}, {0x1000, 0x0, {0x0, 0x0}, {0x4000362748, 0x3}, 0x4, {{0x0, ...}, ...}}, ...)
+[14:05:45] [geniex] cli/server/service/keepalive.go:258 +0x5a0
+[14:05:45] [geniex] github.com/qualcomm/GenieX/cli/server/service.KeepAliveGet[...]({0x40003383d8, 0x0?}, {0x1000?, 0x0, {0x0, 0x0}, {0x4000362748, 0x3}, 0x4, {{0x0, ...}, ...}}, ...)
+[14:05:45] [geniex] cli/server/service/keepalive.go:99 +0x7c
+[14:05:45] [geniex] github.com/qualcomm/GenieX/cli/server/handler.runChat[...](_, {{{0x7ff60ec07ee0, 0x0, 0x0}, {0x40003383d8, 0x17}, {0x0, 0x0, {}}, {0x0, ...}, ...}, ...}, ...)
+[14:05:45] [geniex] cli/server/handler/chat.go:357 +0x2cc
+[14:05:45] [geniex] github.com/qualcomm/GenieX/cli/server/handler.ChatCompletions(0x40002f5100)
+[14:05:45] [geniex] cli/server/handler/chat.go:176 +0xd20
+[14:05:45] [geniex] github.com/gin-gonic/gin.(*Context).Next(0x40002f5100)
+[14:05:45] [geniex] external/gazelle++go_deps+com_github_gin_gonic_gin/context.go:192 +0x68
+[14:05:45] [geniex] github.com/qualcomm/GenieX/cli/server/handler.TrackRequest(0x0?)
+[14:05:45] [geniex] cli/server/handler/metrics.go:36 +0x90
+[14:05:45] [geniex] github.com/gin-gonic/gin.(*Context).Next(0x40002f5100)
+[14:05:45] [geniex] external/gazelle++go_deps+com_github_gin_gonic_gin/context.go:192 +0x68
+[14:05:45] [geniex] github.com/qualcomm/GenieX/cli/server/middleware.GIL(0x40002f5100)
+[14:05:45] [geniex] cli/server/middleware/gil.go:94 +0x268
+[14:05:45] [geniex] github.com/gin-gonic/gin.(*Context).Next(0x40002f5100)
+[14:05:45] [geniex] external/gazelle++go_deps+com_github_gin_gonic_gin/context.go:192 +0x68
+[14:05:45] [geniex] github.com/qualcomm/GenieX/cli/server/middleware.CORS(0x40002f5100)
+[14:05:45] [geniex] cli/server/middleware/cors.go:24 +0x2cc
+[14:05:45] [geniex] github.com/gin-gonic/gin.(*Context).Next(0x40002f5100)
+[14:05:45] [geniex] external/gazelle++go_deps+com_github_gin_gonic_gin/context.go:192 +0x68
+[14:05:45] [geniex] github.com/qualcomm/GenieX/cli/server/middleware.CORS(0x40002f5100)
+[14:05:45] [geniex] cli/server/middleware/cors.go:24 +0x2cc
+[14:05:45] [geniex] github.com/gin-gonic/gin.(*Context).Next(0x40002f5100)
+[14:05:45] [geniex] external/gazelle++go_deps+com_github_gin_gonic_gin/context.go:192 +0x68
+[14:05:45] [geniex] github.com/gin-gonic/gin.CustomRecoveryWithWriter.func1(0x400004d738?)
+[14:05:45] [geniex] external/gazelle++go_deps+com_github_gin_gonic_gin/recovery.go:92 +0x50
+[14:05:45] [geniex] github.com/gin-gonic/gin.(*Context).Next(0x40002f5100)
+[14:05:45] [geniex] external/gazelle++go_deps+com_github_gin_gonic_gin/context.go:192 +0x68
+[14:05:45] [geniex] github.com/gin-gonic/gin.LoggerWithConfig.func1(0x40002f5100)
+[14:05:45] [geniex] external/gazelle++go_deps+com_github_gin_gonic_gin/logger.go:249 +0x84
+[14:05:45] [geniex] github.com/gin-gonic/gin.(*Context).Next(0x40002f5100)
+[14:05:45] [geniex] external/gazelle++go_deps+com_github_gin_gonic_gin/context.go:192 +0x68
+[14:05:45] [geniex] github.com/gin-gonic/gin.(*Engine).handleHTTPRequest(0x40003069c0, 0x40002f5100)
+[14:05:45] [geniex] external/gazelle++go_deps+com_github_gin_gonic_gin/gin.go:689 +0x314
+[14:05:45] [geniex] github.com/gin-gonic/gin.(*Engine).ServeHTTP(0x40003069c0, {0x7ff60dd542e0, 0x40002a03c0}, 0x40002aec80)
+[14:05:45] [geniex] external/gazelle++go_deps+com_github_gin_gonic_gin/gin.go:643 +0x154
+[14:05:45] [geniex] net/http.serverHandler.ServeHTTP({0x7ff60dd4cb40?}, {0x7ff60dd542e0?, 0x40002a03c0?}, 0x1?)
+[14:05:45] [geniex] GOROOT/src/net/http/server.go:3340 +0xb0
+[14:05:45] [geniex] net/http.(*conn).serve(0x40000df050, {0x7ff60dd57ed8, 0x400033a570})
+[14:05:45] [geniex] GOROOT/src/net/http/server.go:2109 +0x528
+[14:05:45] [geniex] created by net/http.(*Server).Serve in goroutine 10
+[14:05:45] [geniex] GOROOT/src/net/http/server.go:3493 +0x384
+[14:05:45] [compare] failed: warm-up request failed: error sending request for url (http://127.0.0.1:18181/v1/chat/completions)
+[14:05:47] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[14:05:47] [geniex] pid 22052 attached to kill-on-close Job Object
+[14:05:47] [geniex] SoX is not installed, some features may not work. Try:
+[14:05:47] [geniex] winget install --id=ChrisBagwell.SoX -e
+[14:05:47] [geniex] Then restart your terminal to make sure sox is in PATH
+[14:05:47] [geniex] Local hosting on http://127.0.0.1:18181/
+[14:05:47] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[14:05:47] [geniex] warm-up: loading qualcomm/Qwen3-VL-4B-Instruct
+[14:05:49] [geniex] Dec 31 14:05:49.365 ERR go\ml.go:269 [ML] [QNN] <E> QNN_TRANSPORT_CONFIG crc32 failed in cpu, crcRX received 0
+[14:05:49] [geniex] Dec 31 14:05:49.366 ERR go\ml.go:269 [ML] [QNN] <E> DspTransport.transport_config failed: rpc 0x0000000b, cfg 0x00000000
+[14:05:49] [geniex] Dec 31 14:05:49.432 ERR go\ml.go:269 [ML] [QNN] <E> IDspTransport: Unknown rpc status 0x0000000b
+[14:13:04] [orchestrator] Cancel requested
+[14:15:47] [compare] could not load the chat model again: warm-up request failed: error sending request for url (http://127.0.0.1:18181/v1/chat/completions)
