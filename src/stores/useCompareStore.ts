@@ -14,7 +14,7 @@ export interface CompareStep {
 
 /**
  * `battery`: the CPU of the Snapdragon test PC then wrote less than one token in 10 seconds, against
- * 4 to 21 in one second when plugged in. `slow`: a side was not done within `SIDE_LIMIT_MS`.
+ * 4 or more in one second when plugged in. `slow`: a side was not done within `SIDE_LIMIT_MS`.
  */
 export type Ended = "battery" | "slow";
 
