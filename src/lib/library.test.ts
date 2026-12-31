@@ -79,6 +79,19 @@ describe("the sources of a reply", () => {
     expect(passages.map((p) => p.file?.name)).toEqual(["policy.docx"]);
   });
 
+  it("stay in the language of the passage that was named", () => {
+    const delivery = hit("supplier.docx", "If the goods are more than ten days late, the buyer may cancel the order.");
+    const room = hit("취업규칙.docx", "회의실은 예약 시간에서 10분이 지나면 취소된다. 주문을 취소할 수 있습니다.");
+    const from = (answer: string, ...hits: LibraryHit[]) =>
+      librarySources(libraryRequest(found(...hits), "늦게 오면 취소할 수 있나요?", 4096), answer).passages.map((p) => p.file?.name);
+    // "ten" is no figure, and the Korean passage has "10" and the words of the reply.
+    expect(from("10일 이상 늦으면 주문을 취소할 수 있습니다. [1]", delivery, room)).toEqual(["supplier.docx"]);
+    expect(from("늦으면 회의실 예약 시간처럼 주문을 취소할 수 있습니다. [1]", delivery, room)).toEqual(["supplier.docx"]);
+    // The right one of two in that language, and a figure that nobody spells out.
+    expect(from("15일 안에 냅니다. [1]", delivery, room, hit("terms.docx", "Pay within 15 days."))).toEqual(["terms.docx"]);
+    expect(from("월세는 1,540,000원입니다. [1]", delivery, LEASE)).toEqual(["임대 계약서.docx"]);
+  });
+
   it.each([
     ["취업규칙에 따르면 신입 사원 연봉에 대한 구체적인 금액이나 조건은 문서에 명시되어 있지 않습니다. [1]", "missing"],
     ["제공된 문단에는 사고 접수 번호에 대한 내용이 없습니다. [문서에 없습니다.]", "missing"],
