@@ -22,6 +22,10 @@ const FEW = 3;
 export interface LibraryRequest extends DocumentRequest {
   /** All that were found. The model may have been shown only the first of them. */
   hits: LibraryHit[];
+  /** The passages in the prompt, each with its number. */
+  blocks: string[];
+  /** The model was asked about one passage alone. */
+  picked?: true;
 }
 
 /** Files that can be searched now. */
@@ -47,23 +51,22 @@ export function libraryQuery(question: string, turns: ChatTurn[], tries = 0, pat
 const plain = ({ head, text, rows, page, file }: LibraryHit): Passage => ({ head, text, ...(rows ? { rows } : {}), page, file });
 
 /**
- * The 4B models on the Snapdragon NPU often say of the right passage that it has no answer. Asked
- * about three passages instead of eight they do so less, each with the words that suit it. Tried
- * there with 77 questions that have an answer and 28 that have none, right and wrong:
- * - Qwen3 4B from AI Hub, in English: 54 and 4 instead of 45 and 6. Its GGUF: 65 and 2 instead of 67
- *   and 5, and half a second less.
- * - Qwen3 VL 4B from AI Hub, in Korean with one more rule: 43 and 7 instead of 28 and 8. In English it
- *   got no better.
+ * The 4B models on the Snapdragon NPU often say of the right passage that it has no answer. Each does
+ * so less when asked in the way that suits it. Tried there with 77 questions that have an answer and
+ * 28 that have none, right and wrong:
+ * - Qwen3 4B from AI Hub, in English about three passages: 54 and 4 instead of 45 and 6. Its GGUF: 65
+ *   and 2 instead of 67 and 5, and half a second less.
+ * - Qwen3 VL 4B from AI Hub, first which passage has the answer and then about that one alone: 51 and
+ *   3 instead of 28 and 8. In English it got no better, and with longer rules it repeated them.
  * For the 28 they made up 3 answers at most. Other models have not been tried and are asked as before.
  */
-export function briefWay(target: TargetMode, model: string): "english" | "korean" | null {
+export function briefWay(target: TargetMode, model: string): "english" | "pick" | null {
   if (target !== "wos") return null;
-  return /qwen3[-_ ]4b/i.test(model) ? "english" : /qwen3[-_ ]vl[-_ ]4b/i.test(model) ? "korean" : null;
+  return /qwen3[-_ ]4b/i.test(model) ? "english" : /qwen3[-_ ]vl[-_ ]4b/i.test(model) ? "pick" : null;
 }
 
-/** Goes in front of the rule about passages without an answer. */
-const SAME_THING = '- 문단의 말이 질문의 말과 달라도 뜻이 통하면 그것이 답입니다. 예를 들어 "벌금"을 물었고 문단에 "위약금"이 있으면 그것으로 답하세요.\n';
-const NO_ANSWER = "- 문단에 답이 없으면";
+/** Only questions in Korean were tried, and asked again the model is to read further. */
+const isBrief = (question: string, tries: number) => !tries && taskOf(question) === "ask" && /[가-힣]/.test(question);
 
 const ENGLISH = {
   system:
@@ -88,13 +91,13 @@ export function libraryRequest(found: LibraryFound, question: string, nCtx: numb
   const leftOut: string[] = [];
   const line = (s: string) => s.replace(/\s+/g, " ").replace(/\[(\d+)\]/g, "($1)");
   const task = taskOf(question);
-  const brief = !tries && task === "ask" && /[가-힣]/.test(question) ? way : null;
+  const brief = way === "english" && isBrief(question, tries);
   const read = brief ? hits.slice(0, FEW) : hits;
-  const passages = read.map((h, i) => {
+  const blocks = read.map((h, i) => {
     const head = [t.document + line(h.title), line(h.head)].filter(Boolean).join(" › ");
     return `[${i + 1}] ${head}\n${forModel(h, leftOut)}`;
   });
-  const body = passages.join("\n\n");
+  const body = blocks.join("\n\n");
   const document: AttachedDocument = {
     name: t.name,
     title: read.map((h) => h.title).join("\n"),
@@ -105,17 +108,58 @@ export function libraryRequest(found: LibraryFound, question: string, nCtx: numb
     unreadPages: [],
     passages: read.map(plain),
   };
-  const rule = brief === "korean" ? rules.ask.replace(NO_ANSWER, SAME_THING + NO_ANSWER) : rules[task];
   return {
-    system: brief === "english" ? ENGLISH.system : t.system,
-    prompt: brief === "english" ? ENGLISH.prompt(body, question) : `${open}\n${body}\n${close}\n\n${ask}${question}\n\n${rule}`,
+    system: brief ? ENGLISH.system : t.system,
+    prompt: brief ? ENGLISH.prompt(body, question) : `${open}\n${body}\n${close}\n\n${ask}${question}\n\n${rules[task]}`,
     document,
     question,
     task,
     shown: read.map((_, i) => i),
     leftOut,
     hits,
+    blocks,
   };
+}
+
+/** Passages to pick one from. */
+const PICK_FROM = 5;
+
+/**
+ * Asks which passage has the answer, or null when the question is not asked that way.
+ *
+ * @param about the question with what it goes on from, as it was searched for
+ */
+export function whichPassage(request: LibraryRequest, about: string, tries: number): { system: string; prompt: string } | null {
+  if (!isBrief(request.question, tries) || !request.blocks.length) return null;
+  const passages = request.blocks.slice(0, PICK_FROM).join("\n\n");
+  return {
+    system: ENGLISH.system,
+    prompt: `<passages>\n${passages}\n</passages>\n\nQuestion: ${about}\n\nWhich passage answers the question? It may use other words, or another language. Reply only with its number, or 0 if none does.`,
+  };
+}
+
+/** The request about the passage that was picked, alone. Null when the reply names none. */
+export function aboutPassage(request: LibraryRequest, reply: string): LibraryRequest | null {
+  const at = Number(reply.match(/\d+/)?.[0] ?? 0) - 1;
+  const hit = at < PICK_FROM ? request.hits[at] : undefined;
+  if (!hit) return null;
+  const { open, close, question: ask } = wording(request.question);
+  const leftOut: string[] = [];
+  forModel(hit, leftOut);
+  return {
+    ...request,
+    prompt: `${open}\n${request.blocks[at]}\n${close}\n\n${ask}${request.question}\n\n위 문단의 내용으로 질문에 한두 문장으로 답하세요. 금액, 날짜, 조건은 문단에 적힌 그대로 쓰세요.`,
+    document: { ...request.document, title: hit.title, passages: [plain(hit)] },
+    shown: [0],
+    leftOut,
+    picked: true,
+  };
+}
+
+/** A reply about a picked passage was not asked for its number, so it is put there. */
+export function withPicked(request: LibraryRequest, answer: string): string {
+  const text = withoutCitations(answer).trim();
+  return !request.picked || saysNotThere(answer, request.question) ? answer : `${text} [1]`.trim();
 }
 
 /** What to reply without asking the model when no document has anything like the question. */

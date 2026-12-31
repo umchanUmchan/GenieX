@@ -8,6 +8,8 @@ const fake = vi.hoisted(() => ({
   saved: [] as MessageRow[],
   found: { hits: [], byMeaning: true } as LibraryFound,
   reply: "",
+  /** Replies to give before that one. */
+  first: [] as string[],
   /** Runs while the documents are searched. */
   during: async () => {},
 }));
@@ -28,7 +30,7 @@ vi.mock("../lib/tauri", async (original) => ({
   },
   streamChat: async (_target: string, request: ChatRequestPayload, onChunk: (c: StreamChunk) => void) => {
     fake.asked.push(request);
-    onChunk({ token: fake.reply, reasoning: "", done: true } as StreamChunk);
+    onChunk({ token: fake.first.shift() ?? fake.reply, reasoning: "", done: true } as StreamChunk);
   },
 }));
 
@@ -40,7 +42,7 @@ const hit = { head: "보안", text: "잃어버리면 24시간 이내에 알린�
 const folder = { id: 1, path: "C:\\업무", name: "업무", paused: false, missing: false, total: 414, read: 414, failed: 2, understood: 412 };
 
 beforeEach(() => {
-  Object.assign(fake, { asked: [], searched: [], saved: [], reply: "24시간 이내입니다. [1]", found: { hits: [hit], byMeaning: true }, during: async () => {} });
+  Object.assign(fake, { asked: [], first: [], searched: [], saved: [], reply: "24시간 이내입니다. [1]", found: { hits: [hit], byMeaning: true }, during: async () => {} });
   useLibraryStore.setState({ status: { folders: [folder] } as unknown as LibraryStatus });
   useStudioStore.setState({ turns: [], activeSessionId: null, document: null, library: true, backendMode: "live", target: "x64", contextLength: 4096 });
 });
@@ -63,6 +65,26 @@ it("searches first, then asks the model with what was found", async () => {
   expect(studio().library).toBe(false);
   await studio().openSession(id);
   expect(studio().library).toBe(true);
+});
+
+it("lets Qwen3-VL on Snapdragon first pick the passage", async () => {
+  useStudioStore.setState({ target: "wos", activeModelId: "qualcomm/Qwen3-VL-4B-Instruct" });
+  const lease = { ...hit, text: "월세는 65만 원이다.", title: "계약서", file: { ...file, name: "계약서.docx", path: "C:\\업무\\계약서.docx" } };
+  fake.found = { hits: [lease, hit], byMeaning: true };
+  Object.assign(fake, { first: ["2"], reply: "24시간 이내입니다." });
+  await studio().sendPrompt("노트북을 잃어버리면?");
+  expect(fake.asked).toHaveLength(2);
+  expect(fake.asked[0]).toMatchObject({ temperature: 0, maxTokens: 6 });
+  expect(fake.asked[1].prompt).not.toContain("월세");
+  expect(studio().turns[1]).toMatchObject({ content: "24시간 이내입니다. [1]", sources: { basis: "cited", passages: [{ n: 1, file }] } });
+
+  // None of them: the reply is known, and the closest passages are shown.
+  fake.first = ["0"];
+  await studio().sendPrompt("회사 주차비는 얼마인가요?");
+  expect(fake.asked).toHaveLength(3);
+  expect(studio().turns[3]).toMatchObject({ content: "문서에 없습니다.", sources: { basis: "missing" } });
+  expect(studio().turns[3].sources?.passages).toHaveLength(2);
+  expect(studio().isStreaming).toBe(false);
 });
 
 it("does not ask the model when nothing was found", async () => {
