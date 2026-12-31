@@ -24,6 +24,7 @@ import type {
   MatrixRow,
   RunRow,
   TelemetrySample,
+  UsageTotals,
   AiHubInstallResult,
   BridgeStatus,
   CatalogEntry,
@@ -597,6 +598,11 @@ export async function captureScreen(): Promise<Screenshot> {
 export async function telemetrySample(target: TargetMode): Promise<TelemetrySample> {
   if (!isTauri()) throw new Error(NEEDS_TAURI);
   return invoke<TelemetrySample>("telemetry_sample", { target });
+}
+
+export async function usageTotals(): Promise<UsageTotals> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<UsageTotals>("usage_totals");
 }
 
 export async function runSave(run: RunRow): Promise<void> {

@@ -570,6 +570,16 @@ export interface EngineMemory {
   layersOffloaded: [number, number] | null;
 }
 
+/** Running totals of the PC; two readings give what was used in between. Null: not measured here. */
+export interface UsageTotals {
+  /** Energy of the whole PC, and the clock of the meter that counts it. */
+  energyJ: number | null;
+  meterMs: number | null;
+  cpuIdleMs: number | null;
+  cpuAllMs: number | null;
+  onBattery: boolean;
+}
+
 export interface TelemetrySample {
   tsMs: number;
   appRssMb: number;

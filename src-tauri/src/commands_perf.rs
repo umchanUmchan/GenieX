@@ -163,6 +163,50 @@ pub async fn telemetry_sample(
     })
 }
 
+/// The PC's running totals. Two readings give what was used in between.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageTotals {
+    /// Energy of the whole PC and the meter's clock; `None` where the PC does not measure it.
+    pub energy_j: Option<f64>,
+    pub meter_ms: Option<f64>,
+    /// Processor time of all cores, idle and in all; `None` when Windows does not say.
+    pub cpu_idle_ms: Option<f64>,
+    pub cpu_all_ms: Option<f64>,
+    pub on_battery: bool,
+}
+
+#[cfg(windows)]
+fn cpu_totals() -> Option<(f64, f64)> {
+    use windows::Win32::Foundation::FILETIME;
+    use windows::Win32::System::Threading::GetSystemTimes;
+    let (mut idle, mut kernel, mut user) = (FILETIME::default(), FILETIME::default(), FILETIME::default());
+    unsafe { GetSystemTimes(Some(&mut idle), Some(&mut kernel), Some(&mut user)) }.ok()?;
+    let ms = |t: FILETIME| (((t.dwHighDateTime as u64) << 32) | t.dwLowDateTime as u64) as f64 / 10_000.0;
+    // Kernel time includes the idle time.
+    Some((ms(idle), ms(kernel) + ms(user)))
+}
+
+#[cfg(not(windows))]
+fn cpu_totals() -> Option<(f64, f64)> {
+    None
+}
+
+#[tauri::command]
+pub async fn usage_totals() -> UsageTotals {
+    static METER: std::sync::LazyLock<std::sync::Mutex<pdh::EnergyMeter>> =
+        std::sync::LazyLock::new(|| std::sync::Mutex::new(pdh::EnergyMeter::open()));
+    let energy = METER.lock().ok().and_then(|mut m| m.read());
+    let cpu = cpu_totals();
+    UsageTotals {
+        energy_j: energy.map(|e| e.0),
+        meter_ms: energy.map(|e| e.1),
+        cpu_idle_ms: cpu.map(|c| c.0),
+        cpu_all_ms: cpu.map(|c| c.1),
+        on_battery: crate::library::embed::on_battery(),
+    }
+}
+
 // ---- run history ------------------------------------------------------------------
 
 #[tauri::command]

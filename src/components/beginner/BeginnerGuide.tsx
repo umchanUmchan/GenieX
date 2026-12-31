@@ -2,6 +2,7 @@ import { Check, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { useStudioStore } from "../../stores/useStudioStore";
 import { bigPlain, bigPrimary, card, InstallButton } from "./ui";
+import { NpuCompare } from "./NpuCompare";
 import { useBeginnerText } from "./useBeginnerText";
 import { useSetupStage } from "./useSetupStage";
 
@@ -54,6 +55,7 @@ export function BeginnerGuide({ onExample }: { onExample: (text: string) => void
               </button>
             ))}
           </div>
+          <NpuCompare />
         </div>
       </div>
     );

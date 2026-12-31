@@ -8,7 +8,7 @@ use crate::runtime::backend::{ChatRequest, InferenceBackend};
 use crate::runtime::geniex_cli::{self, HubModel, PullSpec};
 use crate::runtime::geniex_local::GeniexLocalAdapter;
 use crate::runtime::InstallProgress;
-use crate::AppState;
+use crate::{unless_cancelled, AppState};
 use serde::Serialize;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -463,7 +463,8 @@ pub async fn load_model(state: State<'_, AppState>, target: String, request: Cha
         other => return Err(format!("unknown target \"{other}\"")),
     };
     let started = Instant::now();
-    backend.ensure_ready(&request).await?;
+    // An engine that hangs answers after ten minutes at the earliest, so Stop has to work here.
+    unless_cancelled(&state.stop_loads, backend.ensure_ready(&request)).await.ok_or("cancelled")??;
     Ok(LoadInfo { badge: backend.badge(&request), load_ms: started.elapsed().as_millis() as u64 })
 }
 

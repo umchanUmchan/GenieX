@@ -92,8 +92,11 @@ pub fn with_device(mut x: ServeExtras, device: ComputeDevice) -> ServeExtras {
         ComputeDevice::Cpu => {
             if let Some(i) = listed {
                 x.serve_args.drain(i..i + 2);
-                x.env.retain(|(k, _)| k != "GGML_HEXAGON_DEVICES");
             }
+            // llama.cpp opens the NPU even for the CPU. If the NPU hangs, that ends the engine, and
+            // opening it may be what makes it hang. "none" names no device; 0 would count as 1.
+            x.env.retain(|(k, _)| k != "GGML_HEXAGON_DEVICES");
+            x.env.push(("GGML_HEXAGON_DEVICES".into(), "none".into()));
             x.serve_args.extend(["--compute".into(), "cpu".into()]);
             // The picture encoder has its own setting. As a variable, because a CLI too old to
             // know it would refuse the flag.
@@ -168,7 +171,7 @@ mod tests {
         assert_eq!(with_device(four(), ComputeDevice::Npu), four());
         for x in [with_device(plain(), ComputeDevice::Cpu), with_device(four(), ComputeDevice::Cpu)] {
             assert_eq!(x.serve_args, ["--compute", "cpu"]);
-            assert_eq!(x.env, [("GENIEX_VIT_COMPUTE".to_string(), "CPU".to_string())]);
+            assert_eq!(x.env, [("GGML_HEXAGON_DEVICES", "none"), ("GENIEX_VIT_COMPUTE", "CPU")].map(|(k, v)| (k.to_string(), v.to_string())));
         }
     }
 

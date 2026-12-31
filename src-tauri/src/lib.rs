@@ -47,6 +47,8 @@ struct AppState {
     library: Arc<Library>,
     /// One entry per in-flight chat stream (the Arena runs two at once); Stop cancels all of them.
     cancel: std::sync::Mutex<Vec<(u64, Arc<Notify>)>>,
+    /// Wakes the model loads that Stop has to end. Only waiters hear it: it is never kept for later.
+    stop_loads: Notify,
     transfer: commands_store::TransferSlot,
     telemetry: tokio::sync::Mutex<commands_perf::TelemetryState>,
     /// Held while a benchmark runs.
@@ -256,6 +258,7 @@ fn cancel_chat(state: State<'_, AppState>) {
     for (_, n) in state.cancel.lock().unwrap().iter() {
         n.notify_one();
     }
+    state.stop_loads.notify_waiters();
 }
 
 // ---- runtime setup / status -----------------------------------------------
@@ -465,6 +468,7 @@ pub fn run() {
                 storage,
                 library: library.clone(),
                 cancel: std::sync::Mutex::new(Vec::new()),
+                stop_loads: Notify::new(),
                 transfer: commands_store::TransferSlot::new(),
                 telemetry: tokio::sync::Mutex::new(commands_perf::TelemetryState::new()),
                 bench: tokio::sync::Mutex::new(()),
@@ -493,6 +497,7 @@ pub fn run() {
             commands_media::stt_transcribe,
             commands_media::capture_screen,
             commands_perf::telemetry_sample,
+            commands_perf::usage_totals,
             commands_perf::run_save,
             commands_perf::run_list,
             commands_perf::run_delete,
