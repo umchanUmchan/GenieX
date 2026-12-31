@@ -45,7 +45,7 @@ import {
   withoutDocumentQuestions,
 } from "../lib/pictureAgain";
 import { aboutOther, AGAIN_TEMPERATURE, hasPicture, lastQuestion } from "../lib/askAgain";
-import { asksBriefly, libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, searchable, type LibraryRequest } from "../lib/library";
+import { briefWay, libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, searchable, type LibraryRequest } from "../lib/library";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
 import { useLibraryStore } from "./useLibraryStore";
@@ -693,7 +693,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     };
     try {
       if (inLibrary) {
-        about = libraryRequest(await librarySearch(libraryQuery(clean, past, tries)), clean, state.contextLength, tries, asksBriefly(target, activeModelId));
+        about = libraryRequest(await librarySearch(libraryQuery(clean, past, tries)), clean, state.contextLength, tries, briefWay(target, activeModelId));
       } else if (doc) {
         // "내 문서" may know this file, and then finds more in it than its words show.
         const search = doc.path && !fits(doc, state.contextLength) && backendMode === "live";
