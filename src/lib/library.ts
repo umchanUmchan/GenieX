@@ -51,8 +51,8 @@ const plain = ({ head, text, rows, page, file }: LibraryHit): Passage => ({ head
  * The 4B models on the Snapdragon NPU often say of the right passage that it has no answer. Tried
  * there with 77 questions that have one and 28 that have none, asked in English about three passages
  * instead of in Korean about eight. Qwen3 4B from AI Hub: 54 right instead of 45, and 4 wrong instead
- * of 6; its GGUF: 67 right both ways, and 2 wrong instead of 5. Made up for the 28: 2 and 3, as before
- * or one less.
+ * of 6; its GGUF: 65 right instead of 67, and 2 wrong instead of 5. Made up for the 28: 2 and 3, as
+ * before or one less. It also takes half a second less.
  */
 export const asksBriefly = (target: TargetMode, model: string) => target === "wos" && !isOneForAll(model);
 
