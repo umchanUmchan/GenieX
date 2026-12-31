@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LibraryFound, LibraryHit } from "../types/studio";
 import { attachDocument, linkCitations, quoteFor } from "./document";
-import { aboutPassage, briefWay, libraryQuery, libraryRequest, librarySources, placesIn, whichPassage, withPicked } from "./library";
+import { asksBriefly, libraryQuery, libraryRequest, librarySources, placesIn } from "./library";
 
 const hit = (name: string, text: string, closeness: number | null = 0.5, more: Partial<LibraryHit> = {}): LibraryHit => ({
   head: "제3조",
@@ -21,12 +21,11 @@ const RULES = hit("취업규칙.pdf", "연차는 15일이다.", 0.3);
 
 describe("a question about 내 문서", () => {
   it("is asked briefly on the Snapdragon NPU", () => {
-    for (const id of ["qualcomm/Qwen3-4B-Instruct-2507", "unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_0"]) expect(briefWay("wos", id)).toBe("english");
-    expect(briefWay("wos", "qualcomm/Qwen3-VL-4B-Instruct")).toBe("pick");
-    for (const id of ["unsloth/Qwen3.5-4B-GGUF:Q4_0", "qualcomm/Gemma-4-E4B-it", "unsloth/Qwen3-14B-GGUF"]) expect(briefWay("wos", id)).toBeNull();
-    for (const target of ["x64", "remote"] as const) expect(briefWay(target, "unsloth/Qwen3-4B-GGUF")).toBeNull();
+    for (const id of ["qualcomm/Qwen3-4B-Instruct-2507", "unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_0"]) expect(asksBriefly("wos", id)).toBe(true);
+    for (const id of ["qualcomm/Qwen3-VL-4B-Instruct", "unsloth/Qwen3.5-4B-GGUF:Q4_0", "qualcomm/Gemma-4-E4B-it", "unsloth/Qwen3-14B-GGUF"]) expect(asksBriefly("wos", id)).toBe(false);
+    for (const target of ["x64", "remote"] as const) expect(asksBriefly(target, "unsloth/Qwen3-4B-GGUF")).toBe(false);
     const four = found(LEASE, OLD, RULES, hit("d.txt", "끝", 0.61));
-    const brief = libraryRequest(four, "월세는 얼마야?", 4096, 0, "english");
+    const brief = libraryRequest(four, "월세는 얼마야?", 4096, 0, true);
     expect(brief.shown).toEqual([0, 1, 2]);
     expect(brief.prompt).toContain("[2] 문서: 2024 임대 계약서 › 제3조\n월세는 1,320,000원이다.");
     expect(brief.prompt).toContain('Question: 월세는 얼마야?');
@@ -34,28 +33,10 @@ describe("a question about 내 문서", () => {
     // It can still be named as another file that was found.
     expect(librarySources(brief, "1,540,000원입니다. [1]").library?.others.map((p) => p.file?.name)).toEqual(["2024 임대 계약서.docx", "d.txt"]);
     // Asked again it reads further, and the rest is not a short question in Korean.
-    const plain = (q: string, tries: number) => expect(libraryRequest(four, q, 4096, tries, "english")).toEqual(libraryRequest(four, q, 4096, tries));
+    const plain = (q: string, tries: number) => expect(libraryRequest(four, q, 4096, tries, true)).toEqual(libraryRequest(four, q, 4096, tries));
     plain("월세는 얼마야?", 1);
     plain("월세 문서 요약해 줘", 0);
     plain("How much is the rent?", 0);
-  });
-
-  it("can be asked about one passage that the model picks first", () => {
-    const all = libraryRequest(found(LEASE, OLD, RULES), "월세는 얼마야?", 4096, 0, "pick");
-    expect(all).toEqual(libraryRequest(found(LEASE, OLD, RULES), "월세는 얼마야?", 4096));
-    expect(whichPassage(all, "작년 계약서 월세는 얼마야?", 0)?.prompt).toMatch(/\[3\] 문서: 취업규칙[^]*Question: 작년 계약서 월세는 얼마야\?/);
-    expect(whichPassage(all, "월세는 얼마야?", 1)).toBeNull();
-    for (const none of ["0", "", "없음", "4", "9"]) expect(aboutPassage(all, none), none).toBeNull();
-    const one = aboutPassage(all, "[2]")!;
-    expect(one.prompt).toContain("1,320,000원");
-    expect(one.prompt).not.toContain("1,540,000원");
-    // The number the passage had among the others means nothing any more.
-    for (const reply of ["1,320,000원입니다.", "1,320,000원입니다. [2]"]) expect(withPicked(one, reply)).toBe("1,320,000원입니다. [1]");
-    expect(withPicked(one, "문서에 없습니다.")).toBe("문서에 없습니다.");
-    expect(withPicked(all, "1,540,000원입니다. [2]")).toBe("1,540,000원입니다. [2]");
-    const sources = librarySources(one, "1,320,000원입니다. [1]");
-    expect(sources).toMatchObject({ basis: "cited", passages: [{ n: 1, file: { name: "2024 임대 계약서.docx" } }] });
-    expect(sources.library?.others.map((p) => p.file?.name)).toEqual(["임대 계약서.docx"]);
   });
 
   it("shows the model which document each passage is from", () => {

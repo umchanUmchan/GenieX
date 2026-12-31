@@ -45,7 +45,7 @@ import {
   withoutDocumentQuestions,
 } from "../lib/pictureAgain";
 import { aboutOther, AGAIN_TEMPERATURE, hasPicture, lastQuestion } from "../lib/askAgain";
-import { aboutPassage, briefWay, libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, searchable, whichPassage, withPicked, type LibraryRequest } from "../lib/library";
+import { asksBriefly, libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, searchable, type LibraryRequest } from "../lib/library";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
 import { useLibraryStore } from "./useLibraryStore";
@@ -652,7 +652,6 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     let sent: ChatRequestPayload | undefined;
     let about: DocumentRequest | LibraryRequest | null = null;
     let fromPicture = false;
-    let nothing = false;
     const patch = (change: Partial<ChatTurn>) => set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, ...change } : t)) }));
     /** The reply to a question of the app's own, which the user does not see. Null when it failed. */
     const askQuietly = async (request: ChatRequestPayload): Promise<string | null> => {
@@ -674,7 +673,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       } catch (err) {
         failed = String(err);
       }
-      if (failed) get().appendLog("orchestrator", `A question of the app itself failed: ${failed}`);
+      if (failed) get().appendLog("orchestrator", `Looking at the picture failed: ${failed}`);
       return failed || stopPressed ? null : answer;
     };
     /** A question that follows one about a picture, when the documents had no answer to it. */
@@ -694,30 +693,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     };
     try {
       if (inLibrary) {
-        const way = briefWay(target, activeModelId);
-        const query = libraryQuery(clean, past, tries);
-        const all = libraryRequest(await librarySearch(query), clean, state.contextLength, tries, way);
-        about = all;
-        const which = way === "pick" && backendMode === "live" && !stopPressed ? whichPassage(all, query.question, tries) : null;
-        const said = which && (await askQuietly({
-          model: activeModelId,
-          prompt: which.prompt,
-          history: [{ role: "system", content: which.system }],
-          images: [],
-          audios: [],
-          temperature: 0,
-          maxTokens: 6,
-          nCtx: state.contextLength,
-          powerMode: state.powerMode,
-          enableThink: false,
-          device: requestDevice(state, target, activeModelId),
-        }));
-        // When that failed, all of them are asked about.
-        if (typeof said === "string") {
-          const one = aboutPassage(all, splitAnswer(said));
-          about = one ?? all;
-          nothing = !one;
-        }
+        about = libraryRequest(await librarySearch(libraryQuery(clean, past, tries)), clean, state.contextLength, tries, asksBriefly(target, activeModelId));
       } else if (doc) {
         // "내 문서" may know this file, and then finds more in it than its words show.
         const search = doc.path && !fits(doc, state.contextLength) && backendMode === "live";
@@ -731,7 +707,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
       if (stopPressed) {
         // Stopped while the documents were searched: the model is not asked.
-      } else if (inLibrary && about && (nothing || !about.shown.length)) {
+      } else if (inLibrary && about && !about.shown.length) {
         set((s) => ({
           turns: s.turns.map((t) => (t.id === assistantId ? { ...t, content: nothingFound(clean), engineBadge: "My_Docs" } : t)),
         }));
@@ -830,8 +806,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       if (about && fromPicture) {
         patch({ sources: fromPictureSources(about) });
       } else if (about && reply?.content.trim()) {
-        const told = "hits" in about ? withPicked(about, reply.content) : reply.content;
-        const content = quoteFor(about, splitAnswer(told)) ?? told;
+        const content = quoteFor(about, splitAnswer(reply.content)) ?? reply.content;
         const found = "hits" in about ? librarySources(about, splitAnswer(content)) : answerSources(about, splitAnswer(content));
         const sources = past.some(hasPicture) ? sourcesBesidePicture(found, clean, splitAnswer(content)) : found;
         set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, content, sources } : t)) }));
