@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LibraryFound, LibraryHit } from "../types/studio";
 import { attachDocument, linkCitations, quoteFor } from "./document";
-import { libraryQuery, libraryRequest, librarySources, placesIn } from "./library";
+import { asksBriefly, libraryQuery, libraryRequest, librarySources, placesIn } from "./library";
 
 const hit = (name: string, text: string, closeness: number | null = 0.5, more: Partial<LibraryHit> = {}): LibraryHit => ({
   head: "제3조",
@@ -20,6 +20,25 @@ const OLD = hit("2024 임대 계약서.docx", "월세는 1,320,000원이다.", 0
 const RULES = hit("취업규칙.pdf", "연차는 15일이다.", 0.3);
 
 describe("a question about 내 문서", () => {
+  it("is asked briefly on the Snapdragon NPU", () => {
+    expect(asksBriefly("wos", "qualcomm/Qwen3-4B-Instruct-2507")).toBe(true);
+    expect(asksBriefly("wos", "unsloth/Qwen3.5-4B-GGUF")).toBe(false);
+    expect(asksBriefly("x64", "unsloth/Qwen3-4B-GGUF")).toBe(false);
+    const four = found(LEASE, OLD, RULES, hit("d.txt", "끝", 0.61));
+    const brief = libraryRequest(four, "월세는 얼마야?", 4096, 0, true);
+    expect(brief.shown).toEqual([0, 1, 2]);
+    expect(brief.prompt).toContain("[2] 문서: 2024 임대 계약서 › 제3조\n월세는 1,320,000원이다.");
+    expect(brief.prompt).toContain('Question: 월세는 얼마야?');
+    expect(brief.prompt).not.toContain("d.txt");
+    // It can still be named as another file that was found.
+    expect(librarySources(brief, "1,540,000원입니다. [1]").library?.others.map((p) => p.file?.name)).toEqual(["2024 임대 계약서.docx", "d.txt"]);
+    // Asked again it reads further, and the rest is not a short question in Korean.
+    const plain = (q: string, tries: number) => expect(libraryRequest(four, q, 4096, tries, true)).toEqual(libraryRequest(four, q, 4096, tries));
+    plain("월세는 얼마야?", 1);
+    plain("월세 문서 요약해 줘", 0);
+    plain("How much is the rent?", 0);
+  });
+
   it("shows the model which document each passage is from", () => {
     const { prompt, system, shown } = libraryRequest(found(LEASE, OLD, RULES), "월세는 얼마야?", 4096);
     expect(shown).toEqual([0, 1, 2]);

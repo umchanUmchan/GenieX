@@ -226,6 +226,8 @@ export function taskOf(prompt: string): DocumentTask {
   if (/요약\s*(해|하|좀|부탁|$)|간추려|핵심만|(무슨|어떤)\s*(내용|문서)|\b(summar(y|i[sz]e)|key points|tl;?dr)\b/i.test(prompt)) {
     return "summary";
   }
+  // "누가 고쳐 주나요?" asks who does it.
+  if (/누가.*(주나요|주는|주죠|줍니까|줘요?\s*\?)/.test(prompt)) return "ask";
   if (/(써|작성해|만들어|번역해|고쳐)\s*(줘|주|줄|봐)|답장|\b(write|draft|translate|rewrite)\b/i.test(prompt)) return "write";
   return "ask";
 }
