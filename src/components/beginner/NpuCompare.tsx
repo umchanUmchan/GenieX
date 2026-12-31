@@ -67,7 +67,7 @@ function Details({ c, t }: { c: Comparison; t: BeginnerText["compare"] }) {
 /** What the NPU of this PC is good for, measured here. Nothing on a PC that has none to use. */
 export function NpuCompare() {
   const t = useBeginnerText().compare;
-  const { step, seconds, result, error, stuck, run } = useCompareStore();
+  const { step, seconds, result, error, ended, stuck, run } = useCompareStore();
   const [open, setOpen] = useState(false);
   const model = useStudioStore((s) => (s.backendMode === "live" ? modelToCompare(s) : null));
   const busy = useStudioStore((s) => s.isStreaming);
@@ -102,6 +102,7 @@ export function NpuCompare() {
             </p>
           )}
           {step && <p className="text-[13px] text-muted">{t.stopNote}</p>}
+          {ended && !step && <p className="text-[13px] text-warn">{t[ended]}</p>}
           {error && !step && <p className="text-[13px] text-warn break-words">{t.failed(error)}</p>}
         </div>
       </div>

@@ -173,6 +173,7 @@ pub struct UsageTotals {
     /// Processor time of all cores, idle and in all; `None` when Windows does not say.
     pub cpu_idle_ms: Option<f64>,
     pub cpu_all_ms: Option<f64>,
+    pub on_battery: bool,
 }
 
 #[cfg(windows)]
@@ -197,7 +198,13 @@ pub async fn usage_totals() -> UsageTotals {
         std::sync::LazyLock::new(|| std::sync::Mutex::new(pdh::EnergyMeter::open()));
     let energy = METER.lock().ok().and_then(|mut m| m.read());
     let cpu = cpu_totals();
-    UsageTotals { energy_j: energy.map(|e| e.0), meter_ms: energy.map(|e| e.1), cpu_idle_ms: cpu.map(|c| c.0), cpu_all_ms: cpu.map(|c| c.1) }
+    UsageTotals {
+        energy_j: energy.map(|e| e.0),
+        meter_ms: energy.map(|e| e.1),
+        cpu_idle_ms: cpu.map(|c| c.0),
+        cpu_all_ms: cpu.map(|c| c.1),
+        on_battery: crate::library::embed::on_battery(),
+    }
 }
 
 // ---- run history ------------------------------------------------------------------

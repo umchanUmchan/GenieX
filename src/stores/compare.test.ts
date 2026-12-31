@@ -9,11 +9,12 @@ const engine = vi.hoisted(() => ({
   /** What opening the chat's model does; `stop` is the app's own Stop. */
   opens: async () => {},
   stop: () => {},
+  battery: false,
 }));
 
 vi.mock("../lib/tauri", async (original) => ({
   ...(await original<typeof import("../lib/tauri")>()),
-  usageTotals: async () => ({ energyJ: null, meterMs: null, cpuIdleMs: null, cpuAllMs: null }),
+  usageTotals: async () => ({ energyJ: null, meterMs: null, cpuIdleMs: null, cpuAllMs: null, onBattery: engine.battery }),
   cancelChat: async () => engine.stop(),
   loadModel: async (_target: string, request: ChatRequestPayload) => {
     engine.loaded.push(request);
@@ -28,12 +29,12 @@ vi.mock("../lib/tauri", async (original) => ({
 }));
 
 const { useStudioStore } = await import("./useStudioStore");
-const { BACK_LIMIT_MS, useCompareStore } = await import("./useCompareStore");
+const { BACK_LIMIT_MS, SIDE_LIMIT_MS, useCompareStore } = await import("./useCompareStore");
 const compare = () => useCompareStore.getState();
 
 beforeEach(() => {
-  Object.assign(engine, { asked: [], loaded: [], during: async () => {}, error: null, opens: async () => {}, stop: () => {} });
-  useCompareStore.setState({ step: null, npu: null, result: null, error: null, stuck: null });
+  Object.assign(engine, { asked: [], loaded: [], during: async () => {}, error: null, opens: async () => {}, stop: () => {}, battery: false });
+  useCompareStore.setState({ step: null, npu: null, result: null, error: null, ended: null, stuck: null });
   useStudioStore.setState({
     backendMode: "live",
     target: "wos",
@@ -133,4 +134,48 @@ it("blames the NPU for a load it failed at, not for one the app refused", async 
   engine.opens = () => Promise.reject("warm-up request failed: connection closed");
   await compare().run();
   expect(compare().stuck).toBe("now");
+});
+
+it("asks for the charger before it touches the engine", async () => {
+  engine.battery = true;
+  await compare().run();
+  expect(engine.asked).toHaveLength(0);
+  expect(engine.loaded).toHaveLength(0);
+  expect(compare()).toMatchObject({ step: null, ended: "battery", error: null });
+  expect(useStudioStore.getState().isStreaming).toBe(false);
+  engine.battery = false;
+  await compare().run();
+  expect(compare().ended).toBeNull();
+  expect(compare().result).not.toBeNull();
+});
+
+it("ends when the charger is pulled out, and gives the chat its model back", async () => {
+  engine.during = async (r) => {
+    if (r.device !== "cpu" || r.maxTokens !== 100) return;
+    engine.battery = true;
+    await new Promise<void>((end) => (engine.stop = end));
+  };
+  await compare().run();
+  expect(compare()).toMatchObject({ step: null, ended: "battery", error: null, result: null, stuck: null });
+  expect(engine.loaded).toHaveLength(1);
+});
+
+it("does not wait for a side that takes minutes, wherever it hangs", async () => {
+  for (const tokens of [8, 100]) {
+    vi.useFakeTimers();
+    try {
+      engine.loaded = [];
+      engine.during = async (r) => {
+        if (r.device === "cpu" && r.maxTokens === tokens) await new Promise<void>((end) => (engine.stop = end));
+      };
+      const run = compare().run();
+      await vi.advanceTimersByTimeAsync(SIDE_LIMIT_MS);
+      await run;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(compare()).toMatchObject({ step: null, ended: "slow", error: null, result: null, stuck: null });
+    expect(engine.loaded).toHaveLength(1);
+    expect(useStudioStore.getState().isStreaming).toBe(false);
+  }
 });

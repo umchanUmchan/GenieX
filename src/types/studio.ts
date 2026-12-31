@@ -577,6 +577,7 @@ export interface UsageTotals {
   meterMs: number | null;
   cpuIdleMs: number | null;
   cpuAllMs: number | null;
+  onBattery: boolean;
 }
 
 export interface TelemetrySample {

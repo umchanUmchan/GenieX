@@ -33,7 +33,7 @@ describe("the model to compare with", () => {
   });
 });
 
-const at = (energyJ: number | null, meterMs: number | null, cpuIdleMs: number | null = 0, cpuAllMs: number | null = 0): UsageTotals => ({ energyJ, meterMs, cpuIdleMs, cpuAllMs });
+const at = (energyJ: number | null, meterMs: number | null, cpuIdleMs: number | null = 0, cpuAllMs: number | null = 0): UsageTotals => ({ energyJ, meterMs, cpuIdleMs, cpuAllMs, onBattery: false });
 
 describe("what was used in between", () => {
   it("goes by the meter's own clock, which moves once a second", () => {

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { arenaSignal, makeRunOnce } from "../lib/arenaRunner";
+import { arenaSignal, makeRunOnce, stopArena } from "../lib/arenaRunner";
 import { COMPARE_PROMPT, loadComparison, MIN_CONTEXT, modelToCompare, rememberStuck, REPLY_TOKENS, saveComparison, usage, wasStuck, type Comparison, type Side, type SideResult } from "../lib/compare";
 import { requestDevice } from "../lib/device";
 import { cancelChat, loadModel, usageTotals } from "../lib/tauri";
@@ -12,6 +12,12 @@ export interface CompareStep {
   phase: "load" | "answer" | "back";
 }
 
+/**
+ * `battery`: the CPU of the Snapdragon test PC then wrote less than one token in 10 seconds, against
+ * 4 to 21 in one second when plugged in. `slow`: a side was not done within `SIDE_LIMIT_MS`.
+ */
+export type Ended = "battery" | "slow";
+
 interface CompareState {
   step: CompareStep | null;
   /** Seconds the running answer has taken. */
@@ -20,19 +26,39 @@ interface CompareState {
   npu: SideResult | null;
   result: Comparison | null;
   error: string | null;
+  /** Why the app itself did not start or finish the comparison. */
+  ended: Ended | null;
   /** The chat's model did not open again. `now`: in this run, so the user has to be told. */
   stuck: "now" | "before" | null;
   run: () => Promise<void>;
 }
 
 const READ_EVERY_MS = 500;
+/** One side with its loading. The slowest one that finished took 41 seconds. */
+export const SIDE_LIMIT_MS = 120_000;
 /** Opening the model again takes about 4 seconds. */
 export const BACK_LIMIT_MS = 60_000;
 /** Refusals of the app itself: they say nothing about the NPU. */
 const NOT_ASKED = /DEVICE_UNAVAILABLE|RUNTIME_MISSING|A response is being generated/;
 
 export const useCompareStore = create<CompareState>((set, get) => {
+  /** Ends the running measurement as Stop does, and keeps why. */
+  function end(why: Ended): void {
+    if (arenaSignal.cancelled) return;
+    set({ ended: why });
+    void stopArena().catch(() => {});
+  }
+
   async function measure(side: Side, model: string): Promise<SideResult> {
+    const limit = setTimeout(() => end("slow"), SIDE_LIMIT_MS);
+    try {
+      return await measureSide(side, model);
+    } finally {
+      clearTimeout(limit);
+    }
+  }
+
+  async function measureSide(side: Side, model: string): Promise<SideResult> {
     if (arenaSignal.cancelled) throw new Error("cancelled");
     const { contextLength, powerMode } = useStudioStore.getState();
     const lane = { id: side === "npu" ? ("A" as const) : ("B" as const), target: "wos" as const, modelId: model, label: side };
@@ -45,6 +71,8 @@ export const useCompareStore = create<CompareState>((set, get) => {
     const read = async () => {
       const totals = await usageTotals().catch(() => null);
       if (totals) readings.push(totals);
+      // The charger was pulled out meanwhile.
+      if (totals?.onBattery) end("battery");
     };
     // The first reading only starts the meter.
     await read();
@@ -64,9 +92,12 @@ export const useCompareStore = create<CompareState>((set, get) => {
       clearInterval(timer);
       await reading;
       await read();
+      if (arenaSignal.cancelled) throw new Error("cancelled");
       return { firstMs: m.ttftMs, totalMs, tokens: m.tokens, ...usage(readings) };
     } finally {
       clearInterval(timer);
+      // Or it could still end what comes next.
+      await reading;
     }
   }
 
@@ -108,6 +139,7 @@ export const useCompareStore = create<CompareState>((set, get) => {
     npu: null,
     result: loadComparison(),
     error: null,
+    ended: null,
     stuck: wasStuck() ? "before" : null,
 
     run: async () => {
@@ -118,7 +150,13 @@ export const useCompareStore = create<CompareState>((set, get) => {
       arenaSignal.cancelled = false;
       // As for the Arena: no chat, model change or second run while the engine is measured.
       useStudioStore.setState({ isStreaming: true });
-      set({ step: { side: "npu", phase: "load" }, npu: null, error: null });
+      set({ step: { side: "npu", phase: "load" }, npu: null, error: null, ended: null });
+      // Before the engine is touched. A PC that does not answer here is taken as plugged in.
+      if ((await usageTotals().catch(() => null))?.onBattery) {
+        set({ step: null, ended: "battery" });
+        useStudioStore.setState({ isStreaming: false });
+        return;
+      }
       try {
         const npu = await measure("npu", model);
         set({ npu });
@@ -127,7 +165,9 @@ export const useCompareStore = create<CompareState>((set, get) => {
         saveComparison(result);
         set({ result });
       } catch (err) {
-        if (!arenaSignal.cancelled) {
+        const { ended } = get();
+        if (ended) studio.appendLog("compare", `ended: ${ended}`);
+        else if (!arenaSignal.cancelled) {
           const text = String(err).replace(/^(Error: )+/, "");
           set({ error: text });
           studio.appendLog("compare", `failed: ${text}`);
