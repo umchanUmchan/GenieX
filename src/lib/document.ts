@@ -226,6 +226,8 @@ export function taskOf(prompt: string): DocumentTask {
   if (/요약\s*(해|하|좀|부탁|$)|간추려|핵심만|(무슨|어떤)\s*(내용|문서)|\b(summar(y|i[sz]e)|key points|tl;?dr)\b/i.test(prompt)) {
     return "summary";
   }
+  // "누가 고쳐 주나요?" asks who does it.
+  if (/누가.*(주나요|주는|주죠|줍니까|줘요?\s*\?)/.test(prompt)) return "ask";
   if (/(써|작성해|만들어|번역해|고쳐)\s*(줘|주|줄|봐)|답장|\b(write|draft|translate|rewrite)\b/i.test(prompt)) return "write";
   return "ask";
 }
@@ -514,10 +516,12 @@ function overlap(claim: Set<string>, text: string): number {
   return [...new Set(terms(text))].reduce((sum, t) => sum + (claim.has(t) ? (/^\d/.test(t) && t.length > 1 ? 4 : 1) : 0), 0);
 }
 
-function isKorean(doc: AttachedDocument): boolean {
-  const letters = doc.passages.slice(0, 200).map(passageText).join("").match(/\p{L}/gu) ?? [];
+function isKoreanText(text: string): boolean {
+  const letters = text.match(/\p{L}/gu) ?? [];
   return letters.filter((c) => /[가-힣]/.test(c)).length > letters.length * 0.2;
 }
+
+const isKorean = (doc: AttachedDocument) => isKoreanText(doc.passages.slice(0, 200).map(passageText).join(""));
 
 export function answerSources(request: DocumentRequest, answer: string): AnswerSources {
   const { document: doc, shown, task } = request;
@@ -575,7 +579,13 @@ export function answerSources(request: DocumentRequest, answer: string): AnswerS
       const there = new Set(figures(passageText(at(m))));
       return wanted.some((f) => there.has(f));
     };
-    const others = best(claim, shown.length).filter((m) => !cited.includes(m));
+    // A passage in another language than the reply has none of its words, and may spell out a figure:
+    // "ten days late" for "10일". So only passages in the same language as it are held against it,
+    // unless the reply has a figure too long to be spelled out.
+    const korean = isKoreanText(passageText(at(n)));
+    const foreign = [claim, passageText(at(n))].every((t) => /\p{L}/u.test(t)) && korean !== isKoreanText(claim);
+    const anyLanguage = !foreign || wanted.some((f) => f.replace(/\D/g, "").length > 2);
+    const others = best(claim, shown.length).filter((m) => !cited.includes(m) && (anyLanguage || isKoreanText(passageText(at(m))) === korean));
     if (wanted.length && !has(n)) return { ...at(others.find(has) ?? n), n };
     // Or the number of the section: "[7]" for "제7조". Then another passage has the words of the reply.
     const words = new Set(terms(claim));

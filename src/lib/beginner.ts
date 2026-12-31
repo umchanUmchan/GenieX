@@ -29,6 +29,8 @@ interface PickRule {
   kind: Pick["kind"];
   /** Only for a PC with this much memory; without it, for every PC. */
   memory?: "roomy" | "small";
+  /** The same model in another form. Who has that one is not offered this one. */
+  sameAs?: string;
 }
 
 /**
@@ -43,7 +45,9 @@ const ROOMY_RAM_GB = 10;
 /** Shown in this order; the first one that is left is marked as recommended. */
 const PICKS: Record<"wos" | "x64", PickRule[]> = {
   wos: [
-    { id: "aihub:qwen3_4b_instruct_2507", kind: "daily" },
+    // On the Snapdragon NPU it got 65 of 77 questions about documents right, the same model from AI Hub
+    // 54. It writes as fast, takes 3.4 GB instead of 5.0, and none of its replies had broken characters.
+    { id: "gguf:unsloth/Qwen3-4B-Instruct-2507-GGUF", kind: "daily", sameAs: "aihub:qwen3_4b_instruct_2507" },
     { id: "aihub:qwen3_vl_4b_instruct", kind: "photos" },
     { id: "aihub:qwen3_1_7b", kind: "light" },
     { id: "aihub:qwen3_8b", kind: "strong" },
@@ -64,17 +68,19 @@ const PICKS: Record<"wos" | "x64", PickRule[]> = {
  */
 export function modelPicks(snap: StoreSnapshot, target: TargetMode, ramGb: number | null): Pick[] {
   if (target === "remote") return [];
+  // Without GenieX a GGUF could be downloaded there, but not run.
+  if (target === "wos" && !snap.geniexFound) return [];
   // The strong model is the next step for someone who knows how a 4B model does on this PC.
   const names = [...snap.ggufs.map((g) => g.id), ...(snap.geniexModels ?? []).map((m) => m.name)];
   const hasUsual = names.some((name) => (modelBillions(name) ?? 0) >= 3);
   const memory = ramGb !== null && ramGb < ROOMY_RAM_GB ? "small" : "roomy";
   const installed = (entry?: CatalogEntry) => Boolean(entry && entryView(entry, snap, target).installed);
   const hasAll = names.some(isOneForAll) || snap.catalog.entries.some((e) => isOneForAll(e.id) && installed(e));
-  return PICKS[target].flatMap(({ id, kind, memory: only }): Pick[] => {
+  return PICKS[target].flatMap(({ id, kind, memory: only, sameAs }): Pick[] => {
     // Who already has the model for everything is not offered the smaller ones it replaces.
     if (only && (only !== memory || hasAll)) return [];
     const entry = snap.catalog.entries.find((e) => e.id === id);
-    if (!entry || installed(entry)) return [];
+    if (!entry || installed(entry) || installed(snap.catalog.entries.find((e) => e.id === sameAs))) return [];
     if (kind === "strong" && !(hasUsual && ramGb !== null && fitsMemory(entry.paramsB * 0.6, ramGb))) return [];
     const { action } = entryView(entry, snap, target);
     return action === "pull" || action === "download" ? [{ entry, kind }] : [];

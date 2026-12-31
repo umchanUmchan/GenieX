@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Curated entries. Every repo/model name below appears in the GenieX or AI Hub documentation, except Qwen3.5 4B, which was picked by testing the app on an x64 PC. Sizes are not listed: the store shows real sizes after a download. The live Qualcomm AI Hub catalog (qai_hub_models_cli) and `geniex model list` are merged on top when available.",
+  "note": "Curated entries. Every repo/model name below appears in the GenieX or AI Hub documentation, except Qwen3.5 4B and the GGUF of Qwen3 4B Instruct 2507, which were picked by testing them on an x64 PC and on a Snapdragon NPU. Sizes are not listed: the store shows real sizes after a download. The live Qualcomm AI Hub catalog (qai_hub_models_cli) and `geniex model list` are merged on top when available.",
   "entries": [
     {
       "id": "aihub:qwen3_4b_instruct_2507",
@@ -136,6 +136,19 @@
       "paramsB": 4,
       "capabilities": ["text", "reasoning"],
       "note": ""
+    },
+    {
+      "id": "gguf:unsloth/Qwen3-4B-Instruct-2507-GGUF",
+      "name": "Qwen3 4B Instruct 2507",
+      "publisher": "Qwen / Unsloth",
+      "source": "hf-gguf",
+      "kind": "llm",
+      "repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+      "quants": ["Q4_0", "Q4_K_M", "Q8_0"],
+      "defaultQuant": "Q4_0",
+      "paramsB": 4,
+      "capabilities": ["text"],
+      "note": "On a Snapdragon X NPU it answered 65 of 77 questions about documents right, the AI Hub version 54, at the same speed with less memory."
     },
     {
       "id": "gguf:unsloth/Qwen3-8B-GGUF",

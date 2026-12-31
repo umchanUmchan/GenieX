@@ -104,6 +104,8 @@ describe("asking", () => {
     expect(taskOf("Summarize this document")).toBe("summary");
     expect(taskOf("중도금은 얼마야?")).toBe("ask");
     expect(taskOf("계약 요약서의 날짜는?")).toBe("ask");
+    expect(taskOf("세탁기 물이 새면 누가 고쳐 주나요?")).toBe("ask");
+    expect(taskOf("누가 무엇을 맡았는지 메일로 써 줘")).toBe("write");
   });
 
   it("sends the chat without the numbers of earlier replies", () => {

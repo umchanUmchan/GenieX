@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LibraryFound, LibraryHit } from "../types/studio";
 import { attachDocument, linkCitations, quoteFor } from "./document";
-import { libraryQuery, libraryRequest, librarySources, placesIn } from "./library";
+import { asksBriefly, libraryQuery, libraryRequest, librarySources, placesIn } from "./library";
 
 const hit = (name: string, text: string, closeness: number | null = 0.5, more: Partial<LibraryHit> = {}): LibraryHit => ({
   head: "제3조",
@@ -20,6 +20,25 @@ const OLD = hit("2024 임대 계약서.docx", "월세는 1,320,000원이다.", 0
 const RULES = hit("취업규칙.pdf", "연차는 15일이다.", 0.3);
 
 describe("a question about 내 문서", () => {
+  it("is asked briefly on the Snapdragon NPU", () => {
+    for (const id of ["qualcomm/Qwen3-4B-Instruct-2507", "unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_0"]) expect(asksBriefly("wos", id)).toBe(true);
+    for (const id of ["qualcomm/Qwen3-VL-4B-Instruct", "unsloth/Qwen3.5-4B-GGUF:Q4_0", "qualcomm/Gemma-4-E4B-it", "unsloth/Qwen3-14B-GGUF"]) expect(asksBriefly("wos", id)).toBe(false);
+    for (const target of ["x64", "remote"] as const) expect(asksBriefly(target, "unsloth/Qwen3-4B-GGUF")).toBe(false);
+    const four = found(LEASE, OLD, RULES, hit("d.txt", "끝", 0.61));
+    const brief = libraryRequest(four, "월세는 얼마야?", 4096, 0, true);
+    expect(brief.shown).toEqual([0, 1, 2]);
+    expect(brief.prompt).toContain("[2] 문서: 2024 임대 계약서 › 제3조\n월세는 1,320,000원이다.");
+    expect(brief.prompt).toContain('Question: 월세는 얼마야?');
+    expect(brief.prompt).not.toContain("d.txt");
+    // It can still be named as another file that was found.
+    expect(librarySources(brief, "1,540,000원입니다. [1]").library?.others.map((p) => p.file?.name)).toEqual(["2024 임대 계약서.docx", "d.txt"]);
+    // Asked again it reads further, and the rest is not a short question in Korean.
+    const plain = (q: string, tries: number) => expect(libraryRequest(four, q, 4096, tries, true)).toEqual(libraryRequest(four, q, 4096, tries));
+    plain("월세는 얼마야?", 1);
+    plain("월세 문서 요약해 줘", 0);
+    plain("How much is the rent?", 0);
+  });
+
   it("shows the model which document each passage is from", () => {
     const { prompt, system, shown } = libraryRequest(found(LEASE, OLD, RULES), "월세는 얼마야?", 4096);
     expect(shown).toEqual([0, 1, 2]);
@@ -77,6 +96,19 @@ describe("the sources of a reply", () => {
     const desk = libraryRequest(found(hit("안내서.docx", "의자는 입사 후 1회에 한해 지원한다."), hit("policy.docx", "Up to 400 dollars for a desk.")), "책상 살 돈을 주나요?", 4096);
     const { passages } = librarySources(desk, "책상은 1회에 한해 400달러까지 지원합니다. [1]");
     expect(passages.map((p) => p.file?.name)).toEqual(["policy.docx"]);
+  });
+
+  it("stay in the language of the passage that was named", () => {
+    const delivery = hit("supplier.docx", "If the goods are more than ten days late, the buyer may cancel the order.");
+    const room = hit("취업규칙.docx", "회의실은 예약 시간에서 10분이 지나면 취소된다. 주문을 취소할 수 있습니다.");
+    const from = (answer: string, ...hits: LibraryHit[]) =>
+      librarySources(libraryRequest(found(...hits), "늦게 오면 취소할 수 있나요?", 4096), answer).passages.map((p) => p.file?.name);
+    // "ten" is no figure, and the Korean passage has "10" and the words of the reply.
+    expect(from("10일 이상 늦으면 주문을 취소할 수 있습니다. [1]", delivery, room)).toEqual(["supplier.docx"]);
+    expect(from("늦으면 회의실 예약 시간처럼 주문을 취소할 수 있습니다. [1]", delivery, room)).toEqual(["supplier.docx"]);
+    // The right one of two in that language, and a figure that nobody spells out.
+    expect(from("15일 안에 냅니다. [1]", delivery, room, hit("terms.docx", "Pay within 15 days."))).toEqual(["terms.docx"]);
+    expect(from("월세는 1,540,000원입니다. [1]", delivery, LEASE)).toEqual(["임대 계약서.docx"]);
   });
 
   it.each([
