@@ -149,15 +149,36 @@ it("asks for the charger before it touches the engine", async () => {
   expect(compare().result).not.toBeNull();
 });
 
-it("ends when the charger is pulled out, and gives the chat its model back", async () => {
+it.each([
+  ["npu", 8],
+  ["npu", 100],
+  ["cpu", 8],
+  ["cpu", 100],
+] as const)("ends at once when the charger is pulled out: %s, %i tokens", async (device, tokens) => {
   engine.during = async (r) => {
-    if (r.device !== "cpu" || r.maxTokens !== 100) return;
+    if (r.device !== device || r.maxTokens !== tokens) return;
     engine.battery = true;
     await new Promise<void>((end) => (engine.stop = end));
   };
+  const began = performance.now();
   await compare().run();
+  expect(performance.now() - began).toBeLessThan(2000);
+  expect(engine.asked[engine.asked.length - 1]).toMatchObject({ device, maxTokens: tokens });
   expect(compare()).toMatchObject({ step: null, ended: "battery", error: null, result: null, stuck: null });
   expect(engine.loaded).toHaveLength(1);
+  expect(useStudioStore.getState().isStreaming).toBe(false);
+});
+
+it("stops a request that missed the first stop", async () => {
+  let stops = 0;
+  engine.during = async (r) => {
+    if (r.device !== "cpu") return;
+    engine.battery = true;
+    await new Promise<void>((end) => (engine.stop = () => void (++stops === 2 && end())));
+  };
+  await compare().run();
+  expect(stops).toBe(2);
+  expect(compare()).toMatchObject({ ended: "battery", stuck: null });
 });
 
 it("does not wait for a side that takes minutes, wherever it hangs", async () => {

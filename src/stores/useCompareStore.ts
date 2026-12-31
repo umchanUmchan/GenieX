@@ -39,65 +39,62 @@ export const SIDE_LIMIT_MS = 120_000;
 /** Opening the model again takes about 4 seconds. */
 export const BACK_LIMIT_MS = 60_000;
 /** Refusals of the app itself: they say nothing about the NPU. */
-const NOT_ASKED = /DEVICE_UNAVAILABLE|RUNTIME_MISSING|A response is being generated/;
+const NOT_ASKED = /DEVICE_UNAVAILABLE|RUNTIME_MISSING|A response is being generated|^cancelled$/;
 
 export const useCompareStore = create<CompareState>((set, get) => {
   /** Ends the running measurement as Stop does, and keeps why. */
-  function end(why: Ended): void {
+  async function end(why: Ended): Promise<void> {
     if (arenaSignal.cancelled) return;
     set({ ended: why });
-    void stopArena().catch(() => {});
+    await stopArena().catch(() => {});
   }
 
   async function measure(side: Side, model: string): Promise<SideResult> {
-    const limit = setTimeout(() => end("slow"), SIDE_LIMIT_MS);
-    try {
-      return await measureSide(side, model);
-    } finally {
-      clearTimeout(limit);
-    }
-  }
-
-  async function measureSide(side: Side, model: string): Promise<SideResult> {
     if (arenaSignal.cancelled) throw new Error("cancelled");
     const { contextLength, powerMode } = useStudioStore.getState();
     const lane = { id: side === "npu" ? ("A" as const) : ("B" as const), target: "wos" as const, modelId: model, label: side };
     const settings = { contextLength: Math.max(contextLength, MIN_CONTEXT), powerMode, deviceFor: () => side };
-    set({ step: { side, phase: "load" } });
-    // Loads the model, so that its loading is not part of the answer.
-    await makeRunOnce({ ...settings, prompt: "안녕", maxTokens: 8 })(lane, arenaSignal, true);
 
-    const readings: UsageTotals[] = [];
+    // Runs from the loading on: on battery that alone takes minutes.
+    let readings: UsageTotals[] = [];
+    let start: number | null = null;
     const read = async () => {
+      if (start !== null) set({ seconds: (performance.now() - start) / 1000 });
       const totals = await usageTotals().catch(() => null);
       if (totals) readings.push(totals);
+      // Again if it was ended already: a request that had just begun may have missed it.
+      if (arenaSignal.cancelled) await cancelChat().catch(() => {});
       // The charger was pulled out meanwhile.
-      if (totals?.onBattery) end("battery");
+      else if (totals?.onBattery) await end("battery");
     };
-    // The first reading only starts the meter.
-    await read();
-    readings.length = 0;
-    await read();
-    const start = performance.now();
-    set({ step: { side, phase: "answer" }, seconds: 0 });
     let reading = Promise.resolve();
-    const timer = setInterval(() => {
-      set({ seconds: (performance.now() - start) / 1000 });
-      reading = reading.then(read);
-    }, READ_EVERY_MS);
+    const readNow = () => (reading = reading.then(read));
+    const timer = setInterval(readNow, READ_EVERY_MS);
+    let ending = Promise.resolve();
+    const limit = setTimeout(() => (ending = end("slow")), SIDE_LIMIT_MS);
     try {
+      set({ step: { side, phase: "load" } });
+      // Loads the model, so that its loading is not part of the answer. This also starts the meter.
+      await makeRunOnce({ ...settings, prompt: "안녕", maxTokens: 8 })(lane, arenaSignal, true);
+      await readNow();
+      readings = [];
+      await readNow();
+      if (arenaSignal.cancelled) throw new Error("cancelled");
+
+      start = performance.now();
+      set({ step: { side, phase: "answer" }, seconds: 0 });
       const m = await makeRunOnce({ ...settings, prompt: COMPARE_PROMPT, maxTokens: REPLY_TOKENS })(lane, arenaSignal, false);
       const totalMs = performance.now() - start;
       if (m.ttftMs === null || m.tokens === 0) throw new Error("the engine reported no timings");
       clearInterval(timer);
-      await reading;
-      await read();
+      await readNow();
       if (arenaSignal.cancelled) throw new Error("cancelled");
       return { firstMs: m.ttftMs, totalMs, tokens: m.tokens, ...usage(readings) };
     } finally {
       clearInterval(timer);
-      // Or it could still end what comes next.
-      await reading;
+      clearTimeout(limit);
+      // Or they could still end what comes next.
+      await Promise.all([reading, ending]);
     }
   }
 
