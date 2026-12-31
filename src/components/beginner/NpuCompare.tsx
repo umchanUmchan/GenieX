@@ -67,12 +67,20 @@ function Details({ c, t }: { c: Comparison; t: BeginnerText["compare"] }) {
 /** What the NPU of this PC is good for, measured here. Nothing on a PC that has none to use. */
 export function NpuCompare() {
   const t = useBeginnerText().compare;
-  const { step, seconds, result, error, run } = useCompareStore();
+  const { step, seconds, result, error, stuck, run } = useCompareStore();
   const [open, setOpen] = useState(false);
   const model = useStudioStore((s) => (s.backendMode === "live" ? modelToCompare(s) : null));
   const busy = useStudioStore((s) => s.isStreaming);
   const shared = useStudioStore((s) => s.runtime?.remoteHost.active ?? false);
-  if (!model || shared) return null;
+  if (stuck === "now") {
+    return (
+      <section className={`${card} text-left space-y-1`} aria-label={t.stuckTitle} role="alert">
+        <div className="text-[14px] font-semibold text-warn">{t.stuckTitle}</div>
+        <p className="text-[13px] text-muted">{t.stuck}</p>
+      </section>
+    );
+  }
+  if (!model || shared || stuck) return null;
 
   const start = () => {
     setOpen(true);
@@ -93,7 +101,7 @@ export function NpuCompare() {
               {step.phase === "back" ? t.back : step.phase === "load" ? t.load(side!) : t.answer(side!, Math.floor(seconds))}
             </p>
           )}
-          {step && step.phase !== "back" && <p className="text-[13px] text-muted">{t.stopNote}</p>}
+          {step && <p className="text-[13px] text-muted">{t.stopNote}</p>}
           {error && !step && <p className="text-[13px] text-warn break-words">{t.failed(error)}</p>}
         </div>
       </div>

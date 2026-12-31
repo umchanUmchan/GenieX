@@ -1,24 +1,25 @@
 import { describe, expect, it } from "vitest";
 import type { HardwareInfo, ModelCatalogEntry, UsageTotals } from "../types/studio";
-import { loadComparison, modelToCompare, saveComparison, shortNumber, usage, verdict, type Comparison, type SideResult } from "./compare";
+import { loadComparison, modelToCompare, rememberStuck, saveComparison, shortNumber, usage, verdict, wasStuck, type Comparison, type SideResult } from "./compare";
 
 const snapdragon = { isWosArm64: true, adapters: [{ kind: "NPU / Compute", isHardware: true }] } as HardwareInfo;
 const intel = { isWosArm64: false, adapters: [{ kind: "NPU / Compute", isHardware: true }] } as HardwareInfo;
 const npuOnly = { id: "qualcomm/Qwen3-VL-4B", category: "aihub" } as ModelCatalogEntry;
-const both = { id: "unsloth/Qwen3-4B-GGUF:Q4_0", category: "gguf" } as ModelCatalogEntry;
+const both = { id: "unsloth/Qwen3-4B-Instruct-2507-GGUF", category: "gguf" } as ModelCatalogEntry;
 const local = { id: "local-gguf/Qwen3-4B", category: "local" } as ModelCatalogEntry;
 
 describe("the model to compare with", () => {
   const pick = (hardware: HardwareInfo | null, models: ModelCatalogEntry[], activeModelId: string, target: "wos" | "x64" | "remote" = "wos") =>
     modelToCompare({ hardware, target, models, activeModelId });
 
-  it("is the one in use, or another that runs on both", () => {
-    const other = (id: string, estRamGb: number) => ({ id, category: "gguf", estRamGb }) as ModelCatalogEntry;
-    const [tiny, usual, huge] = [other("unsloth/Qwen3-0.6B-GGUF", 0.4), other("unsloth/Qwen3.5-4B-GGUF", 2.6), other("unsloth/Qwen3-14B-GGUF", 8.4)];
-    expect(pick(snapdragon, [npuOnly, usual, both], both.id)).toBe(both.id);
-    expect(pick(snapdragon, [npuOnly, both], npuOnly.id)).toBe(both.id);
-    expect(pick(snapdragon, [npuOnly, tiny, usual, huge], npuOnly.id)).toBe(usual.id);
-    expect(pick(snapdragon, [npuOnly, huge], npuOnly.id)).toBe(huge.id);
+  it("is the one in use, and only if it was tried", () => {
+    const other = (id: string) => ({ ...both, id });
+    expect(pick(snapdragon, [npuOnly, both], both.id)).toBe(both.id);
+    // GenieX lists it without the size that was picked in the store.
+    expect(pick(snapdragon, [both], `${both.id}:Q4_0`)).toBe(`${both.id}:Q4_0`);
+    // The NPU stopped answering after a comparison with Qwen3.5 4B while the chat used Qwen3 VL.
+    expect(pick(snapdragon, [npuOnly, both], npuOnly.id)).toBeNull();
+    for (const m of [other("unsloth/Qwen3.5-4B-GGUF"), other(`${both.id}:Q8_0`), local]) expect(pick(snapdragon, [both, m], m.id)).toBeNull();
   });
 
   it("is none where the NPU or the CPU cannot be used", () => {
@@ -87,4 +88,12 @@ it("keeps the last result, and drops a damaged one", () => {
     kept = bad;
     expect(loadComparison(store)).toBeNull();
   }
+});
+
+it("remembers that the NPU stopped answering", () => {
+  let kept: string | null = null;
+  const store = { getItem: () => kept, setItem: (_: string, v: string) => void (kept = v) };
+  expect(wasStuck(store)).toBe(false);
+  rememberStuck(store);
+  expect(wasStuck(store)).toBe(true);
 });

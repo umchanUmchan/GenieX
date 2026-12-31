@@ -9,7 +9,11 @@ export const REPLY_TOKENS = 100;
 /** Room for the guide and the reply. */
 export const MIN_CONTEXT = 4096;
 
-const USUAL_GB = 4;
+/**
+ * The only model this was tried with again and again. After another one (Qwen3.5 4B) the NPU of the
+ * test PC answered nothing until the PC was restarted. Try a model there many times before adding it.
+ */
+const TRIED = /^unsloth\/Qwen3-4B-Instruct-2507-GGUF(:Q4_0)?$/i;
 
 export const COMPARE_PROMPT = `다음 안내서를 읽고 중요한 내용을 열 문장으로 요약해 줘.\n\n${SAMPLE_GUIDE}`;
 
@@ -33,8 +37,8 @@ export interface Comparison {
 }
 
 /**
- * The model to compare with: the one in use, else another one here that runs on both. Models from
- * Qualcomm AI Hub run on the NPU only. Null on a PC where there is nothing to compare.
+ * The model of the chat, if the comparison was tried with it and both can run it. It never opens
+ * another model than that one.
  */
 export function modelToCompare(s: {
   hardware: HardwareInfo | null;
@@ -43,16 +47,10 @@ export function modelToCompare(s: {
   activeModelId: string;
 }): string | null {
   if (s.target !== "wos") return null;
-  const both = (modelId: string) => {
-    const choices = deviceChoices({ hardware: s.hardware, target: s.target, models: s.models, modelId });
-    return choices.includes("npu") && choices.includes("cpu");
-  };
-  const here = modelsForTarget(s.models, s.target);
-  if (here.length > 0 && !replacementModel(s.activeModelId, here) && both(s.activeModelId)) return s.activeModelId;
-  // The largest of the usual size: a tiny model says little about real use, a huge one takes minutes
-  // on the CPU.
-  const rest = here.filter((m) => both(m.id)).sort((a, b) => a.estRamGb - b.estRamGb);
-  return (rest.filter((m) => m.estRamGb <= USUAL_GB).pop() ?? rest[0])?.id ?? null;
+  const [model, here] = [s.activeModelId, modelsForTarget(s.models, s.target)];
+  if (!TRIED.test(model) || here.length === 0 || replacementModel(model, here)) return null;
+  const choices = deviceChoices({ hardware: s.hardware, target: s.target, models: s.models, modelId: model });
+  return choices.includes("npu") && choices.includes("cpu") ? model : null;
 }
 
 /** What the PC used between the first and the last of these readings. */
@@ -130,5 +128,24 @@ export function saveComparison(c: Comparison, store?: Pick<Storage, "setItem">):
     (store ?? localStorage).setItem(KEY, JSON.stringify(c));
   } catch {
     // Storage is full or blocked: the result still shows until the app closes.
+  }
+}
+
+const STUCK_KEY = "geniex-studio.npu-compare.stuck";
+
+/** The NPU stopped answering after a comparison on this PC, so it is not offered here again. */
+export function wasStuck(store?: Pick<Storage, "getItem">): boolean {
+  try {
+    return (store ?? localStorage).getItem(STUCK_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function rememberStuck(store?: Pick<Storage, "setItem">): void {
+  try {
+    (store ?? localStorage).setItem(STUCK_KEY, String(Date.now()));
+  } catch {
+    // Storage is full or blocked: not offered until the app closes.
   }
 }

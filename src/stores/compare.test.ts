@@ -6,14 +6,18 @@ const engine = vi.hoisted(() => ({
   loaded: [] as ChatRequestPayload[],
   during: async (_: ChatRequestPayload) => {},
   error: null as string | null,
+  /** What opening the chat's model does; `stop` is the app's own Stop. */
+  opens: async () => {},
+  stop: () => {},
 }));
 
 vi.mock("../lib/tauri", async (original) => ({
   ...(await original<typeof import("../lib/tauri")>()),
   usageTotals: async () => ({ energyJ: null, meterMs: null, cpuIdleMs: null, cpuAllMs: null }),
-  cancelChat: async () => {},
+  cancelChat: async () => engine.stop(),
   loadModel: async (_target: string, request: ChatRequestPayload) => {
     engine.loaded.push(request);
+    await engine.opens();
     return { badge: "", loadMs: 1 };
   },
   streamChat: async (_target: string, request: ChatRequestPayload, onChunk: (c: StreamChunk) => void) => {
@@ -24,12 +28,12 @@ vi.mock("../lib/tauri", async (original) => ({
 }));
 
 const { useStudioStore } = await import("./useStudioStore");
-const { useCompareStore } = await import("./useCompareStore");
+const { BACK_LIMIT_MS, useCompareStore } = await import("./useCompareStore");
 const compare = () => useCompareStore.getState();
 
 beforeEach(() => {
-  Object.assign(engine, { asked: [], loaded: [], during: async () => {}, error: null });
-  useCompareStore.setState({ step: null, npu: null, result: null, error: null });
+  Object.assign(engine, { asked: [], loaded: [], during: async () => {}, error: null, opens: async () => {}, stop: () => {} });
+  useCompareStore.setState({ step: null, npu: null, result: null, error: null, stuck: null });
   useStudioStore.setState({
     backendMode: "live",
     target: "wos",
@@ -37,8 +41,8 @@ beforeEach(() => {
     contextLength: 2048,
     device: "auto",
     hardware: { isWosArm64: true, adapters: [{ kind: "NPU / Compute", isHardware: true }] } as HardwareInfo,
-    models: [{ id: "unsloth/Qwen3-4B-GGUF", category: "gguf" }] as ModelCatalogEntry[],
-    activeModelId: "unsloth/Qwen3-4B-GGUF",
+    models: [{ id: "unsloth/Qwen3-4B-Instruct-2507-GGUF", category: "gguf" }] as ModelCatalogEntry[],
+    activeModelId: "unsloth/Qwen3-4B-Instruct-2507-GGUF",
   });
 });
 
@@ -84,4 +88,49 @@ it("does not start during a reply, or while other PCs use this engine", async ()
   await compare().run();
   useStudioStore.setState({ runtime: null });
   expect(engine.asked).toHaveLength(0);
+});
+
+/** The engine hangs, as on the test PC, until Stop ends the load. */
+const hangs = () => new Promise<void>((_, end) => (engine.stop = () => end("cancelled")));
+
+it("can be stopped while the chat's model opens again, which is no fault of the NPU", async () => {
+  engine.opens = hangs;
+  const run = compare().run();
+  await vi.waitFor(() => expect(engine.loaded).toHaveLength(1));
+  expect(compare().step?.phase).toBe("back");
+  await useStudioStore.getState().stopStreaming();
+  await run;
+  expect(compare()).toMatchObject({ step: null, stuck: null });
+  expect(compare().result).not.toBeNull();
+  expect(useStudioStore.getState().isStreaming).toBe(false);
+});
+
+it("gives up on an NPU that does not answer, says so, and does not try again", async () => {
+  vi.useFakeTimers();
+  try {
+    engine.opens = hangs;
+    const stop = vi.fn();
+    const run = compare().run();
+    await vi.waitFor(() => expect(engine.loaded).toHaveLength(1));
+    engine.stop = stop;
+    await vi.advanceTimersByTimeAsync(BACK_LIMIT_MS);
+    await run;
+    // The load must not go on behind the user's back.
+    expect(stop).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(compare()).toMatchObject({ step: null, stuck: "now" });
+  expect(useStudioStore.getState().isStreaming).toBe(false);
+  await compare().run();
+  expect(engine.asked).toHaveLength(4);
+});
+
+it("blames the NPU for a load it failed at, not for one the app refused", async () => {
+  engine.opens = () => Promise.reject("DEVICE_UNAVAILABLE: geniex serve was started by another program");
+  await compare().run();
+  expect(compare().stuck).toBeNull();
+  engine.opens = () => Promise.reject("warm-up request failed: connection closed");
+  await compare().run();
+  expect(compare().stuck).toBe("now");
 });
