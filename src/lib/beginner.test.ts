@@ -56,8 +56,11 @@ describe("model picks", () => {
   });
   it("leaves out what is installed or cannot be obtained", () => {
     const installed = modelPicks(snap({ geniexModels: [{ name: "qualcomm/Qwen3-4B-Instruct-2507" }] }), "wos", 7.7);
-    expect(installed.map((p) => p.entry.id)).not.toContain("aihub:qwen3_4b_instruct_2507");
-    expect(installed).toHaveLength(2);
+    // The same model from AI Hub is enough: nobody has to download it twice.
+    expect(installed.map((p) => p.kind)).toEqual(["photos", "light"]);
+    const gguf = "unsloth/Qwen3-4B-Instruct-2507-GGUF";
+    expect(modelPicks(snap({}), "wos", 7.7)[0].entry.repo).toBe(gguf);
+    expect(modelPicks(snap({ geniexModels: [{ name: gguf, precisions: ["Q4_0"] }] }), "wos", 7.7).map((p) => p.kind)).toEqual(["photos", "light"]);
     expect(modelPicks(snap({ geniexFound: false, geniexModels: null }), "wos", 32)).toEqual([]);
     expect(modelPicks(snap({}), "remote", 32)).toEqual([]);
   });

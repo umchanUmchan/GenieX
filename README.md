@@ -24,7 +24,7 @@ AI 모델을 내 PC에서 직접 돌리는 Windows 앱입니다. 메일을 쓰�
 | 하고 싶은 일 | 앱에서 하는 방법 | 필요한 것 |
 |---|---|---|
 | GenieX로 대화하기 | 명령어 없이 "받기"를 누르고 대화합니다. 앱이 GenieX를 대신 실행합니다. | 스냅드래곤 PC, GenieX CLI |
-| AI Hub의 NPU 모델 쓰기 | 스냅드래곤 PC에서 처음 추천하는 모델이 AI Hub 모델입니다. | 스냅드래곤 PC |
+| AI Hub의 NPU 모델 쓰기 | 스냅드래곤 PC에서 사진용으로 추천하는 모델이 AI Hub 모델입니다. 글을 쓰는 AI Hub 모델은 전문가 모드에서 받습니다. | 스냅드래곤 PC |
 | AI Hub 모델과 성능 살펴보기 | 전문가 모드의 AI Hub Store에서 AI Hub 모델 목록과 칩별 NPU 성능 수치를 봅니다. | Python 3.10~3.13 |
 | 내 모델 변환하기 | 전문가 모드의 AI Hub Cloud에서 ONNX, PyTorch, DLC 파일을 올려 NPU용으로 바꿉니다. | AI Hub API 토큰, Python |
 
@@ -100,7 +100,7 @@ PC와 질문에 따라 달라지는 값입니다. 첫 답은 모델을 여느라
 |---|---|
 | x64, 메모리 10GB 이상 | Qwen3.5 4B 하나로 글, 문서, 사진 (약 3.3GB) |
 | x64, 메모리 10GB 미만 | 글은 Qwen3 4B, 사진은 Qwen3-VL 2B |
-| 스냅드래곤 | 글은 Qwen3 4B Instruct (약 3GB), 사진은 Qwen3-VL 4B (약 4GB) |
+| 스냅드래곤 | 글은 Qwen3 4B Instruct GGUF판 (약 2.4GB), 사진은 AI Hub의 Qwen3-VL 4B (약 4GB). 둘 다 NPU로 실행 |
 
 "내 문서"에서 **뜻으로 찾기**(다른 말로 물어도 찾기)를 쓰려면 검색 모델(Google EmbeddingGemma, 278MB)을 약관에 동의하고 한 번 받습니다. 받지 않아도 단어로 찾기는 됩니다.
 
