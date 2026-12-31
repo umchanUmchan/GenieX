@@ -493,6 +493,7 @@ pub fn run() {
             commands_media::stt_transcribe,
             commands_media::capture_screen,
             commands_perf::telemetry_sample,
+            commands_perf::usage_totals,
             commands_perf::run_save,
             commands_perf::run_list,
             commands_perf::run_delete,

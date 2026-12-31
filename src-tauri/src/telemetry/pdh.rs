@@ -23,6 +23,11 @@ const PROCESS_DEDICATED: &str = "\\GPU Process Memory(*)\\Dedicated Usage";
 const PROCESS_SHARED: &str = "\\GPU Process Memory(*)\\Shared Usage";
 pub const MEMORY_PATHS: &[&str] = &[ADAPTER_DEDICATED, ADAPTER_SHARED, PROCESS_DEDICATED, PROCESS_SHARED];
 
+/// What the PC's own power meters have counted so far, for the PCs that have them.
+const METER_ENERGY: &str = "\\Energy Meter(*)\\Energy";
+const METER_TIME: &str = "\\Energy Meter(*)\\Time";
+pub const METER_PATHS: &[&str] = &[METER_ENERGY, METER_TIME];
+
 /// One process's share of one engine cannot pass 100%. Readings a little above it are
 /// timing jitter (106% was seen), but a process that is exiting can leave one absurd
 /// sample (587.5% and 1,968.5% seen on a Snapdragon X Elite). Such readings are dropped
@@ -153,12 +158,39 @@ pub fn idle_when_unused(engines: Vec<f64>) -> EngineUtil {
     to_util(Some(engines), "no engine readings")
 }
 
+/// Energy in joules the whole PC has used, and the meter's own clock in milliseconds. The zero
+/// points mean nothing: only differences do. The meter moves about once a second, so the clock has
+/// to be its own; its `Power` counter reads 0 whenever nothing moved between two readings.
+///
+/// Snapdragon laptops call the whole PC `SYS`. Intel's `RAPL` meters cover the processor alone,
+/// which is something else, so without `SYS` there is no answer.
+pub fn whole_pc_energy(items: &[(&str, String, f64)]) -> Option<(f64, f64)> {
+    let read = |path| items.iter().find(|(p, name, v)| *p == path && name == "SYS" && v.is_finite() && *v > 0.0).map(|i| i.2);
+    // The counter is in picowatt-hours.
+    Some((read(METER_ENERGY)? * 3600.0 / 1e12, read(METER_TIME)?))
+}
+
+/// The PC's power meters, kept open between readings.
+pub struct EnergyMeter(Option<imp::Query>);
+
+impl EnergyMeter {
+    pub fn open() -> Self {
+        Self(imp::Query::open(METER_PATHS))
+    }
+
+    /// See `whole_pc_energy`. `None` for the first reading, and on a PC without such a meter.
+    pub fn read(&mut self) -> Option<(f64, f64)> {
+        whole_pc_energy(&self.0.as_mut()?.read_paths()?)
+    }
+}
+
 #[cfg(windows)]
 mod imp {
     use windows::core::PCWSTR;
     use windows::Win32::System::Performance::{
         PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterArrayW,
-        PdhOpenQueryW, PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_MORE_DATA,
+        PdhOpenQueryW, PDH_CSTATUS_NEW_DATA, PDH_CSTATUS_VALID_DATA, PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE,
+        PDH_MORE_DATA,
     };
 
     pub struct Query {
@@ -220,7 +252,8 @@ mod imp {
                     }
                     for i in 0..count as usize {
                         let item = &*items.add(i);
-                        if item.FmtValue.CStatus == 0 {
+                        // Valid data: the same as in the last reading, or new.
+                        if matches!(item.FmtValue.CStatus, PDH_CSTATUS_VALID_DATA | PDH_CSTATUS_NEW_DATA) {
                             let name = item.szName.to_string().unwrap_or_default();
                             out.push((*path, name, item.FmtValue.Anonymous.doubleValue));
                         }
@@ -408,6 +441,26 @@ mod tests {
         // jitter just above 100% is kept and clamped
         assert_eq!(to_util(Some(gpu), "x").percent, 100.0);
         assert!(plausible(0.0) && plausible(150.0) && !plausible(150.1) && !plausible(f64::NAN));
+    }
+
+    #[test]
+    fn the_whole_pc_is_read_from_sys_and_from_nothing_else() {
+        // Captured on a Snapdragon X Elite, 18.1 s apart, while a model ran on the CPU.
+        let at = |energy: f64, time: f64| {
+            vec![
+                (METER_ENERGY, "CPU_CLUSTER_0".to_string(), 192_756_307_827_726.0),
+                (METER_ENERGY, "SYS".to_string(), energy),
+                (METER_ENERGY, "_Total".to_string(), 2_011_950_017_687_237.0),
+                (METER_TIME, "SYS".to_string(), time),
+            ]
+        };
+        let (e0, t0) = whole_pc_energy(&at(860_129_477_764_866.0, 13_443_165_783_145.0)).unwrap();
+        let (e1, t1) = whole_pc_energy(&at(860_364_806_443_547.0, 13_443_165_801_238.0)).unwrap();
+        let watts = (e1 - e0) / ((t1 - t0) / 1000.0);
+        assert!((watts - 46.8).abs() < 0.1, "{watts}");
+        assert_eq!(whole_pc_energy(&[(METER_ENERGY, "RAPL_Package0_PKG".into(), 5.0), (METER_TIME, "RAPL_Package0_PKG".into(), 5.0)]), None);
+        assert_eq!(whole_pc_energy(&[(METER_ENERGY, "SYS".into(), 5.0)]), None);
+        assert_eq!(whole_pc_energy(&[]), None);
     }
 
     #[test]
