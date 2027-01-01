@@ -61,13 +61,16 @@ const plain = ({ head, text, rows, page, file }: LibraryHit): Passage => ({ head
  *
  * Asked again, what suits the AI Hub version depends on its first reply. Of 58 questions it had given an
  * answer to, right, wrong and "not there" the second time: 51, 3 and 4 in English about seven passages,
- * 40, 3 and 15 in Korean about all. Of 19 it had wrongly said were not in the documents: 2, 8 and 9
+ * 40, 3 and 15 in Korean about eight, where the app has room for 16 and more. Of 19 it had wrongly said were not in the documents: 2, 8 and 9
  * against 6, 2 and 11. The GGUF does well in Korean.
  *
- * @param again what its last reply to the question said, null for the first
+ * @param again from `saidBefore`, null for the first reply
  */
 export const asksBriefly = (target: TargetMode, model: string, again: "answer" | "missing" | null = null) =>
   target === "wos" && /qwen3[-_ ]4b/i.test(model) && (!again || (again === "answer" && !/gguf/i.test(model)));
+
+/** Once a reply said that the documents have no answer, the question counts as one of those. */
+export const saidBefore = (replies: ChatTurn[]) => (replies.some((t) => t.sources?.basis === "missing") ? "missing" : "answer");
 
 const ENGLISH = {
   system:

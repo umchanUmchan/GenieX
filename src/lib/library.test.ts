@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LibraryFound, LibraryHit } from "../types/studio";
 import { attachDocument, linkCitations, quoteFor } from "./document";
-import { asksBriefly, libraryQuery, libraryRequest, librarySources, placesIn } from "./library";
+import { asksBriefly, libraryQuery, libraryRequest, librarySources, placesIn, saidBefore } from "./library";
 
 const hit = (name: string, text: string, closeness: number | null = 0.5, more: Partial<LibraryHit> = {}): LibraryHit => ({
   head: "제3조",
@@ -42,6 +42,10 @@ describe("a question about 내 문서", () => {
     expect(asksBriefly("wos", "qualcomm/Qwen3-4B-Instruct-2507", "answer")).toBe(true);
     expect(asksBriefly("wos", "qualcomm/Qwen3-4B-Instruct-2507", "missing")).toBe(false);
     for (const again of ["answer", "missing"] as const) expect(asksBriefly("wos", "unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_0", again)).toBe(false);
+    const reply = (basis: "cited" | "missing") => ({ id: basis, role: "assistant" as const, content: "x", sources: { name: "내 문서", basis, passages: [], unfound: [] } });
+    expect(saidBefore([reply("cited")])).toBe("answer");
+    // Also when the reply after that gave one: it is the less sure.
+    expect(saidBefore([reply("missing"), reply("cited")])).toBe("missing");
     const many = found(LEASE, ...Array.from({ length: 9 }, (_, i) => hit(`${i}.txt`, "끝")));
     const again = (tries: number) => libraryRequest(many, "월세는 얼마야?", 4096, tries, true);
     expect([0, 1, 2].map((n) => again(n).shown.length)).toEqual([3, 7, 7]);

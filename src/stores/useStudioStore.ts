@@ -45,7 +45,7 @@ import {
   withoutDocumentQuestions,
 } from "../lib/pictureAgain";
 import { aboutOther, AGAIN_TEMPERATURE, hasPicture, lastQuestion } from "../lib/askAgain";
-import { asksBriefly, libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, searchable, type LibraryRequest } from "../lib/library";
+import { asksBriefly, libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, saidBefore, searchable, type LibraryRequest } from "../lib/library";
 import { aboutSomething, asksOnlyWhere, questionMeant, whichFile } from "../lib/whichFile";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
@@ -702,8 +702,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       if (where) {
         // The app knows, so nothing is searched and the model is not asked.
       } else if (inLibrary) {
-        const said = state.turns.slice(before.length).filter((t) => t.sources).pop();
-        const again = tries ? (said?.sources?.basis === "missing" ? "missing" : "answer") : null;
+        const again = tries ? saidBefore(state.turns.slice(before.length)) : null;
         about = libraryRequest(await librarySearch(libraryQuery(asked, before, tries)), asked, state.contextLength, tries, asksBriefly(target, activeModelId, again));
       } else if (doc) {
         // "내 문서" may know this file, and then finds more in it than its words show.
