@@ -101,7 +101,8 @@ export function ModelCard({ entry, snapshot }: { entry: CatalogEntry; snapshot: 
           </div>
         )}
 
-        {view.blocker && !myTransfer && <p className="text-[11px] leading-[1.4] text-warn">{view.blocker}</p>}
+        {/* On an x64 PC the line about the engine has said it. */}
+        {view.blocker && !myTransfer && !(isNpu && snapshot.platform !== "wos") && <p className="text-[11px] leading-[1.4] text-warn">{view.blocker}</p>}
 
         <div className="flex items-center gap-1.5 flex-wrap">
           {view.installed && view.modelId && (
