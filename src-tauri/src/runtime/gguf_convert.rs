@@ -52,9 +52,11 @@ fn read_json(path: &Path) -> Option<Value> {
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
 }
 
-/// A name that is safe as a file and folder name and for the GenieX command line.
+/// A name that is safe as a file and folder name and for the GenieX command line, which takes only
+/// English letters. "내 모델 0.6B" becomes "my-model-0.6B": "0.6B" alone would say too little.
 pub fn clean_name(raw: &str) -> String {
-    let mut out = String::new();
+    let foreign = raw.trim().chars().next().is_some_and(|c| !c.is_ascii() && c.is_alphabetic());
+    let mut out = if foreign { "my-model-".to_string() } else { String::new() };
     for c in raw.trim().chars() {
         let c = if c.is_ascii_alphanumeric() || matches!(c, '.' | '_') { c } else { '-' };
         if c != '-' || !out.ends_with('-') {
@@ -407,7 +409,7 @@ mod tests {
         let d = model_dir("ok", &[("config.json", config), ("tokenizer.json", "{}".into()), weights()]);
         let m = inspect(&d).unwrap();
         assert_eq!((m.problem, m.model_type.as_deref(), m.size_bytes, m.vision), (None, Some("Qwen3ForCausalLM"), 8000, false));
-        assert_eq!(m.name, "v1.0");
+        assert_eq!(m.name, "my-model-v1.0");
         assert_eq!((m.q4_bytes, m.q8_bytes), (1150, 2150));
         done(&d);
 
@@ -453,6 +455,8 @@ mod tests {
             ("Qwen3-0.6B My Tune", "Qwen3-0.6B-My-Tune"),
             ("  ../evil  ", "evil"),
             ("한글 모델", "my-model"),
+            ("내 모델 0.6B", "my-model-0.6B"),
+            ("Qwen3 한국어 tune", "Qwen3-tune"),
             ("--flag", "flag"),
             ("nul", "my-model"),
             ("COM1.x", "my-model"),
@@ -513,8 +517,19 @@ mod tests {
     #[tokio::test]
     async fn reads_the_result_and_the_reason_from_the_last_json_line() {
         let run = |text: &'static str| async move {
-            let mut cmd = if cfg!(windows) { Command::new("cmd") } else { Command::new("sh") };
-            cmd.args(if cfg!(windows) { ["/C", text] } else { ["-c", text] });
+            // `args` would escape the quotes of the JSON, and cmd prints the escapes too.
+            #[cfg(windows)]
+            let cmd = {
+                let mut cmd = Command::new("cmd");
+                cmd.raw_arg("/C").raw_arg(text);
+                cmd
+            };
+            #[cfg(not(windows))]
+            let cmd = {
+                let mut cmd = Command::new("sh");
+                cmd.args(["-c", text]);
+                cmd
+            };
             run_script(cmd, Arc::new(Notify::new()), &|_| {}, &|_| {}).await
         };
         let quote = |json: &str| -> &'static str {

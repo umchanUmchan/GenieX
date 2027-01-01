@@ -140,6 +140,12 @@ export function ConvertGguf() {
         </div>
       )}
 
+      {model && !problem && /[^\x20-\x7e]/.test(name) && (
+        <p className="text-[11.5px] text-warn">
+          {ko ? "이름에는 영문, 숫자와 . _ -만 쓸 수 있습니다. 다른 글자는 빠집니다." : "The name can only have English letters, digits and . _ -. Other characters are left out."}
+        </p>
+      )}
+
       {tool && !tool.ready && !busy && (
         <p className="text-[11px] text-muted">
           {ko
