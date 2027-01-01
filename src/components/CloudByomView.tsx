@@ -425,9 +425,13 @@ export function CloudByomView() {
       </section>
       <p className="text-[11px] text-muted m-0 leading-relaxed">
         A context binary (.bin) is for your own app with the QNN SDK or ONNX Runtime; the chat in this app cannot run it.
-        To chat with your own model you need a GenieX bundle ZIP. Export a full bundle with{" "}
-        <span className="font-mono-tabular">qai_hub_models.models.&lt;model&gt;.export --target-runtime geniex_qairt</span>, then{" "}
-        {wos === "show" ? "use Import Local Bundle in the AI Hub Store" : "copy it to a Snapdragon PC and import it in this app there"}. Downloads go to the bundles folder; QAIRT runtime files are never bundled by this app.
+        Chat needs a GenieX bundle ZIP. You can bake one from a chat model on Qualcomm's list outside this app, with the qai-hub-models package
+        (checked with 0.70.0; x64 Python 3.11 to 3.13) and your AI Hub token:{" "}
+        <span className="font-mono-tabular">
+          qai-hub-models export qwen3_0_6b --checkpoint DEFAULT_W4A16 --runtime geniex_qairt --device &quot;Snapdragon X Elite CRD&quot; --skip-inferencing --zip-assets
+        </span>
+        . Change the model and the device to yours, then{" "}
+        {wos === "show" ? "use Import Local Bundle in the AI Hub Store" : "copy it to a Snapdragon PC and import it in this app there"}. Weights you fine-tuned yourself must first go through Qualcomm's quantize step, which needs a large NVIDIA GPU. Downloads go to the bundles folder; QAIRT runtime files are never bundled by this app.
       </p>
     </div>
   );
