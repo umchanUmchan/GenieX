@@ -1,4 +1,5 @@
 import { Box, Check, LoaderCircle, Play, Trash2 } from "lucide-react";
+import { engineLabel } from "../../lib/engineLabel";
 import { useModelStore } from "../../stores/useModelStore";
 import { useStudioStore } from "../../stores/useStudioStore";
 import type { StoreSnapshot } from "../../types/studio";
@@ -7,6 +8,7 @@ import { btn, btnLoaded, btnPrimary, chip } from "./ui";
 /** Installed models that are not curated catalog entries: imported GGUFs, local bundles, manual copies. */
 export function UnlistedModels({ snapshot }: { snapshot: StoreSnapshot }) {
   const loadedModelId = useStudioStore((s) => s.loadedModelId);
+  const language = useStudioStore((s) => s.language);
   const { loadingKey, transfer } = useModelStore();
   const { loadId, removeRaw } = useModelStore.getState();
 
@@ -25,6 +27,7 @@ export function UnlistedModels({ snapshot }: { snapshot: StoreSnapshot }) {
       kind: "geniex" as const,
       id: m.name,
       label: m.name,
+      aihub: m.runtime?.toLowerCase() === "qairt",
       detail: [m.type, m.precisions?.join(", ")].filter(Boolean).join(" · "),
       loadId: m.name,
     })),
@@ -32,6 +35,7 @@ export function UnlistedModels({ snapshot }: { snapshot: StoreSnapshot }) {
       kind: "gguf" as const,
       id: g.id,
       label: g.fileName.replace(/\.gguf$/i, ""),
+      aihub: false,
       detail: `${g.sizeGb.toFixed(1)} GB`,
       loadId: g.id,
     })),
@@ -44,6 +48,7 @@ export function UnlistedModels({ snapshot }: { snapshot: StoreSnapshot }) {
         {rows.map((r) => {
           const loaded = loadedModelId === r.loadId;
           const loading = loadingKey === r.id;
+          const engine = engineLabel(r.aihub, snapshot.platform === "wos", language);
           return (
             <li key={`${r.kind}:${r.id}`} className="px-3 py-2 flex items-center gap-2.5 text-[12px]">
               <Box size={14} className="text-muted shrink-0" />
@@ -51,7 +56,7 @@ export function UnlistedModels({ snapshot }: { snapshot: StoreSnapshot }) {
                 <div className="text-fg truncate font-mono-tabular">{r.label}</div>
                 {r.detail && <div className="text-[11px] text-muted">{r.detail}</div>}
               </div>
-              <span className={chip}>{r.kind === "geniex" ? "GenieX cache" : "GGUF"}</span>
+              <span className={chip} title={engine.about}>{engine.name}</span>
               {loaded ? (
                 <span className={btnLoaded}>
                   <Check size={12} /> Loaded

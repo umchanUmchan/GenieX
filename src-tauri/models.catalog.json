@@ -12,7 +12,7 @@
       "aihubId": "qwen3_4b_instruct_2507",
       "paramsB": 4,
       "capabilities": ["text"],
-      "note": "Pre-compiled Qualcomm AI Engine Direct bundle, NPU only."
+      "note": ""
     },
     {
       "id": "aihub:qwen3_4b",
@@ -24,7 +24,7 @@
       "aihubId": "qwen3_4b",
       "paramsB": 4,
       "capabilities": ["text", "reasoning"],
-      "note": "Pre-compiled Qualcomm AI Engine Direct bundle, NPU only."
+      "note": ""
     },
     {
       "id": "aihub:qwen3_8b",
@@ -36,7 +36,7 @@
       "aihubId": "qwen3_8b",
       "paramsB": 8,
       "capabilities": ["text", "reasoning"],
-      "note": "Pre-compiled Qualcomm AI Engine Direct bundle, NPU only."
+      "note": ""
     },
     {
       "id": "aihub:qwen3_1_7b",
@@ -48,7 +48,7 @@
       "aihubId": "qwen3_1_7b",
       "paramsB": 1.7,
       "capabilities": ["text", "reasoning"],
-      "note": "Pre-compiled Qualcomm AI Engine Direct bundle, NPU only."
+      "note": ""
     },
     {
       "id": "aihub:llama_v3_2_3b_instruct",
@@ -60,7 +60,7 @@
       "aihubId": "llama_v3_2_3b_instruct",
       "paramsB": 3,
       "capabilities": ["text"],
-      "note": "Pre-compiled Qualcomm AI Engine Direct bundle, NPU only."
+      "note": ""
     },
     {
       "id": "aihub:phi_4_mini_instruct",
@@ -72,7 +72,7 @@
       "aihubId": "phi_4_mini_instruct",
       "paramsB": 3.8,
       "capabilities": ["text"],
-      "note": "Pre-compiled Qualcomm AI Engine Direct bundle, NPU only."
+      "note": ""
     },
     {
       "id": "aihub:qwen3_vl_4b_instruct",
@@ -84,7 +84,7 @@
       "aihubId": "qwen3_vl_4b_instruct",
       "paramsB": 4,
       "capabilities": ["text", "image"],
-      "note": "Vision-language bundle, NPU only."
+      "note": ""
     },
     {
       "id": "aihub:qwen2_5_vl_7b_instruct",
@@ -96,7 +96,7 @@
       "aihubId": "qwen2_5_vl_7b_instruct",
       "paramsB": 7,
       "capabilities": ["text", "image"],
-      "note": "Vision-language bundle, NPU only."
+      "note": ""
     },
     {
       "id": "gguf:unsloth/Qwen3-0.6B-GGUF",

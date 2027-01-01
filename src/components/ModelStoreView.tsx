@@ -4,6 +4,7 @@ import { entryView } from "../lib/storeLogic";
 import { useModelStore } from "../stores/useModelStore";
 import { useStudioStore } from "../stores/useStudioStore";
 import { AiHubPanel } from "./store/AiHubPanel";
+import { EngineLegend } from "./store/EngineLegend";
 import { ImportPanel } from "./store/ImportPanel";
 import { LicenseConsentModal } from "./store/LicenseConsentModal";
 import { ModelCard } from "./store/ModelCard";
@@ -114,6 +115,7 @@ export function ModelStoreView() {
         ) : (
           <>
             {(filter === "all" || filter === "npu") && <AiHubPanel curated={entries.filter((e) => e.source === "aihub")} />}
+            {snapshot && <EngineLegend snapdragon={snapshot.platform === "wos"} className="text-[11.5px]" />}
             {snapshot && (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-3">
                 {visible.map((e) => (

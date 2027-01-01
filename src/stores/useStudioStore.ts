@@ -45,8 +45,8 @@ import {
   withoutDocumentQuestions,
 } from "../lib/pictureAgain";
 import { aboutOther, AGAIN_TEMPERATURE, hasPicture, lastQuestion } from "../lib/askAgain";
-import { asksBriefly, libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, searchable, type LibraryRequest } from "../lib/library";
-import { asksOnlyWhere, questionMeant, whichFile } from "../lib/whichFile";
+import { asksBriefly, libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, saidBefore, searchable, type LibraryRequest } from "../lib/library";
+import { aboutSomething, asksOnlyWhere, questionMeant, whichFile } from "../lib/whichFile";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
 import { useLibraryStore } from "./useLibraryStore";
@@ -654,7 +654,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     let about: DocumentRequest | LibraryRequest | null = null;
     let fromPicture = false;
     // "어느 파일에 있어?" asked again: the answer it was about looks wrong, so that one is given anew.
-    const meant = inLibrary && tries ? questionMeant(clean, past) : -1;
+    const meant = (inLibrary || doc) && tries ? questionMeant(clean, past, !inLibrary) : -1;
     const asked = meant < 0 ? clean : past[meant].content;
     const before = meant < 0 ? past : past.slice(0, meant);
     const patch = (change: Partial<ChatTurn>) => set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, ...change } : t)) }));
@@ -698,16 +698,17 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     };
     try {
       // There is nothing to search for in "어느 파일에 있어?" itself.
-      const where = inLibrary && (!tries || (asksOnlyWhere(clean) && meant < 0)) ? whichFile(clean, past) : null;
+      const where = (inLibrary || doc) && (!tries || (asksOnlyWhere(clean, !inLibrary) && meant < 0)) ? whichFile(clean, past, !inLibrary) : null;
       if (where) {
         // The app knows, so nothing is searched and the model is not asked.
       } else if (inLibrary) {
-        about = libraryRequest(await librarySearch(libraryQuery(asked, before, tries)), asked, state.contextLength, tries, asksBriefly(target, activeModelId));
+        const again = tries ? saidBefore(state.turns.slice(before.length)) : null;
+        about = libraryRequest(await librarySearch(libraryQuery(asked, before, tries)), asked, state.contextLength, tries, asksBriefly(target, activeModelId, again));
       } else if (doc) {
         // "내 문서" may know this file, and then finds more in it than its words show.
         const search = doc.path && !fits(doc, state.contextLength) && backendMode === "live";
         const found = search ? await librarySearch(libraryQuery(asked, before, tries, doc.path)).catch(() => null) : null;
-        about = documentRequest(doc, asked, before, state.contextLength, tries, found ? placesIn(doc, found) : []);
+        about = documentRequest(doc, asked, aboutSomething(before), state.contextLength, tries, found ? placesIn(doc, found) : []);
       }
       const history = about
         ? documentHistory(about, before, state.caps?.vision, state.contextLength, activeModelId)
@@ -715,7 +716,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       if (!where) get().appendLog("ipc_channel", `POST ${backendMode} stream target=${target} model=${activeModelId} history=${history.length}`);
 
       if (where) {
-        patch({ ...where, engineBadge: "My_Docs" });
+        patch({ ...where, engineBadge: inLibrary ? "My_Docs" : "Document" });
       } else if (stopPressed) {
         // Stopped while the documents were searched: the model is not asked.
       } else if (inLibrary && about && !about.shown.length) {

@@ -17,8 +17,9 @@ const CLOSE = 0.09;
 const FAR = 0.4;
 /** Passages to read when nothing answers the question. */
 const NEAREST = 3;
-/** Passages for a model that is asked briefly. */
+/** Passages for a model that is asked briefly, the first time and when it is asked again. */
 const FEW = 3;
+const MORE = 7;
 
 export interface LibraryRequest extends DocumentRequest {
   /** All that were found. The model may have been shown only the first of them. */
@@ -57,8 +58,19 @@ const plain = ({ head, text, rows, page, file }: LibraryHit): Passage => ({ head
  * Other models are asked as before. With Qwen3 VL 4B from AI Hub English did not help, one more rule in
  * Korean made it repeat the rules, and letting it pick the passage first gave more right answers (51, not
  * 28) but in the app also two of 14 that said the opposite of the document.
+ *
+ * Asked again, what suits the AI Hub version depends on its first reply. Of 58 questions it had given an
+ * answer to, right, wrong and "not there" the second time: 51, 3 and 4 in English about seven passages,
+ * 40, 3 and 15 in Korean about eight, where the app has room for 16 and more. Of 19 it had wrongly said were not in the documents: 2, 8 and 9
+ * against 6, 2 and 11. The GGUF does well in Korean.
+ *
+ * @param again from `saidBefore`, null for the first reply
  */
-export const asksBriefly = (target: TargetMode, model: string) => target === "wos" && /qwen3[-_ ]4b/i.test(model);
+export const asksBriefly = (target: TargetMode, model: string, again: "answer" | "missing" | null = null) =>
+  target === "wos" && /qwen3[-_ ]4b/i.test(model) && (!again || (again === "answer" && !/gguf/i.test(model)));
+
+/** Once a reply said that the documents have no answer, the question counts as one of those. */
+export const saidBefore = (replies: ChatTurn[]) => (replies.some((t) => t.sources?.basis === "missing") ? "missing" : "answer");
 
 const ENGLISH = {
   system:
@@ -69,7 +81,7 @@ const ENGLISH = {
 
 /**
  * @param tries replies the question has had already: each one more lets the model read further
- * @param briefly from `asksBriefly`; only tried with questions in Korean, and only for the first reply
+ * @param briefly from `asksBriefly`; only tried with questions in Korean
  */
 export function libraryRequest(found: LibraryFound, question: string, nCtx: number, tries = 0, briefly = false): LibraryRequest {
   const { library: t, open, close, question: ask, rules } = wording(question);
@@ -83,8 +95,8 @@ export function libraryRequest(found: LibraryFound, question: string, nCtx: numb
   const leftOut: string[] = [];
   const line = (s: string) => s.replace(/\s+/g, " ").replace(/\[(\d+)\]/g, "($1)");
   const task = taskOf(question);
-  const brief = briefly && !tries && task === "ask" && /[가-힣]/.test(question);
-  const read = brief ? hits.slice(0, FEW) : hits;
+  const brief = briefly && task === "ask" && /[가-힣]/.test(question);
+  const read = brief ? hits.slice(0, tries ? MORE : FEW) : hits;
   const passages = read.map((h, i) => {
     const head = [t.document + line(h.title), line(h.head)].filter(Boolean).join(" › ");
     return `[${i + 1}] ${head}\n${forModel(h, leftOut)}`;
