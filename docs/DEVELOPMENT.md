@@ -26,6 +26,7 @@ pnpm sbom               # SBOM + THIRD_PARTY_NOTICES.md (also enforces the licen
 pnpm check:qairt        # fails if QAIRT/QNN/Genie/Hexagon files could ship
 cd src-tauri; cargo test
 python src-tauri\bridge\test_aihub_jobs.py   # AI Hub bridge script, with a fake client
+python src-tauri\bridge\test_gguf_convert.py # GGUF converter script
 ```
 
 Installers: `powershell -File scripts\build-installers.ps1 -Arch x64` (or `arm64`, `both`). The installer never contains QAIRT/QNN runtime files, the GenieX CLI, `llama.cpp` binaries or model weights.
@@ -35,6 +36,8 @@ App updates: the app looks for a newer version in the GitHub releases of this re
 GenieX CLI and AI Hub updates: at the same time the app compares the installed GenieX CLI and `qai_hub_models_cli` with the newest published versions. The CLI is updated by its own `geniex update` (Qualcomm's installer, SHA-256 checked by the CLI), the package with pip; both only when asked.
 
 Set `GENIEX_STUDIO_HOME` to point the app at a scratch data folder instead of `%LOCALAPPDATA%\GenieXStudio`.
+
+Converting a fine-tuned model to GGUF: llama.cpp's converter script is carried in the app (`src-tauri/bridge/gguf-converter.md` says which version and how to update it). The app downloads its own Python and the packages once, on request, into `gguf-tool` in the data folder.
 
 QAIRT binaries are never bundled or redistributed: runtimes and models are downloaded by the user from their official sources.
 

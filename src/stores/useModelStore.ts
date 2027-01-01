@@ -9,6 +9,7 @@ import {
   geniexImportBundle,
   geniexPull,
   geniexRemove,
+  ggufConvert,
   libraryModelDownload,
   libraryModelRemove,
   licenseConsentGet,
@@ -21,6 +22,7 @@ import {
   storeSnapshot,
 } from "../lib/tauri";
 import { requestDevice } from "../lib/device";
+import { convertProblem, type Quant } from "../lib/ggufConvert";
 import { licenseFor } from "../lib/license";
 import { entryView, progressPercent } from "../lib/storeLogic";
 import type {
@@ -28,6 +30,7 @@ import type {
   BridgeStatus,
   CatalogEntry,
   ChatRequestPayload,
+  GgufConvertResult,
   InstallProgress,
   PerfRow,
   StoreSnapshot,
@@ -107,6 +110,8 @@ interface ModelStoreState {
   removeRaw: (kind: "gguf" | "geniex", id: string, label: string) => Promise<void>;
   importGguf: (path: string) => Promise<void>;
   importBundle: (path: string, name: string, modelType: "llm" | "vlm" | null) => Promise<void>;
+  /** Turns a fine-tuned model folder into a GGUF. Resolves to the new model, or nothing when it failed. */
+  convertGguf: (path: string, name: string, quant: Quant) => Promise<GgufConvertResult | undefined>;
 
   setupBridge: () => Promise<void>;
   loadHubCatalog: () => Promise<void>;
@@ -369,6 +374,28 @@ export const useModelStore = create<ModelStoreState>((set, get) => {
         geniexImportBundle(path, name.trim() === "" ? null : name.trim(), modelType, onProgress),
       );
       if (result) set({ notice: { ok: true, text: `Bundle imported as ${result}.` } });
+    },
+
+    convertGguf: async (path, name, quant) => {
+      const ko = useStudioStore.getState().language === "ko";
+      const result = await runTransfer("convert:gguf", ko ? "GGUF로 바꾸기" : "Convert to GGUF", async (onProgress) => {
+        try {
+          return await ggufConvert(path, name, quant, onProgress);
+        } catch (err) {
+          throw new Error(convertProblem(errText(err), ko));
+        }
+      });
+      if (!result) return undefined;
+      const noPictures = ko
+        ? " 사진 보는 부분은 바꾸지 못해 글로만 대화할 수 있습니다."
+        : " The part that looks at pictures could not be converted, so it only chats in text.";
+      set({
+        notice: {
+          ok: true,
+          text: (ko ? `GGUF를 만들었습니다: ${result.label}.` : `${result.label} is ready.`) + (result.picturePartFailed ? noPictures : ""),
+        },
+      });
+      return result;
     },
 
     setupBridge: async () => {

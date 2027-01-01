@@ -8,6 +8,7 @@ pub mod geniex_cli;
 pub mod geniex_local;
 pub mod geniex_mock;
 pub mod geniex_remote;
+pub mod gguf_convert;
 pub mod job;
 pub mod proc;
 pub mod remote_host;

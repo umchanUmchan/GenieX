@@ -31,7 +31,10 @@ import type {
   ChatRequestPayload,
   ComputeDevice,
   HardwareInfo,
+  GgufConvertResult,
+  GgufToolStatus,
   InstallProgress,
+  SourceModel,
   LoadInfo,
   MessageRow,
   ModelCaps,
@@ -455,6 +458,31 @@ export async function storeDownloadGguf(
 export async function storeImportGguf(path: string): Promise<string> {
   if (!isTauri()) throw new Error(NEEDS_TAURI);
   return invoke<string>("store_import_gguf", { path });
+}
+
+export async function ggufToolStatus(): Promise<GgufToolStatus> {
+  return isTauri() ? invoke<GgufToolStatus>("gguf_tool_status") : { ready: false, onDisk: false };
+}
+
+/** Deletes the app's own Python and the converter; models stay. */
+export async function ggufToolRemove(): Promise<void> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  await invoke("gguf_tool_remove");
+}
+
+export async function ggufInspect(path: string): Promise<SourceModel> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<SourceModel>("gguf_inspect", { path });
+}
+
+export async function ggufConvert(
+  path: string,
+  name: string,
+  quant: string,
+  onProgress: (p: InstallProgress) => void,
+): Promise<GgufConvertResult> {
+  if (!isTauri()) throw new Error(NEEDS_TAURI);
+  return invoke<GgufConvertResult>("gguf_convert", { path, name, quant, onProgress: channelFor(onProgress) });
 }
 
 export async function storeRemoveGguf(id: string): Promise<void> {
