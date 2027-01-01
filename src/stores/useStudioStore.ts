@@ -46,7 +46,7 @@ import {
 } from "../lib/pictureAgain";
 import { aboutOther, AGAIN_TEMPERATURE, hasPicture, lastQuestion } from "../lib/askAgain";
 import { asksBriefly, libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, searchable, type LibraryRequest } from "../lib/library";
-import { whichFile } from "../lib/whichFile";
+import { asksOnlyWhere, questionMeant, whichFile } from "../lib/whichFile";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
 import { useLibraryStore } from "./useLibraryStore";
@@ -653,6 +653,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     let sent: ChatRequestPayload | undefined;
     let about: DocumentRequest | LibraryRequest | null = null;
     let fromPicture = false;
+    // "어느 파일에 있어?" asked again: the answer it was about looks wrong, so that one is given anew.
+    const meant = inLibrary && tries ? questionMeant(clean, past) : -1;
+    const asked = meant < 0 ? clean : past[meant].content;
+    const before = meant < 0 ? past : past.slice(0, meant);
     const patch = (change: Partial<ChatTurn>) => set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, ...change } : t)) }));
     /** The reply to a question of the app's own, which the user does not see. Null when it failed. */
     const askQuietly = async (request: ChatRequestPayload): Promise<string | null> => {
@@ -693,21 +697,21 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       patch({ content: answer, reasoning: undefined, truncated: undefined });
     };
     try {
-      // Asked again, it was not what was meant, so it is searched for.
-      const where = inLibrary && !tries ? whichFile(clean, past) : null;
+      // There is nothing to search for in "어느 파일에 있어?" itself.
+      const where = inLibrary && (!tries || (asksOnlyWhere(clean) && meant < 0)) ? whichFile(clean, past) : null;
       if (where) {
         // The app knows, so nothing is searched and the model is not asked.
       } else if (inLibrary) {
-        about = libraryRequest(await librarySearch(libraryQuery(clean, past, tries)), clean, state.contextLength, tries, asksBriefly(target, activeModelId));
+        about = libraryRequest(await librarySearch(libraryQuery(asked, before, tries)), asked, state.contextLength, tries, asksBriefly(target, activeModelId));
       } else if (doc) {
         // "내 문서" may know this file, and then finds more in it than its words show.
         const search = doc.path && !fits(doc, state.contextLength) && backendMode === "live";
-        const found = search ? await librarySearch(libraryQuery(clean, past, tries, doc.path)).catch(() => null) : null;
-        about = documentRequest(doc, clean, past, state.contextLength, tries, found ? placesIn(doc, found) : []);
+        const found = search ? await librarySearch(libraryQuery(asked, before, tries, doc.path)).catch(() => null) : null;
+        about = documentRequest(doc, asked, before, state.contextLength, tries, found ? placesIn(doc, found) : []);
       }
       const history = about
-        ? documentHistory(about, past, state.caps?.vision, state.contextLength, activeModelId)
-        : chatHistory(past, hasImage, state.caps?.vision, clean, state.contextLength, activeModelId);
+        ? documentHistory(about, before, state.caps?.vision, state.contextLength, activeModelId)
+        : chatHistory(before, hasImage, state.caps?.vision, asked, state.contextLength, activeModelId);
       if (!where) get().appendLog("ipc_channel", `POST ${backendMode} stream target=${target} model=${activeModelId} history=${history.length}`);
 
       if (where) {
@@ -716,11 +720,11 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         // Stopped while the documents were searched: the model is not asked.
       } else if (inLibrary && about && !about.shown.length) {
         set((s) => ({
-          turns: s.turns.map((t) => (t.id === assistantId ? { ...t, content: nothingFound(clean), engineBadge: "My_Docs" } : t)),
+          turns: s.turns.map((t) => (t.id === assistantId ? { ...t, content: nothingFound(asked), engineBadge: "My_Docs" } : t)),
         }));
       } else if (backendMode === "mock") {
         await streamMockChat(
-          { target, modelId: activeModelId, prompt: clean, hasImage, hasAudio },
+          { target, modelId: activeModelId, prompt: asked, hasImage, hasAudio },
           apply,
         );
       } else {
@@ -729,7 +733,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         const temperature = about && about.task !== "write" ? 0 : state.temperature;
         const request: ChatRequestPayload = {
           model: activeModelId,
-          prompt: about?.prompt ?? clean,
+          prompt: about?.prompt ?? asked,
           history,
           images,
           audios,
@@ -768,13 +772,13 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       }
       // Once, and only where the model can be shown the picture: a reopened chat has none.
       const reply = get().turns.find((t) => t.id === assistantId);
-      if (about && backendMode !== "mock" && !stopPressed && reply && !reply.error && past.some(hasPicture)) {
+      if (about && backendMode !== "mock" && !stopPressed && reply && !reply.error && before.some(hasPicture)) {
         const sort = sortsFirst(target, activeModelId);
-        const view = chatHistory(sort ? withoutDocumentQuestions(past) : past, false, state.caps?.vision, clean, state.contextLength, activeModelId);
+        const view = chatHistory(sort ? withoutDocumentQuestions(before) : before, false, state.caps?.vision, asked, state.contextLength, activeModelId);
         if (view.some((m) => m.images?.length) && notInDocument(about, splitAnswer(reply.content))) {
           const request: ChatRequestPayload = {
             model: activeModelId,
-            prompt: sort ? clean : `${clean}\n\n${pictureOnly(clean)}`,
+            prompt: sort ? asked : `${asked}\n\n${pictureOnly(asked)}`,
             history: view,
             images: [],
             audios: [],
@@ -787,7 +791,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             device: requestDevice(state, target, activeModelId),
           };
           // One word is enough of a reply.
-          const which = sort ? whichOne(clean, view, about).map((prompt) => ({ ...request, prompt, history: [], temperature: 0, maxTokens: 8 })) : [];
+          const which = sort ? whichOne(asked, view, about).map((prompt) => ({ ...request, prompt, history: [], temperature: 0, maxTokens: 8 })) : [];
           await lookAtPicture(request, which);
         }
       }
@@ -815,7 +819,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       } else if (about && reply?.content.trim()) {
         const content = quoteFor(about, splitAnswer(reply.content)) ?? reply.content;
         const found = "hits" in about ? librarySources(about, splitAnswer(content)) : answerSources(about, splitAnswer(content));
-        const sources = past.some(hasPicture) ? sourcesBesidePicture(found, clean, splitAnswer(content)) : found;
+        const sources = before.some(hasPicture) ? sourcesBesidePicture(found, asked, splitAnswer(content)) : found;
         set((s) => ({ turns: s.turns.map((t) => (t.id === assistantId ? { ...t, content, sources } : t)) }));
       }
       const final = get().turns.find((t) => t.id === assistantId);

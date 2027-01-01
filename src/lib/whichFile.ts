@@ -4,8 +4,8 @@
  * and that file is shown as the source. The app knows where the answer is from, so it says so itself.
  */
 import type { AnswerSources, ChatTurn } from "../types/studio";
-import { asText, withoutCitations, wording } from "./document";
-import { lastReply, questionOf } from "./replies";
+import { asText, isAboutDocuments, withoutCitations, wording } from "./document";
+import { lastAt, lastReply, questionOf } from "./replies";
 
 const ASKS = new RegExp(
   [
@@ -52,6 +52,16 @@ export const asksOnlyWhere = (question: string) => topic(question)?.length === 0
 
 /** The questions that were about something. Those about a source are no help in finding the next answer. */
 export const aboutSomething = (turns: ChatTurn[]) => turns.filter((t) => t.role !== "user" || !asksOnlyWhere(t.content));
+
+/**
+ * The place of the question a user is not content with, who asks "어느 파일에 있어?" again: the one before
+ * it that was about something. -1 when `question` is about something itself, or no document was asked.
+ */
+export function questionMeant(question: string, turns: ChatTurn[]): number {
+  if (!asksOnlyWhere(question)) return -1;
+  const at = lastAt(turns, (t) => t.role === "user" && !asksOnlyWhere(t.content));
+  return at >= 0 && isAboutDocuments(turns[at].attachmentLabel) ? at : -1;
+}
 
 /** What is left of "요금은" is in "주차 요금이 얼마야?" too. */
 const stem = (word: string) => word.replace(/(?<=..)(은|는|이|가|을|를|의|도|에)$/, "").toLowerCase();

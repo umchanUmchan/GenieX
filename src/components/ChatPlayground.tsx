@@ -11,6 +11,7 @@ import { DOCUMENT_FILE, isAboutDocuments, linkCitations, withoutCitations } from
 import { imageToDataUrl } from "../lib/image";
 import { REMARK_PLUGINS } from "../lib/markdown";
 import { lastReply, questionOf, turnViews } from "../lib/replies";
+import { questionMeant } from "../lib/whichFile";
 import { toBlocks, toPlainText } from "../lib/richText";
 import { captureScreen, documentOpen, sttTranscribe } from "../lib/tauri";
 import { useLibraryStatus, useLibraryStore } from "../stores/useLibraryStore";
@@ -445,7 +446,9 @@ export function ChatPlayground() {
       if (about) setDocument(about);
       if (last.library) setLibrary(true);
     }
-    setInput((draft) => [last.turn.content, draft].filter((s) => s.trim()).join("\n"));
+    // "어느 파일에 있어?" means nothing in a new chat.
+    const meant = choice === "new" && last.library ? questionMeant(last.turn.content, turns.slice(0, last.at)) : -1;
+    setInput((draft) => [(turns[meant] ?? last.turn).content, draft].filter((s) => s.trim()).join("\n"));
     if (!imageBlock) {
       const pictures = last.images.map((dataUrl, i) => ({ name: `${t.image} ${i + 1}`, dataUrl }));
       setAttachments((prev) => [...pictures, ...prev].slice(0, MAX_IMAGES));
@@ -480,8 +483,9 @@ export function ChatPlayground() {
     // A reply that only names the file of an earlier answer stands for that answer.
     const claim = turn.sources?.claim;
     const answer = claim === undefined ? turn : turns.slice(0, turns.indexOf(turn)).filter((x) => x.content === claim).pop();
-    const question = answer && questionOf(turns, turns.indexOf(answer));
-    if (!question) return;
+    const own = answer && questionOf(turns, turns.indexOf(answer));
+    if (!own) return;
+    const question = turns[questionMeant(own.content, turns.slice(0, turns.indexOf(own)))] ?? own;
     setNotice(null);
     await attach.read({ name: file.name, path: file.path });
     const now = useStudioStore.getState();
