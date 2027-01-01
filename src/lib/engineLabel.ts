@@ -16,8 +16,8 @@ export function engineLabel(aihub: boolean, snapdragon: boolean, language: Langu
     return {
       name: "AI Hub · QAIRT",
       about: ko
-        ? `Qualcomm이 스냅드래곤 NPU에 맞춰 준비한 모델입니다. ${snapdragon ? "NPU에서만 실행됩니다." : "이 PC에서는 실행되지 않고, 파일만 받아 둘 수 있습니다."}`
-        : `Prepared by Qualcomm for the Snapdragon NPU. ${snapdragon ? "Runs on the NPU only." : "It does not run on this PC, where you can only download the files."}`,
+        ? `Qualcomm이 스냅드래곤 NPU에 맞춰 준비한 모델입니다. ${snapdragon ? "NPU에서만 실행됩니다." : "이 PC에서는 실행되지 않습니다."}`
+        : `Prepared by Qualcomm for the Snapdragon NPU. ${snapdragon ? "Runs on the NPU only." : "Does not run on this PC."}`,
     };
   }
   return {

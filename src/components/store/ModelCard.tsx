@@ -46,7 +46,7 @@ export function ModelCard({ entry, snapshot }: { entry: CatalogEntry; snapshot: 
       </header>
 
       <div className="px-3 flex flex-wrap gap-1">
-        <span className={`${chip} ${isNpu ? "!text-npu !border-npu/40" : ""}`}>
+        <span title={engine.about} className={`${chip} ${isNpu ? "!text-npu !border-npu/40" : ""}`}>
           {engine.name}
         </span>
         <span className={chip}>{entry.kind.toUpperCase()}</span>
@@ -67,8 +67,7 @@ export function ModelCard({ entry, snapshot }: { entry: CatalogEntry; snapshot: 
         )}
       </div>
 
-      <p className="px-3 pt-2 text-[11.5px] leading-[1.45] text-fg break-keep">{engine.about}</p>
-      {entry.note && <p className="px-3 pt-1 text-[11.5px] leading-[1.45] text-muted">{entry.note}</p>}
+      {entry.note && <p className="px-3 pt-2 text-[11.5px] leading-[1.45] text-muted">{entry.note}</p>}
 
       <div className="mt-auto p-3 pt-2.5 space-y-2">
         {entry.source === "hf-gguf" && entry.quants && entry.quants.length > 1 && (
@@ -101,8 +100,7 @@ export function ModelCard({ entry, snapshot }: { entry: CatalogEntry; snapshot: 
           </div>
         )}
 
-        {/* On an x64 PC the line about the engine has said it. */}
-        {view.blocker && !myTransfer && !(isNpu && snapshot.platform !== "wos") && <p className="text-[11px] leading-[1.4] text-warn">{view.blocker}</p>}
+        {view.blocker && !myTransfer && <p className="text-[11px] leading-[1.4] text-warn">{view.blocker}</p>}
 
         <div className="flex items-center gap-1.5 flex-wrap">
           {view.installed && view.modelId && (

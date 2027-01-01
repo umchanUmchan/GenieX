@@ -38,12 +38,13 @@ describe("a question about 내 문서", () => {
     plain("How much is the rent?");
   });
 
-  it("is asked briefly again only with the AI Hub version, and reads further each time", () => {
-    expect(asksBriefly("wos", "qualcomm/Qwen3-4B-Instruct-2507", 1)).toBe(true);
-    expect(asksBriefly("wos", "unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_0", 1)).toBe(false);
+  it("is asked briefly again only with the AI Hub version, when it had an answer, and about more passages", () => {
+    expect(asksBriefly("wos", "qualcomm/Qwen3-4B-Instruct-2507", "answer")).toBe(true);
+    expect(asksBriefly("wos", "qualcomm/Qwen3-4B-Instruct-2507", "missing")).toBe(false);
+    for (const again of ["answer", "missing"] as const) expect(asksBriefly("wos", "unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_0", again)).toBe(false);
     const many = found(LEASE, ...Array.from({ length: 9 }, (_, i) => hit(`${i}.txt`, "끝")));
     const again = (tries: number) => libraryRequest(many, "월세는 얼마야?", 4096, tries, true);
-    expect([0, 1, 2].map((n) => again(n).shown.length)).toEqual([3, 5, 7]);
+    expect([0, 1, 2].map((n) => again(n).shown.length)).toEqual([3, 7, 7]);
     expect(again(1).prompt).toContain("Question: 월세는 얼마야?");
   });
 

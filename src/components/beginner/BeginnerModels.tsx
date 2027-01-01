@@ -1,17 +1,14 @@
 import { Check, Download, X } from "lucide-react";
 import { useEffect } from "react";
 import { modelPicks, noticeText } from "../../lib/beginner";
-import { engineLabel, type EngineLabel } from "../../lib/engineLabel";
+import { engineLabel } from "../../lib/engineLabel";
 import { modelsForTarget, replacementModel } from "../../lib/storeLogic";
 import { useModelStore } from "../../stores/useModelStore";
 import { useStudioStore } from "../../stores/useStudioStore";
+import { EngineChip, EngineLegend } from "../store/EngineLegend";
 import { LicenseConsentModal } from "../store/LicenseConsentModal";
 import { bigPlain, bigPrimary, card, Progress } from "./ui";
 import { useBeginnerText } from "./useBeginnerText";
-
-function Engine({ of }: { of: EngineLabel | null }) {
-  return of && <span className="shrink-0 text-[12px] font-normal px-1.5 rounded border border-line text-muted">{of.name}</span>;
-}
 
 export function BeginnerModels() {
   const t = useBeginnerText();
@@ -25,8 +22,7 @@ export function BeginnerModels() {
   const mine = modelsForTarget(models, target);
   const picks = snapshot ? modelPicks(snapshot, target, hardware?.totalRamGb ?? null) : [];
   // Elsewhere every model is a GGUF, so there is nothing to tell apart.
-  const engine = (aihub: boolean) => (target === "wos" ? engineLabel(aihub, true, language) : null);
-  const engines = mine.length + picks.length > 0 ? [engine(true), engine(false)].filter((e) => e !== null) : [];
+  const choice = target === "wos";
   const readError = snapshotError ?? snapshot?.geniexError;
 
   return (
@@ -74,7 +70,7 @@ export function BeginnerModels() {
                     <span className="truncate" title={m.id}>
                       {m.displayName}
                     </span>
-                    <Engine of={engine(m.category === "aihub")} />
+                    {choice && <EngineChip engine={engineLabel(m.category === "aihub", true, language)} />}
                   </div>
                   <div className="text-[13px] text-muted">
                     {m.capabilities.includes("Vision") ? t.textAndPhotos : t.textOnly} · {m.estRamGb.toFixed(1)} GB
@@ -103,7 +99,7 @@ export function BeginnerModels() {
                 <div className="flex-1 min-w-0">
                   <div className="text-[14.5px] font-semibold flex flex-wrap items-center gap-x-2">
                     {t.picks[p.kind].title}
-                    <Engine of={engine(p.entry.source === "aihub")} />
+                    {choice && <EngineChip engine={engineLabel(p.entry.source === "aihub", true, language)} />}
                     {i === 0 && mine.length === 0 && (
                       <span className="text-[12px] font-normal px-1.5 rounded border border-npu/40 text-npu">{t.recommended}</span>
                     )}
@@ -125,18 +121,7 @@ export function BeginnerModels() {
           </section>
         )}
 
-        {engines.length > 0 && (
-          <dl className="space-y-1.5 text-[13px]">
-            {engines.map((e) => (
-              <div key={e.name} className="flex flex-wrap items-baseline gap-x-2">
-                <dt>
-                  <Engine of={e} />
-                </dt>
-                <dd className="text-muted break-keep">{e.about}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        {choice && mine.length + picks.length > 0 && <EngineLegend snapdragon className="text-[13px]" />}
       </div>
       <LicenseConsentModal />
     </div>

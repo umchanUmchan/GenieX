@@ -17,9 +17,9 @@ const CLOSE = 0.09;
 const FAR = 0.4;
 /** Passages to read when nothing answers the question. */
 const NEAREST = 3;
-/** Passages for a model that is asked briefly, and how many more each time it is asked again. */
+/** Passages for a model that is asked briefly, the first time and when it is asked again. */
 const FEW = 3;
-const MORE = 2;
+const MORE = 7;
 
 export interface LibraryRequest extends DocumentRequest {
   /** All that were found. The model may have been shown only the first of them. */
@@ -59,12 +59,15 @@ const plain = ({ head, text, rows, page, file }: LibraryHit): Passage => ({ head
  * Korean made it repeat the rules, and letting it pick the passage first gave more right answers (51, not
  * 28) but in the app also two of 14 that said the opposite of the document.
  *
- * Asked again, the AI Hub version turned a right answer into "문서에 없습니다" 8 times of 8 when that went
- * back to Korean and all passages. The GGUF got 8 of 8 right that way, so it keeps it.
+ * Asked again, what suits the AI Hub version depends on its first reply. Of 58 questions it had given an
+ * answer to, right, wrong and "not there" the second time: 51, 3 and 4 in English about seven passages,
+ * 40, 3 and 15 in Korean about all. Of 19 it had wrongly said were not in the documents: 2, 8 and 9
+ * against 6, 2 and 11. The GGUF does well in Korean.
  *
- * @param tries replies the question has had already
+ * @param again what its last reply to the question said, null for the first
  */
-export const asksBriefly = (target: TargetMode, model: string, tries = 0) => target === "wos" && /qwen3[-_ ]4b/i.test(model) && !(tries && /gguf/i.test(model));
+export const asksBriefly = (target: TargetMode, model: string, again: "answer" | "missing" | null = null) =>
+  target === "wos" && /qwen3[-_ ]4b/i.test(model) && (!again || (again === "answer" && !/gguf/i.test(model)));
 
 const ENGLISH = {
   system:
@@ -90,7 +93,7 @@ export function libraryRequest(found: LibraryFound, question: string, nCtx: numb
   const line = (s: string) => s.replace(/\s+/g, " ").replace(/\[(\d+)\]/g, "($1)");
   const task = taskOf(question);
   const brief = briefly && task === "ask" && /[가-힣]/.test(question);
-  const read = brief ? hits.slice(0, FEW + MORE * tries) : hits;
+  const read = brief ? hits.slice(0, tries ? MORE : FEW) : hits;
   const passages = read.map((h, i) => {
     const head = [t.document + line(h.title), line(h.head)].filter(Boolean).join(" › ");
     return `[${i + 1}] ${head}\n${forModel(h, leftOut)}`;
