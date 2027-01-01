@@ -40,15 +40,31 @@ const EMPTY = new RegExp(
   "i",
 );
 
+/** About one attached document these are for the model: where in it something is, its title, what kind of document it is. */
+const WITHIN = new RegExp(
+  [
+    "^(?!.*(어느|어떤|무슨) ?(파일|문서|자료))(?!.*(출처|근거|원문)).*어디",
+    "제목",
+    "(어떤|무슨) ?(파일|문서|자료)(이?야|이?예요|이?에요|인가요?|인지|이?지요?|이?죠|이?니|이?냐|입니까)?$",
+    "^(?!.*\\b(which|what) (file|document|doc)\\b).*\\bwhere\\b",
+    "\\bwhat (file|document|doc) is (this|that|it)$",
+  ].join("|"),
+  "i",
+);
+
 /** The words of a question about an answer that say what it is about: none in "그건 어느 파일에 있어?". Null for other questions. */
-function topic(question: string): string[] | null {
+function topic(question: string, attached = false): string[] | null {
   const plain = question.normalize("NFC").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  if (!ASKS.test(plain) || ASKS_FOR_LIST.test(plain)) return null;
+  if (!ASKS.test(plain) || ASKS_FOR_LIST.test(plain) || (attached && WITHIN.test(plain))) return null;
   return plain.split(" ").filter((w) => !EMPTY.test(w));
 }
 
-/** The question is only about where the answer before is from, and says nothing to search for. */
-export const asksOnlyWhere = (question: string) => topic(question)?.length === 0;
+/**
+ * The question is only about where the answer before is from, and says nothing to search for.
+ *
+ * @param attached it is asked with one document attached, not about "내 문서"
+ */
+export const asksOnlyWhere = (question: string, attached = false) => topic(question, attached)?.length === 0;
 
 /** The questions that were about something. Those about a source are no help in finding the next answer. */
 export const aboutSomething = (turns: ChatTurn[]) => turns.filter((t) => t.role !== "user" || !asksOnlyWhere(t.content));
@@ -57,8 +73,8 @@ export const aboutSomething = (turns: ChatTurn[]) => turns.filter((t) => t.role 
  * The place of the question a user is not content with, who asks "어느 파일에 있어?" again: the one before
  * it that was about something. -1 when `question` is about something itself, or no document was asked.
  */
-export function questionMeant(question: string, turns: ChatTurn[]): number {
-  if (!asksOnlyWhere(question)) return -1;
+export function questionMeant(question: string, turns: ChatTurn[], attached = false): number {
+  if (!asksOnlyWhere(question, attached)) return -1;
   const at = lastAt(turns, (t) => t.role === "user" && !asksOnlyWhere(t.content));
   return at >= 0 && isAboutDocuments(turns[at].attachmentLabel) ? at : -1;
 }
@@ -70,10 +86,12 @@ const stem = (word: string) => word.replace(/(?<=..)(은|는|이|가|을|를|의
  * The reply to a question about where the answer before it is from. Null when it is another question,
  * which is to be searched for.
  */
-export function whichFile(question: string, turns: ChatTurn[]): { content: string; sources?: AnswerSources } | null {
-  const words = topic(question);
+export function whichFile(question: string, turns: ChatTurn[], attached = false): { content: string; sources?: AnswerSources } | null {
+  const words = topic(question, attached);
   const reply = lastReply(turns, false);
   if (!words || !reply) return null;
+  // The document was attached after that reply, so the question may be about the document.
+  if (attached && !reply.sources) return null;
   const before = reply.sources;
   const known = before && before.passages.length > 0 && (before.basis === "cited" || before.basis === "similar") ? before : null;
   const t = wording(question).library;

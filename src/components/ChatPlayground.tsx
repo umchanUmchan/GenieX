@@ -447,7 +447,7 @@ export function ChatPlayground() {
       if (last.library) setLibrary(true);
     }
     // "어느 파일에 있어?" means nothing in a new chat.
-    const meant = choice === "new" && last.library ? questionMeant(last.turn.content, turns.slice(0, last.at)) : -1;
+    const meant = choice === "new" && (last.library || last.document) ? questionMeant(last.turn.content, turns.slice(0, last.at), !last.library) : -1;
     setInput((draft) => [(turns[meant] ?? last.turn).content, draft].filter((s) => s.trim()).join("\n"));
     if (!imageBlock) {
       const pictures = last.images.map((dataUrl, i) => ({ name: `${t.image} ${i + 1}`, dataUrl }));

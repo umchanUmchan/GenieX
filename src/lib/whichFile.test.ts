@@ -77,6 +77,18 @@ describe("a question about where the answer is from", () => {
     expect(reply.sources).toMatchObject({ name: "계약서.pdf", path: "C:\\계약서.pdf" });
   });
 
+  it("leaves to the model what is about one attached document itself", () => {
+    const attached = chat(sources({ name: "계약서.pdf", library: undefined, passages: [{ head: "", text: "", page: 1, n: 1 }] }));
+    for (const q of ["그 내용은 어느 파일에 있어?", "어느 파일이야?", "어떤 문서에서 찾았어?", "출처가 어디야?", "근거가 뭐야?", "파일 이름이 뭐야?", "Which file is that in?", "what document is this from"]) {
+      expect(whichFile(q, attached, true)?.content, q).toContain("계약서.pdf");
+    }
+    for (const q of ["어디에 나와 있어?", "그 내용은 문서 어디에 있어?", "이건 어떤 문서야?", "이거 무슨 파일인가요?", "문서 제목이 뭐야?", "Where does it say that?", "What document is this?", "지체상금은 얼마야?"]) {
+      expect(whichFile(q, attached, true), q).toBeNull();
+    }
+    // Attached after a reply that was about nothing of the kind.
+    expect(whichFile("어느 파일이야?", chat(undefined), true)).toBeNull();
+  });
+
   it("can be asked twice, and the next question goes on from the one before", () => {
     const first = chat(sources());
     const reply = whichFile("어느 파일이야?", first)!;

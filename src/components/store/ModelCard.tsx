@@ -1,5 +1,6 @@
 import { Box, Check, ChevronDown, ChevronUp, Cpu, Download, Gauge, LoaderCircle, Play, ShieldAlert, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { engineLabel } from "../../lib/engineLabel";
 import { bestDecodeByContext, chipsetLabel, entryView, fmtParams } from "../../lib/storeLogic";
 import { useModelStore } from "../../stores/useModelStore";
 import { useStudioStore } from "../../stores/useStudioStore";
@@ -9,6 +10,7 @@ import { btn, btnLoaded, btnPrimary, chip } from "./ui";
 export function ModelCard({ entry, snapshot }: { entry: CatalogEntry; snapshot: StoreSnapshot }) {
   const target = useStudioStore((s) => s.target);
   const loadedModelId = useStudioStore((s) => s.loadedModelId);
+  const language = useStudioStore((s) => s.language);
   const { transfer, loadingKey, bridge, chipset, perf } = useModelStore();
   const { obtain, remove, load, loadPerf, installBundle } = useModelStore.getState();
   const [quant, setQuant] = useState(entry.defaultQuant ?? "");
@@ -22,6 +24,7 @@ export function ModelCard({ entry, snapshot }: { entry: CatalogEntry; snapshot: 
   const loaded = view.modelId !== null && view.modelId === loadedModelId;
   const busyElsewhere = transfer !== null && !myTransfer;
   const isNpu = entry.source === "aihub";
+  const engine = engineLabel(isNpu, snapshot.platform === "wos", language);
   const perfState = entry.aihubId ? perf[`${entry.aihubId}|${chipset}`] : undefined;
   const bridgeReady = bridge?.cliReady === true;
 
@@ -44,7 +47,7 @@ export function ModelCard({ entry, snapshot }: { entry: CatalogEntry; snapshot: 
 
       <div className="px-3 flex flex-wrap gap-1">
         <span className={`${chip} ${isNpu ? "!text-npu !border-npu/40" : ""}`}>
-          {isNpu ? "QAIRT NPU" : snapshot.platform === "wos" ? "llama.cpp / Hexagon" : "llama.cpp / x64"}
+          {engine.name}
         </span>
         <span className={chip}>{entry.kind.toUpperCase()}</span>
         {entry.capabilities.map((c) => (
@@ -64,7 +67,8 @@ export function ModelCard({ entry, snapshot }: { entry: CatalogEntry; snapshot: 
         )}
       </div>
 
-      {entry.note && <p className="px-3 pt-2 text-[11.5px] leading-[1.45] text-muted">{entry.note}</p>}
+      <p className="px-3 pt-2 text-[11.5px] leading-[1.45] text-fg break-keep">{engine.about}</p>
+      {entry.note && <p className="px-3 pt-1 text-[11.5px] leading-[1.45] text-muted">{entry.note}</p>}
 
       <div className="mt-auto p-3 pt-2.5 space-y-2">
         {entry.source === "hf-gguf" && entry.quants && entry.quants.length > 1 && (

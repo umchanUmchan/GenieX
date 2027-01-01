@@ -1,6 +1,7 @@
 import { Check, Download, X } from "lucide-react";
 import { useEffect } from "react";
 import { modelPicks, noticeText } from "../../lib/beginner";
+import { engineLabel, type EngineLabel } from "../../lib/engineLabel";
 import { modelsForTarget, replacementModel } from "../../lib/storeLogic";
 import { useModelStore } from "../../stores/useModelStore";
 import { useStudioStore } from "../../stores/useStudioStore";
@@ -8,9 +9,13 @@ import { LicenseConsentModal } from "../store/LicenseConsentModal";
 import { bigPlain, bigPrimary, card, Progress } from "./ui";
 import { useBeginnerText } from "./useBeginnerText";
 
+function Engine({ of }: { of: EngineLabel | null }) {
+  return of && <span className="shrink-0 text-[12px] font-normal px-1.5 rounded border border-line text-muted">{of.name}</span>;
+}
+
 export function BeginnerModels() {
   const t = useBeginnerText();
-  const { models, target, activeModelId, selectModel, catalogLoaded, isStreaming, hardware } = useStudioStore();
+  const { models, target, activeModelId, selectModel, catalogLoaded, isStreaming, hardware, language } = useStudioStore();
   const { snapshot, snapshotError, transfer, notice, refresh, obtain, cancelTransfer, dismissNotice } = useModelStore();
 
   useEffect(() => {
@@ -19,6 +24,9 @@ export function BeginnerModels() {
 
   const mine = modelsForTarget(models, target);
   const picks = snapshot ? modelPicks(snapshot, target, hardware?.totalRamGb ?? null) : [];
+  // Elsewhere every model is a GGUF, so there is nothing to tell apart.
+  const engine = (aihub: boolean) => (target === "wos" ? engineLabel(aihub, true, language) : null);
+  const engines = mine.length + picks.length > 0 ? [engine(true), engine(false)].filter((e) => e !== null) : [];
   const readError = snapshotError ?? snapshot?.geniexError;
 
   return (
@@ -62,12 +70,14 @@ export function BeginnerModels() {
             return (
               <div key={m.id} className={`${card} flex items-center gap-3 ${active ? "!border-ok/50" : ""}`}>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[14.5px] font-semibold truncate" title={m.id}>
-                    {m.displayName}
+                  <div className="text-[14.5px] font-semibold flex flex-wrap items-center gap-x-2">
+                    <span className="truncate" title={m.id}>
+                      {m.displayName}
+                    </span>
+                    <Engine of={engine(m.category === "aihub")} />
                   </div>
                   <div className="text-[13px] text-muted">
                     {m.capabilities.includes("Vision") ? t.textAndPhotos : t.textOnly} · {m.estRamGb.toFixed(1)} GB
-                    {m.lane.includes("NPU") ? ` · ${t.usesNpu}` : ""}
                   </div>
                 </div>
                 {active ? (
@@ -93,6 +103,7 @@ export function BeginnerModels() {
                 <div className="flex-1 min-w-0">
                   <div className="text-[14.5px] font-semibold flex flex-wrap items-center gap-x-2">
                     {t.picks[p.kind].title}
+                    <Engine of={engine(p.entry.source === "aihub")} />
                     {i === 0 && mine.length === 0 && (
                       <span className="text-[12px] font-normal px-1.5 rounded border border-npu/40 text-npu">{t.recommended}</span>
                     )}
@@ -112,6 +123,19 @@ export function BeginnerModels() {
             ))}
             <p className="text-[13px] text-muted">{t.modelsNote}</p>
           </section>
+        )}
+
+        {engines.length > 0 && (
+          <dl className="space-y-1.5 text-[13px]">
+            {engines.map((e) => (
+              <div key={e.name} className="flex flex-wrap items-baseline gap-x-2">
+                <dt>
+                  <Engine of={e} />
+                </dt>
+                <dd className="text-muted break-keep">{e.about}</dd>
+              </div>
+            ))}
+          </dl>
         )}
       </div>
       <LicenseConsentModal />

@@ -32,11 +32,19 @@ describe("a question about 내 문서", () => {
     expect(brief.prompt).not.toContain("d.txt");
     // It can still be named as another file that was found.
     expect(librarySources(brief, "1,540,000원입니다. [1]").library?.others.map((p) => p.file?.name)).toEqual(["2024 임대 계약서.docx", "d.txt"]);
-    // Asked again it reads further, and the rest is not a short question in Korean.
-    const plain = (q: string, tries: number) => expect(libraryRequest(four, q, 4096, tries, true)).toEqual(libraryRequest(four, q, 4096, tries));
-    plain("월세는 얼마야?", 1);
-    plain("월세 문서 요약해 줘", 0);
-    plain("How much is the rent?", 0);
+    // The rest is not a short question in Korean.
+    const plain = (q: string) => expect(libraryRequest(four, q, 4096, 0, true)).toEqual(libraryRequest(four, q, 4096));
+    plain("월세 문서 요약해 줘");
+    plain("How much is the rent?");
+  });
+
+  it("is asked briefly again only with the AI Hub version, and reads further each time", () => {
+    expect(asksBriefly("wos", "qualcomm/Qwen3-4B-Instruct-2507", 1)).toBe(true);
+    expect(asksBriefly("wos", "unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_0", 1)).toBe(false);
+    const many = found(LEASE, ...Array.from({ length: 9 }, (_, i) => hit(`${i}.txt`, "끝")));
+    const again = (tries: number) => libraryRequest(many, "월세는 얼마야?", 4096, tries, true);
+    expect([0, 1, 2].map((n) => again(n).shown.length)).toEqual([3, 5, 7]);
+    expect(again(1).prompt).toContain("Question: 월세는 얼마야?");
   });
 
   it("shows the model which document each passage is from", () => {
