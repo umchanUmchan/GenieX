@@ -477,7 +477,10 @@ export function ChatPlayground() {
 
   /** The question of a reply once more, about one of the files in "내 문서". */
   async function handleOnly(turn: ChatTurn, file: LibraryFile) {
-    const question = questionOf(turns, turns.indexOf(turn));
+    // A reply that only names the file of an earlier answer stands for that answer.
+    const claim = turn.sources?.claim;
+    const answer = claim === undefined ? turn : turns.slice(0, turns.indexOf(turn)).filter((x) => x.content === claim).pop();
+    const question = answer && questionOf(turns, turns.indexOf(answer));
     if (!question) return;
     setNotice(null);
     await attach.read({ name: file.name, path: file.path });

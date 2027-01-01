@@ -146,3 +146,17 @@ it("looks at the picture when no document has anything close", async () => {
   expect(fake.asked).toHaveLength(2);
   expect(studio().turns[3]).toMatchObject({ content: "갈색입니다.", sources: { fromPicture: true, library: { others: [] } } });
 });
+
+it("knows itself which file an answer is from", async () => {
+  await studio().sendPrompt("노트북을 잃어버리면 며칠 안에 알려야 해?");
+  await studio().sendPrompt("그럼 그 내용은 어느 파일에 있어?");
+  expect(fake.searched).toHaveLength(1);
+  expect(fake.asked).toHaveLength(1);
+  expect(studio().isStreaming).toBe(false);
+  expect(studio().turns[3]).toMatchObject({ content: expect.stringContaining("**안내서.docx** (업무) [1]"), sources: { basis: "cited", passages: [{ file }], claim: "24시간 이내입니다. [1]" } });
+  expect(JSON.parse(fake.saved[3].sources!)).toEqual(studio().turns[3].sources);
+  // Asked again, it may have been about something else.
+  await studio().askAgain();
+  expect(fake.searched).toHaveLength(2);
+  expect(fake.asked).toHaveLength(2);
+});

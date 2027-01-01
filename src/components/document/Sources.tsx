@@ -68,7 +68,7 @@ export function SourceNotes({
     sources.readPercent && t.sourcePart(sources.readPercent),
     sources.unfound?.length
       ? t.sourceUnfound(sources.unfound.join(" / "))
-      : sources.basis !== "missing" && /\d/.test(withoutCitations(answer)) && t.sourceCheck,
+      : sources.basis !== "missing" && !sources.claim && /\d/.test(withoutCitations(answer)) && t.sourceCheck,
   ].filter((n): n is string => Boolean(n));
   const askWithout = without && (
     <button
@@ -102,9 +102,9 @@ export function SourceNotes({
           {askWithout && <div className="mt-2 flex">{askWithout}</div>}
         </section>
       )}
-      {sources.library && !missing && (
+      {sources.library && !missing && !(sources.claim && !others) && (
         <div className="text-muted break-words">
-          {[t.libraryFound(filesOf(sources.passages).map((f) => f.name).join(", ")), others > 0 && t.libraryOthers(others)].filter(Boolean).join(" · ")}
+          {[!sources.claim && t.libraryFound(filesOf(sources.passages).map((f) => f.name).join(", ")), others > 0 && t.libraryOthers(others)].filter(Boolean).join(" · ")}
         </div>
       )}
       {sources.library?.summary && !missing && <div className="text-muted">{t.librarySummary}</div>}
@@ -212,7 +212,7 @@ export function SourcePanel({
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 [word-break:keep-all]">
         {sources.basis === "similar" && <p className="mb-3 text-[12.5px] text-muted">{t.sourceSimilar}</p>}
         {sources.passages.map((p, i) => {
-          const at = evidence(p, answer);
+          const at = evidence(p, sources.claim ?? answer);
           const active = selected === i + 1;
           return (
             <section

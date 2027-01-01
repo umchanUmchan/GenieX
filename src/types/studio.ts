@@ -179,6 +179,8 @@ export interface AnswerSources {
    * document. none: the reply does not come from the document, so there is nothing to show.
    */
   basis: "cited" | "similar" | "missing" | "none";
+  /** The reply only names the files of an earlier answer. This is that answer, which the passages are for. */
+  claim?: string;
   /** The document had no answer, so the model was asked again about the picture: this is that reply. */
   fromPicture?: boolean;
   /** The model was shown all of the document to find the answer, so asking again shows it nothing new. */

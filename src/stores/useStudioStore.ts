@@ -46,6 +46,7 @@ import {
 } from "../lib/pictureAgain";
 import { aboutOther, AGAIN_TEMPERATURE, hasPicture, lastQuestion } from "../lib/askAgain";
 import { asksBriefly, libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, searchable, type LibraryRequest } from "../lib/library";
+import { whichFile } from "../lib/whichFile";
 import { loopCut } from "../lib/replyLoop";
 import { speak, stopSpeaking } from "../lib/tts";
 import { useLibraryStore } from "./useLibraryStore";
@@ -692,7 +693,11 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       patch({ content: answer, reasoning: undefined, truncated: undefined });
     };
     try {
-      if (inLibrary) {
+      // Asked again, it was not what was meant, so it is searched for.
+      const where = inLibrary && !tries ? whichFile(clean, past) : null;
+      if (where) {
+        // The app knows, so nothing is searched and the model is not asked.
+      } else if (inLibrary) {
         about = libraryRequest(await librarySearch(libraryQuery(clean, past, tries)), clean, state.contextLength, tries, asksBriefly(target, activeModelId));
       } else if (doc) {
         // "내 문서" may know this file, and then finds more in it than its words show.
@@ -703,9 +708,11 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       const history = about
         ? documentHistory(about, past, state.caps?.vision, state.contextLength, activeModelId)
         : chatHistory(past, hasImage, state.caps?.vision, clean, state.contextLength, activeModelId);
-      get().appendLog("ipc_channel", `POST ${backendMode} stream target=${target} model=${activeModelId} history=${history.length}`);
+      if (!where) get().appendLog("ipc_channel", `POST ${backendMode} stream target=${target} model=${activeModelId} history=${history.length}`);
 
-      if (stopPressed) {
+      if (where) {
+        patch({ ...where, engineBadge: "My_Docs" });
+      } else if (stopPressed) {
         // Stopped while the documents were searched: the model is not asked.
       } else if (inLibrary && about && !about.shown.length) {
         set((s) => ({
