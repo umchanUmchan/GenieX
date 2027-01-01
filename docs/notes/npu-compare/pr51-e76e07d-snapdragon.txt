@@ -1,0 +1,48 @@
+PR 51 e76e07d, 스냅드래곤, 충전기 꽂힘 (2027-01-01). 서명 없는 빌드. 배터리는 usage_totals의 onBattery만 흉내.
+
+== 비교 1번
+run 1 press: ok
+run 1 42s new=true npu 1643/8296ms 17.7W cpu9% | cpu 6995/12110ms 74.8W cpu100% | 이 PC에서는 NPU가 CPU보다 1.5배 빨리 답했습니다. 전기는 CPU의 약 16%만 썼습니다.
+run 1 ask: wall 1.2s ttft 139 tps 21.7 GenieX Local · Hexagon NPU | 대한민국의 수도는 서울이다.
+run 1 status "id":"unsloth/Qwen3-4B-Instruct-2507-GGUF" "device":"HTP0" "state":"idle"
+== 여는 중
+00:25:51 press: ok
+00:25:51 step: NPU에서 모델을 여는 중입니다
+00:25:59 step: NPU로 답하는 중입니다
+00:26:07 step: CPU에서 모델을 여는 중입니다
+00:26:07 battery stood in for, at: CPU에서 모델을 여는 중입니다
+00:26:08 step: 대화에 쓰던 모델을 다시 여는 중입니다
+00:26:12 charger notice after 5063ms
+00:26:12 comparison over 5064ms after that
+00:26:12 fake: {"on":true,"calls":38,"faked":1,"keys":"energyJ,meterMs,cpuIdleMs,cpuAllMs,onBattery"}
+00:26:12 card after: 이 PC에서는 NPU가 CPU보다 1.5배 빨리 답했습니다. 전기는 CPU의 약 16%만 썼습니다. | 충전기를 꽂고 다시 눌러 주세요. 배터리로 쓰는 동안에는 CPU가 너무 느려져서 비교가 끝나지 않을
+00:26:12 stored unchanged: true
+00:26:12 stuck flag: null
+00:26:14 ask: wall 1.2s ttft 138 tps 21.7 GenieX Local · Hexagon NPU | 대한민국의 수도는 서울이다.
+00:26:14 status "id":"unsloth/Qwen3-4B-Instruct-2507-GGUF" "device":"HTP0" "state":"idle"
+
+== 답하는 중
+00:26:21 press: ok
+00:26:22 step: NPU에서 모델을 여는 중입니다
+00:26:29 step: NPU로 답하는 중입니다
+00:26:37 step: CPU에서 모델을 여는 중입니다
+00:26:44 step: CPU로 답하는 중입니다
+00:26:44 battery stood in for, at: CPU로 답하는 중입니다 (0초)
+00:26:44 step: 대화에 쓰던 모델을 다시 여는 중입니다
+00:26:50 charger notice after 6605ms
+00:26:50 comparison over 6606ms after that
+00:26:50 fake: {"on":true,"calls":51,"faked":1,"keys":"energyJ,meterMs,cpuIdleMs,cpuAllMs,onBattery"}
+00:26:50 card after: 이 PC에서는 NPU가 CPU보다 1.5배 빨리 답했습니다. 전기는 CPU의 약 16%만 썼습니다. | 충전기를 꽂고 다시 눌러 주세요. 배터리로 쓰는 동안에는 CPU가 너무 느려져서 비교가 끝나지 않을
+00:26:50 stored unchanged: true
+00:26:50 stuck flag: null
+00:26:52 ask: wall 1.2s ttft 138 tps 21.7 GenieX Local · Hexagon NPU | 대한민국의 수도는 서울이다.
+00:26:52 status "id":"unsloth/Qwen3-4B-Instruct-2507-GGUF" "device":"HTP0" "state":"idle"
+
+== 앱 로그
+[00:25:06] [geniex] geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute npu
+[00:25:23] [geniex] GGML_HEXAGON_DEVICES=none GENIEX_VIT_COMPUTE=CPU geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute cpu
+[00:25:54] [geniex] geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute npu
+[00:26:07] [compare] ended: battery
+[00:26:24] [geniex] geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute npu
+[00:26:41] [geniex] GGML_HEXAGON_DEVICES=none GENIEX_VIT_COMPUTE=CPU geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute cpu
+[00:26:44] [compare] ended: battery

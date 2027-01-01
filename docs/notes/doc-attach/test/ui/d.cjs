@@ -1,0 +1,12 @@
+const T=require('./run.cjs');const{S,FX}=T;
+(async()=>{const{b,page}=await T.open({theme:'light'});await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:'http://localhost:1420'});
+ const box=page.locator('textarea').last();
+ S.files.push(['디자인 용역 계약서.hwpx',FX+'contract.hwpx']);await page.getByRole('button',{name:'문서',exact:true}).click();await page.waitForTimeout(700);
+ S.replies.push('| 구분 | 금액 |\n|---|---|\n| 중도금 | **15,400,000원** |\n\n- 중간 시안을 승인한 뒤 10일 이내 [4]');
+ await box.fill('중도금은 얼마인가요?');await box.press('Enter');await page.waitForTimeout(700);
+ await page.getByRole('button',{name:'메일로 복사'}).click();await page.waitForTimeout(200);
+ console.log(await page.evaluate(async()=>{const[i]=await navigator.clipboard.read();return JSON.stringify([i.types,await(await i.getType('text/html')).text(),await(await i.getType('text/plain')).text()])}));
+ await page.screenshot({path:'/tmp/shots/actions.png'});
+ await page.getByRole('button',{name:'Word로 저장'}).click();await page.waitForTimeout(200);
+ console.log(await page.evaluate(()=>window.__calls.filter(c=>c.includes('word'))));
+ await b.close()})();

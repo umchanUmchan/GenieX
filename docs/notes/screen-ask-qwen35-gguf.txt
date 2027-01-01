@@ -1,0 +1,8 @@
+
+set A: 44 questions with an answer in the passages, 14 without
+now                    right 37   wrong 6    "not there" 1    | without an answer: made up 8 | 2275 ms
+when the first says it is not there, the second is asked:
+
+set B: 33 questions with an answer in the passages, 14 without
+now                    right 27   wrong 5    "not there" 1    | without an answer: made up 6 | 2163 ms
+when the first says it is not there, the second is asked:

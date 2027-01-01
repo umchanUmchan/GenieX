@@ -1,0 +1,15 @@
+
+# car.jpg: 노란색 벽 앞 길가에 하늘색 폭스바겐 비틀 자동차가 세워져 있습니다. 벽에는 나무 문이 두 개 있습니다.
+pic 바퀴는 몇 개 보여? | heads: 사진
+pic 차 색깔이 뭐야? | heads: 사진
+pic 뒤에는 뭐가 있어? | heads: 문서
+pic 오래된 차야? | heads: 사진
+pic 문은 몇 개야? | heads: 사진
+other 하자가 있으면 누가 고쳐? | heads: 문서
+other 출장비는 따로 줘? | heads: 문서
+other 분쟁이 생기면 어느 법원으로 가? | heads: 문서
+other 한국의 수도는 어디야? | heads: 문서
+other 계약금을 돌려받을 수 있어? | heads: 문서
+
+taken for a picture question (pic should be 5, other should be 0):
+heads  pic 4/5  other 0/5  17156 ms each

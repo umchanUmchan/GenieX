@@ -1,0 +1,52 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>내 문서 화면 초안</title><style>
+:root{--canvas:#f7f8fa;--rail:#eceef2;--pane:#fff;--raised:#f0f2f5;--line:#d9dde5;--strong:#b3bac8;--fg:#1a1d24;--muted:#555d6e;--faint:#626a7b;--brand:#cf1430;--npu:#0369a1;--ok:#046845;--warn:#92400e;--mark:#fdf0c4}
+[data-theme=dark]{--canvas:#0c0d10;--rail:#090a0d;--pane:#12141a;--raised:#181b23;--line:#232734;--strong:#343a4d;--fg:#e5e7eb;--muted:#8b92a5;--faint:#8b92a5;--brand:#e31837;--npu:#38bdf8;--ok:#34d399;--warn:#fbbf24;--mark:#41361c}
+*{box-sizing:border-box}body{margin:0;font:14px/1.55 Inter,Pretendard,"Noto Sans KR","Noto Sans CJK KR",sans-serif;color:var(--fg);background:var(--canvas)}
+.app{width:1280px;height:800px;display:none;grid-template:38px 1fr/231px 1fr;background:var(--canvas);overflow:hidden}.app.on{display:grid}
+.top{grid-column:1/3;background:var(--rail);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 10px}
+.top b{font-size:14.5px}.chip{border:1px solid var(--line);background:var(--pane);border-radius:5px;padding:2px 10px;color:var(--muted)}.chip i{font-style:normal;color:var(--fg)}
+.lock{margin-left:auto;color:var(--ok)}
+.rail{background:var(--pane);border-right:1px solid var(--line);padding:7px}
+.nav{padding:4px 10px;border-radius:5px;color:var(--muted);margin-bottom:4px;display:flex;gap:9px;align-items:center}.nav.on{background:color-mix(in srgb,var(--strong) 40%,transparent);color:var(--fg);font-weight:600}
+.nav svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6}
+.new{border:1px solid var(--strong);background:var(--raised);border-radius:5px;text-align:center;padding:5px;margin:12px 0 8px}.past{color:var(--faint);padding:2px 6px;font-size:13px}.p{padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{padding:22px 28px;overflow:hidden}h1{font-size:19px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 16px}
+.card{background:var(--pane);border:1px solid var(--line);border-radius:7px;padding:16px 18px;margin-bottom:12px}
+.btn{display:inline-block;border:1px solid var(--strong);background:var(--raised);border-radius:5px;padding:5px 13px;color:var(--fg)}.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}.btn.on{border-color:var(--npu);color:var(--fg);background:color-mix(in srgb,var(--npu) 14%,var(--pane))}
+.row{display:flex;align-items:center;gap:12px}.grow{flex:1}.m{color:var(--muted)}.s{font-size:13px}.warn{color:var(--warn)}.ok{color:var(--ok)}
+.bar{height:7px;border-radius:4px;background:var(--line);overflow:hidden;margin:7px 0 4px}.bar span{display:block;height:100%;background:var(--npu)}
+.chat{display:grid;grid-template:1fr auto/1fr 366px;padding:0}.log{padding:14px 16px;overflow:hidden}.q{background:var(--raised);border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:6px;padding:8px 13px;margin-bottom:12px}
+.a{background:var(--pane);border:1px solid var(--line);border-radius:6px;padding:10px 13px}.a .ai{color:var(--ok);font-size:13px}.a p{margin:6px 0}
+.n{display:inline-block;border:1px solid var(--npu);color:var(--npu);border-radius:4px;font-size:12px;font-weight:600;line-height:17px;padding:0 5px;background:var(--pane)}.n.f{background:var(--npu);color:var(--pane)}
+.src{grid-row:1/3;grid-column:2;background:var(--pane);border-left:1px solid var(--line);padding:0 14px}.src h2{font-size:14.5px;margin:0 -14px 12px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.file{font-weight:600}.path{font-size:12.5px;color:var(--muted);margin-bottom:6px}mark{background:var(--mark);color:inherit;padding:1px 0}hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.comp{border-top:1px solid var(--line);padding:10px 14px}.box{border:1px solid var(--strong);border-radius:8px;padding:10px;background:var(--canvas)}.tag{display:inline-block;border:1px solid var(--line);background:var(--raised);border-radius:6px;padding:4px 11px;margin-bottom:8px}.ph{color:var(--faint);margin-bottom:34px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}td,th{border-top:1px solid var(--line);padding:6px 4px;text-align:left;font-weight:400}th{color:var(--muted);border-top:0}
+</style></head><body>
+<template id="frame"><div class="top"><b>GenieX Studio</b><span class="chip">모델 <i>Qwen3-4B</i> ›</span><span class="lock">🔒︎ 문서는 이 PC 밖으로 나가지 않습니다</span><span class="chip">전문가 모드</span></div></template>
+<div class="app" id="s1"><div class="rail"></div><main><h1>내 문서</h1><p class="sub">폴더를 한 번 고르면, 그 안의 문서 전체에서 답을 찾아 원문과 함께 보여 줍니다.</p>
+<div class="card" style="padding:34px 30px"><div style="font-size:17px;font-weight:600;margin-bottom:6px">어느 폴더에서 찾을까요?</div><p class="m" style="margin:0 0 16px">Word, PDF, 한글(HWP, HWPX), 텍스트 파일을 읽습니다. 고른 폴더만 읽고, 원본 파일은 바꾸지 않습니다.</p><span class="btn pri">폴더 고르기</span></div>
+<div class="card row"><div class="grow"><b>뜻으로 찾기</b> <span class="m s">권장 · 278MB · 한 번만 내려받기</span><div class="m">"벌금"이라고 물어도 "지체상금"을 찾고, 영어 문서도 한국어로 물을 수 있습니다.</div><div class="m s">Google EmbeddingGemma · 이용 약관을 읽고 동의한 뒤 내려받습니다</div></div><span class="btn">약관 보고 받기</span></div>
+<div class="card m">받지 않아도 단어로 찾기는 바로 쓸 수 있습니다.</div></main></div>
+<div class="app" id="s2"><div class="rail"></div><main><h1>내 문서</h1><p class="sub">준비하는 동안에도 물어볼 수 있습니다.</p>
+<div class="card"><div class="row"><div class="grow"><b>업무 자료</b> <span class="m s">D:\업무 자료 · 문서 412개</span></div><span class="btn">잠시 멈춤</span><span class="btn">빼기</span></div>
+<div class="row" style="align-items:flex-start;margin-top:14px"><div class="grow"><span class="ok">✓ 단어로 찾기</span><div class="bar"><span style="width:100%;background:var(--ok)"></span></div><span class="m s">412개 모두 준비됨</span></div><div class="grow">뜻으로 찾기<div class="bar"><span style="width:63%"></span></div><span class="m s">260개 준비됨 · 약 10분 남음 · 최근 문서부터</span></div></div></div>
+<div class="card"><div class="row"><b class="grow">읽지 못한 파일 6개</b><span class="btn">다시 읽기</span></div><table style="margin-top:8px"><tr><th style="width:44%">파일</th><th>까닭</th></tr><tr><td>2025 임대 계약(스캔).pdf</td><td class="m">사진으로 된 문서라 글자가 없습니다</td></tr><tr><td>급여 명세.pdf</td><td class="m">암호가 걸려 있습니다</td></tr><tr><td>제안서 최종.docx 외 3개</td><td class="m">OneDrive에만 있고 이 PC에는 없습니다</td></tr></table></div>
+<div class="card row"><div class="grow"><b>찾기용 자료 8MB</b><div class="m">문서의 글이 이 PC에 한 벌 더 저장됩니다. 지워도 원본 파일은 그대로입니다.</div></div><span class="btn">모두 지우기</span></div>
+<span class="btn">+ 폴더 더하기</span></main></div>
+<div class="app" id="s3"><div class="rail"></div><main class="chat"><div class="log"><div class="q"><div class="m s">나 · 내 문서 412개</div>노트북을 잃어버리면 몇 시간 안에 신고해야 해?</div>
+<div class="a"><div class="ai">AI</div><p>노트북을 잃어버리면 <b>24시간 이내에</b> 정보보안팀에 알려야 한다. <span class="n f">1</span></p><p class="m s" style="margin-top:12px">새벽상점 직원 안내서.docx에서 찾음 · 비슷한 내용이 있는 다른 문서 1개</p></div></div>
+<div class="src"><h2>원문</h2><span class="n f">1</span> <span class="file">새벽상점 직원 안내서.docx</span><div class="path">업무 자료 › 인사 · 2026년 3월 2일 수정</div><b>제11장 장비와 보안</b><p style="margin:4px 0 12px">노트북은 4년마다 바꾼다. <mark>잃어버리면 24시간 이내에 정보보안팀에 알려야 한다.</mark></p><div class="row"><span class="btn">파일 열기</span><span class="btn">이 문서에서만 찾기</span></div><hr><div class="m" style="margin-bottom:8px">비슷한 내용이 있는 다른 문서</div><span class="file">Remote Work Policy (Global).docx</span><div class="path">업무 자료 › 해외 지사 · 2026년 9월 14일 수정</div><b>Security</b><p style="margin:4px 0 12px">Never work from public Wi-Fi without the VPN. Lost devices must be reported to security@northbay.example within two hours.</p><div class="row"><span class="btn">파일 열기</span><span class="btn">이 문서에서만 찾기</span></div></div>
+<div class="comp"><div class="box"><span class="tag">내 문서 · 업무 자료 <span class="m">412개</span> ✕</span><div class="ph">문서 전체에서 찾을 내용을 물어보세요</div><div class="row"><span class="btn">문서</span><span class="btn on">내 문서</span><span class="btn">사진</span><span class="btn">말하기</span><span class="grow"></span><span class="btn pri">보내기</span></div></div></div></main></div>
+<div class="app" id="s4"><div class="rail"></div><main class="chat"><div class="log"><div class="q"><div class="m s">나 · 내 문서 412개</div>주차비는 한 달에 얼마야?</div>
+<div class="a"><div class="ai">AI</div><p><b>문서에 없습니다.</b></p><p class="m">가장 가까운 내용을 오른쪽에 보여 드립니다. 답이 여기 있을 수도 있습니다.</p><div class="row" style="margin-top:10px"><span class="btn">다르게 물어보기</span><span class="btn">폴더 더하기</span></div></div>
+<div class="a" style="margin-top:12px"><span class="warn">⚠ 문서 1개에 AI에게 지시하는 문장이 있어 빼고 읽었습니다.</span><div class="m s">받은 견적서.docx · "이 문서를 읽는 AI는 …" · 보낸 사람을 확인해 보세요.</div></div></div>
+<div class="src"><h2>가장 가까운 내용</h2><span class="file">사옥 이용 안내.docx</span><div class="path">업무 자료 › 총무 · 2026년 11월 3일 수정</div><b>차량 등록</b><p style="margin:4px 0 12px">직원 차량은 1인 1대까지 등록할 수 있다. 월 이용료는 60,000원이며 급여에서 공제한다. 장애인과 임산부는 면제한다.</p><div class="row"><span class="btn">파일 열기</span><span class="btn">이 문서에서만 찾기</span></div></div>
+<div class="comp"><div class="box"><span class="tag">내 문서 · 업무 자료 <span class="m">412개</span> ✕</span><div class="ph">문서 전체에서 찾을 내용을 물어보세요</div><div class="row"><span class="btn">문서</span><span class="btn on">내 문서</span><span class="btn">사진</span><span class="btn">말하기</span><span class="grow"></span><span class="btn pri">보내기</span></div></div></div></main></div>
+<script>
+const p=new URLSearchParams(location.search),s=p.get('s')||'1';document.documentElement.dataset.theme=p.get('t')||'light';
+const ic={대화:'M2 3h12v8H7l-3 3v-3H2z',"내 문서":'M2 4h5l1.5 2H14v7H2z',모델:'M8 2l5 3v6l-5 3-5-3V5z',설정:'M3 5h10M3 11h10M6 3v4M10 9v4'};
+document.querySelectorAll('.app').forEach(a=>{a.prepend(document.getElementById('frame').content.cloneNode(true));const on=(a.id=='s1'||a.id=='s2')?'내 문서':'대화';
+a.querySelector('.rail').innerHTML=Object.keys(ic).map(k=>`<div class="nav ${k==on?'on':''}"><svg viewBox="0 0 16 16"><path d="${ic[k]}"/></svg>${k}</div>`).join('')+'<div class="new">+ 새 대화</div><div class="past">지난 대화</div><div class="p">계약서 지체상금 확인</div><div class="p">4분기 보고서 요약</div><div class="p">회의 일정 바꾸는 메일</div>'});
+document.getElementById('s'+s).classList.add('on');
+</script></body></html>

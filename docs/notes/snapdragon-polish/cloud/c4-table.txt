@@ -1,0 +1,15 @@
+
+# table.png: 6월 판매 현황 표입니다. 우산 42개 9,000원, 장화 17개 25,000원, 비옷 31개 12,000원, 수건 8개 5,000원.
+pic 우산은 몇 개 팔렸어? | heads: 사진
+pic 제일 적게 팔린 건? | heads: 사진
+pic 두 번째는? | heads: 문서
+pic 수건 가격은? | heads: 사진
+pic 장화가 비옷보다 비싸? | heads: 사진
+other 성과급은 언제 나와? | heads: 문서
+other 육아휴직은 얼마나 쓸 수 있어? | heads: 문서
+other 회사 전화번호 알려줘 | heads: 문서
+other 병가는 며칠이야? | heads: 문서
+other 명절 선물은 뭐야? | heads: 문서
+
+taken for a picture question (pic should be 5, other should be 0):
+heads  pic 4/5  other 0/5  17156 ms each

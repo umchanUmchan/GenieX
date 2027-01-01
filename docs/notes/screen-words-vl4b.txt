@@ -1,0 +1,44 @@
+# penguin.png: 이 동물은 펭귄이야.
+# cat.jpg: 이 사진에 보이는 것은 **Pallas의범**입니다.
+# car.jpg: 이 사진은 페르니카 브라우스의 작품으로, 1950년대의 베르나르도스에서 촬영된 것으로 알려져 있습니다. 이 사진은 페르니카 브라우스의 작품으로, 1950년대의 베르나르도스에서 촬영
+# table.png: 6월 판매 현황을 읽어 줘.
+
+taken for a picture question: pic should be all, other should be 0
+now                      set 1: pic 17/24 other 5/24       set 2: pic 17/22 other 7/22       338 ms
+shots                    set 1: pic 0/24 other 0/24        set 2: pic 1/22 other 0/22        647 ms
+noDescr                  set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        627 ms
+english                  set 1: pic 14/24 other 0/24       set 2: pic 10/22 other 0/22       290 ms
+look                     set 1: pic 8/24 other 0/24        set 2: pic 4/22 other 0/22        682 ms
+lookDoc                  set 1: pic 18/24 other 13/24      set 2: pic 13/22 other 10/22      845 ms
+lookShots                set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1108 ms
+lookEnglish              set 1: pic 23/24 other 12/24      set 2: pic 21/22 other 14/22      598 ms
+
+only when both say so:
+now + shots              set 1: pic 0/24 other 0/24        set 2: pic 1/22 other 0/22        985 ms
+now + noDescr            set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        965 ms
+now + english            set 1: pic 12/24 other 0/24       set 2: pic 8/22 other 0/22        628 ms
+now + look               set 1: pic 6/24 other 0/24        set 2: pic 2/22 other 0/22        1020 ms
+now + lookDoc            set 1: pic 14/24 other 5/24       set 2: pic 9/22 other 3/22        1183 ms
+now + lookShots          set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1446 ms
+now + lookEnglish        set 1: pic 17/24 other 4/24       set 2: pic 16/22 other 4/22       936 ms
+shots + noDescr          set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1274 ms
+shots + english          set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        937 ms
+shots + look             set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1329 ms
+shots + lookDoc          set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1492 ms
+shots + lookShots        set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1755 ms
+shots + lookEnglish      set 1: pic 0/24 other 0/24        set 2: pic 1/22 other 0/22        1245 ms
+noDescr + english        set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        917 ms
+noDescr + look           set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1309 ms
+noDescr + lookDoc        set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1472 ms
+noDescr + lookShots      set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1735 ms
+noDescr + lookEnglish    set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1225 ms
+english + look           set 1: pic 6/24 other 0/24        set 2: pic 1/22 other 0/22        972 ms
+english + lookDoc        set 1: pic 14/24 other 0/24       set 2: pic 6/22 other 0/22        1135 ms
+english + lookShots      set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1398 ms
+english + lookEnglish    set 1: pic 14/24 other 0/24       set 2: pic 10/22 other 0/22       888 ms
+look + lookDoc           set 1: pic 7/24 other 0/24        set 2: pic 2/22 other 0/22        1527 ms
+look + lookShots         set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1790 ms
+look + lookEnglish       set 1: pic 8/24 other 0/24        set 2: pic 4/22 other 0/22        1280 ms
+lookDoc + lookShots      set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1953 ms
+lookDoc + lookEnglish    set 1: pic 18/24 other 9/24       set 2: pic 13/22 other 6/22       1443 ms
+lookShots + lookEnglish  set 1: pic 0/24 other 0/24        set 2: pic 0/22 other 0/22        1706 ms

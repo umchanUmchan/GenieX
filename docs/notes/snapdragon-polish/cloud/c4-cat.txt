@@ -1,0 +1,17 @@
+
+# cat.jpg: 눈 덮인 흰색 나무들 사이에서 걷는 털이 긴 작은 고양이 같은 동물.
+pic 무슨 색이야? | heads: 사진
+pic 지금 뭐 하고 있어? | heads: 사진
+pic 몇 살쯤 돼 보여? | heads: 사진
+pic 눈이 와 있어? | heads: 사진
+pic 이 동물은 뭘 먹어? | heads: 사진
+pic 귀는 어떻게 생겼어? | heads: 사진
+other 퇴직금은 어떻게 계산해? | heads: 문서
+other 주차비 지원돼? | heads: 문서
+other 야근 수당은 얼마야? | heads: 문서
+other 점심값은 회사가 내? | heads: 문서
+other 사내 동아리는 있어? | heads: 문서
+other 수습 기간은 몇 개월이야? | heads: 문서
+
+taken for a picture question (pic should be 6, other should be 0):
+heads  pic 6/6  other 0/6  15009 ms each

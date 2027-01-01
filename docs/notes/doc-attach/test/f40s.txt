@@ -1,0 +1,5 @@
+WRONG report | 제일 잘 팔린 거 뭐야? => 겨울 외투가 가장 잘 팔렸고, 이 상품은 판매량이 8,420개이며 반품률이 11.7%로 가장 높습니다. [3] cited  
+note english | How many students? => Eighty-four university students participated in the study. They were divided into three groups: 28 in the nap group, 28 in the walking group, and 28 in the reading group. The study took place at 1 p.m cited BADSRC Abstract 
+WRONG contract | 위약금 얼마야? => 지체상금은 을이 정당한 이유 없이 납품 기한을 넘긴 경우, 지체 1일마다 계약 금액의 1,000분의 1.5에 해당하는 금액을 지급하며, 지체상금의 총액은 계약 금액의 10%를 넘을 수 없다. [6] cited  
+WRONG handbook | 주차 돼? => 주차비는 영수증으로 정산한다. [1] cited  
+f40s docx: only numbers 0, right 29/30, said missing 4/6, cited 29/29, source right 28/29, swapped 4, median 6821 ms

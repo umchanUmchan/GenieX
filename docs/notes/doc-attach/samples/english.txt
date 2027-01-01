@@ -1,0 +1,20 @@
+Effects of Short Afternoon Naps on Vocabulary Recall in University Students
+
+Abstract
+We examined whether a short afternoon nap improves vocabulary recall. Eighty-four university students learned 60 foreign word pairs at 1 p.m. and were randomly assigned to a 25-minute nap, a 25-minute walk, or quiet reading. Recall was tested at 5 p.m. and again seven days later. The nap group recalled 38.4 words at 5 p.m., compared with 33.1 in the walking group and 31.7 in the reading group. After seven days the difference between napping and walking was no longer significant.
+
+1. Introduction
+Sleep is widely believed to support memory consolidation, yet most evidence comes from full nights of sleep in the laboratory. Students rarely have access to such conditions during the day. This study asks whether a nap short enough to fit between two classes offers a measurable benefit.
+
+2. Method
+Participants were 84 students (47 women, 37 men) with a mean age of 21.6 years. People with diagnosed sleep disorders, and those who drank more than three cups of coffee a day, were excluded. Naps were taken in a dark, quiet room and monitored with a wrist-worn sensor. Six participants in the nap group did not fall asleep and were analysed separately.
+
+3. Results
+Group	n	Recall at 5 p.m.	Recall after 7 days
+Nap	28	38.4	24.9
+Walk	28	33.1	23.8
+Reading	28	31.7	19.2
+The effect of group was significant at 5 p.m. (p = .004). After seven days, both the nap and the walking group remembered more than the reading group, but they did not differ from each other (p = .41).
+
+4. Discussion
+A short nap gave an immediate advantage, but a walk was nearly as useful after one week. The authors suggest that the reading group suffered from interference, because reading adds new verbal material. The main limitation is the small sample from a single university. Future work should vary nap length and test other kinds of material, such as formulas.

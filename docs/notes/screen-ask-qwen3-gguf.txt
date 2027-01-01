@@ -1,0 +1,12 @@
+
+set A: 44 questions with an answer in the passages, 14 without
+now                    right 41   wrong 1    "not there" 2    | without an answer: made up 2 | 2467 ms
+english3               right 37   wrong 2    "not there" 5    | without an answer: made up 2 | 1929 ms
+when the first says it is not there, the second is asked:
+now > english3         right 41   wrong 2    "not there" 1    | without an answer: made up 2 |  ms
+
+set B: 33 questions with an answer in the passages, 14 without
+now                    right 26   wrong 4    "not there" 3    | without an answer: made up 1 | 2392 ms
+english3               right 30   wrong 0    "not there" 3    | without an answer: made up 1 | 1828 ms
+when the first says it is not there, the second is asked:
+now > english3         right 28   wrong 4    "not there" 1    | without an answer: made up 2 |  ms

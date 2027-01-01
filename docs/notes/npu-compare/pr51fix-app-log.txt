@@ -1,0 +1,49 @@
+[22:05:24] [studio_boot] GenieX Studio Workbench initialized (Dual-backend orchestrator, SQLite, Job Object)
+[22:05:24] [hardware_probe] OS=Windows 11 (26300) | Arch=aarch64 | CPU=Snapdragon(R) X Elite - X1E78100 - Qualcomm(R) Oryon(TM) CPU | RAM=11.1/31.6GB | DXCore adapters=3 | geniex=true
+[22:05:24] [dxcore] Adapter[0] kind=iGPU hw=true compute=true gfx=true discrete=false vram=128MB luid=0x00000000_0x000114E6 name="Qualcomm(R) Adreno(TM) X1-85 GPU"
+[22:05:24] [dxcore] Adapter[1] kind=Software hw=false compute=true gfx=true discrete=false vram=0MB luid=0x00000000_0x000129F2 name="Microsoft Basic Render Driver"
+[22:05:24] [dxcore] Adapter[2] kind=NPU / Compute hw=true compute=false gfx=false discrete=false vram=0MB luid=0x00000000_0x00012A19 name="Snapdragon(R) X Elite - X1E78100 - Qualcomm(R) Hexagon(TM) NPU"
+[22:05:25] [update] Update check failed: No published version was found.
+[22:05:38] [registry] Selected model "unsloth/Qwen3.5-4B-GGUF" (llama_cpp)
+[22:06:15] [registry] Selected model "qualcomm/Qwen3-4B-Instruct-2507" (QAIRT NPU)
+[22:06:32] [registry] Selected model "unsloth/Qwen3-4B-Instruct-2507-GGUF" (llama_cpp)
+[22:07:17] [geniex] geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute npu
+[22:07:17] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[22:07:17] [geniex] pid 15880 attached to kill-on-close Job Object
+[22:07:17] [geniex] SoX is not installed, some features may not work. Try:
+[22:07:17] [geniex] winget install --id=ChrisBagwell.SoX -e
+[22:07:17] [geniex] Then restart your terminal to make sure sox is in PATH
+[22:07:17] [geniex] Local hosting on http://127.0.0.1:18181/
+[22:07:17] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[22:07:18] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[22:07:28] [geniex] [GIN] 2026/12/31 - 22:07:28 | 200 | 10.3137284s | 127.0.0.1 | POST "/v1/chat/completions"
+[22:07:28] [geniex] warm-up complete
+[22:07:29] [geniex] [GIN] 2026/12/31 - 22:07:29 | 200 | 692.1761ms | 127.0.0.1 | POST "/v1/chat/completions"
+[22:07:40] [geniex] [GIN] 2026/12/31 - 22:07:40 | 200 | 10.866528s | 127.0.0.1 | POST "/v1/chat/completions"
+[22:07:45] [geniex] GENIEX_VIT_COMPUTE=CPU geniex.exe serve --skip-update --metrics --host 127.0.0.1:18181 --compute cpu
+[22:07:45] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[22:07:45] [geniex] pid 20476 attached to kill-on-close Job Object
+[22:07:45] [geniex] SoX is not installed, some features may not work. Try:
+[22:07:45] [geniex] winget install --id=ChrisBagwell.SoX -e
+[22:07:45] [geniex] Then restart your terminal to make sure sox is in PATH
+[22:07:45] [geniex] Local hosting on http://127.0.0.1:18181/
+[22:07:45] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[22:07:46] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[22:08:21] [geniex] [GIN] 2026/12/31 - 22:08:21 | 200 | 35.3668927s | 127.0.0.1 | POST "/v1/chat/completions"
+[22:08:21] [geniex] warm-up complete
+[22:09:55] [geniex] [GIN] 2026/12/31 - 22:09:55 | 200 | 1m33s | 127.0.0.1 | POST "/v1/chat/completions"
+[22:27:13] [orchestrator] Cancel requested
+[22:27:14] [orchestrator] Cancel requested
+[22:27:15] [ipc_channel] POST live stream target=wos model=unsloth/Qwen3-4B-Instruct-2507-GGUF history=0
+[22:27:17] [geniex] starting C:\Users\<user>\AppData\Local\GenieX CLI\geniex.exe serve on 127.0.0.1:18181
+[22:27:17] [geniex] pid 18884 attached to kill-on-close Job Object
+[22:27:17] [geniex] SoX is not installed, some features may not work. Try:
+[22:27:17] [geniex] winget install --id=ChrisBagwell.SoX -e
+[22:27:17] [geniex] Then restart your terminal to make sure sox is in PATH
+[22:27:18] [geniex] Local hosting on http://127.0.0.1:18181/
+[22:27:18] [geniex] Bound to loopback only. To expose on your network, restart with --host 0.0.0.0:18181
+[22:27:18] [geniex] warm-up: loading unsloth/Qwen3-4B-Instruct-2507-GGUF
+[22:27:27] [geniex] [GIN] 2026/12/31 - 22:27:27 | 200 | 9.596694s | 127.0.0.1 | POST "/v1/chat/completions"
+[22:27:27] [geniex] warm-up complete
+[22:27:28] [metrics] Stream finished: engine="GenieX Local · Hexagon NPU" ttft=177ms decode=19.1 tok/s prefill=157 tok/s tokens=10
+[22:27:28] [geniex] [GIN] 2026/12/31 - 22:27:28 | 200 | 698.0634ms | 127.0.0.1 | POST "/v1/chat/completions"

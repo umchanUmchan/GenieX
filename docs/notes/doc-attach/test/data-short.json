@@ -1,0 +1,280 @@
+{
+ "qa": [
+  {
+   "doc": "contract",
+   "q": "납품이 늦으면 어떻게 돼?",
+   "answer": [
+    "1\\.5|지체상금"
+   ],
+   "ev": "지체상금"
+  },
+  {
+   "doc": "contract",
+   "q": "계약을 해지하려면 어떻게 해야 해?",
+   "answer": [
+    "14 ?일|서면"
+   ],
+   "ev": "계약을 해지"
+  },
+  {
+   "doc": "contract",
+   "q": "저작권은 언제 넘어와?",
+   "answer": [
+    "잔금"
+   ],
+   "ev": "저작재산권"
+  },
+  {
+   "doc": "contract",
+   "q": "잔금은 언제 줘?",
+   "answer": [
+    "15 ?일"
+   ],
+   "ev": "최종 검수 완료"
+  },
+  {
+   "doc": "contract",
+   "q": "담당자 누구야?",
+   "answer": [
+    "한서윤|오태민"
+   ],
+   "ev": "한서윤"
+  },
+  {
+   "doc": "contract",
+   "q": "수정은 몇 번까지 돼?",
+   "answer": [
+    "3 ?회|세 번"
+   ],
+   "ev": "3회"
+  },
+  {
+   "doc": "contract",
+   "q": "기간 연장할 수 있어?",
+   "answer": [
+    "14 ?일|합의"
+   ],
+   "ev": "만료 14일"
+  },
+  {
+   "doc": "contract",
+   "q": "비밀 유지는 언제까지야?",
+   "answer": [
+    "2 ?년"
+   ],
+   "ev": "2년간"
+  },
+  {
+   "doc": "contract",
+   "q": "검수 안 해 주면 어떻게 돼?",
+   "answer": [
+    "합격"
+   ],
+   "ev": "합격한 것"
+  },
+  {
+   "doc": "contract",
+   "q": "총 얼마짜리 계약이야?",
+   "answer": [
+    "38,?500,?000|3,?850만"
+   ],
+   "ev": "38,500,000원"
+  },
+  {
+   "doc": "contract",
+   "q": "6조가 뭐야?",
+   "answer": [
+    "지체상금"
+   ],
+   "ev": "지체상금"
+  },
+  {
+   "doc": "contract",
+   "q": "제9조 내용 알려줘",
+   "answer": [
+    "해지"
+   ],
+   "ev": "계약을 해지"
+  },
+  {
+   "doc": "report",
+   "q": "반품률 왜 올랐어?",
+   "answer": [
+    "사이즈"
+   ],
+   "ev": "사이즈 문의"
+  },
+  {
+   "doc": "report",
+   "q": "제일 잘 팔린 거 뭐야?",
+   "answer": [
+    "텀블러"
+   ],
+   "ev": "텀블러"
+  },
+  {
+   "doc": "report",
+   "q": "물류 센터 언제 옮겨?",
+   "answer": [
+    "3월 2일"
+   ],
+   "ev": "이천"
+  },
+  {
+   "doc": "report",
+   "q": "다음 분기 목표는?",
+   "answer": [
+    "13억"
+   ],
+   "ev": "13억"
+  },
+  {
+   "doc": "report",
+   "q": "인플루언서 효과 있었어?",
+   "answer": [
+    "0\\.4"
+   ],
+   "ev": "0.4%"
+  },
+  {
+   "doc": "handbook",
+   "q": "재택 며칠까지 돼?",
+   "answer": [
+    "2 ?일"
+   ],
+   "ev": "주 2일"
+  },
+  {
+   "doc": "handbook",
+   "q": "노트북 언제 바꿔 줘?",
+   "answer": [
+    "4 ?년"
+   ],
+   "ev": "4년마다"
+  },
+  {
+   "doc": "handbook",
+   "q": "결혼하면 며칠 쉬어?",
+   "answer": [
+    "5 ?일"
+   ],
+   "ev": "본인 결혼"
+  },
+  {
+   "doc": "handbook",
+   "q": "퇴직금 언제 나와?",
+   "answer": [
+    "14 ?일"
+   ],
+   "ev": "14일 이내"
+  },
+  {
+   "doc": "handbook",
+   "q": "영수증 늦게 내면?",
+   "answer": [
+    "한 달"
+   ],
+   "ev": "세 번 어기면"
+  },
+  {
+   "doc": "handbook",
+   "q": "동호회 만들려면?",
+   "answer": [
+    "5 ?명"
+   ],
+   "ev": "5명 이상"
+  },
+  {
+   "doc": "handbook",
+   "q": "점심시간 언제야?",
+   "answer": [
+    "12시"
+   ],
+   "ev": "점심시간"
+  },
+  {
+   "doc": "textbook",
+   "q": "기공이 뭐 하는 데야?",
+   "answer": [
+    "이산화"
+   ],
+   "ev": "기공을 통해"
+  },
+  {
+   "doc": "textbook",
+   "q": "광합성이 뭐야?",
+   "answer": [
+    "포도당"
+   ],
+   "ev": "빛 에너지"
+  },
+  {
+   "doc": "english",
+   "q": "How many students?",
+   "answer": [
+    "84|[Ee]ighty-four"
+   ],
+   "ev": "84 students"
+  },
+  {
+   "doc": "english",
+   "q": "Did the walk help?",
+   "answer": [
+    "walk"
+   ],
+   "ev": "walk"
+  },
+  {
+   "doc": "english",
+   "q": "When was recall tested?",
+   "answer": [
+    "5 ?p\\.?m"
+   ],
+   "ev": "5 p.m."
+  },
+  {
+   "doc": "english",
+   "q": "낮잠은 몇 분 잤어?",
+   "answer": [
+    "25 ?분"
+   ],
+   "ev": "25-minute"
+  },
+  {
+   "doc": "contract",
+   "q": "위약금 얼마야?",
+   "answer": [],
+   "ev": null
+  },
+  {
+   "doc": "contract",
+   "q": "보험은 누가 들어?",
+   "answer": [],
+   "ev": null
+  },
+  {
+   "doc": "report",
+   "q": "직원은 몇 명이야?",
+   "answer": [],
+   "ev": null
+  },
+  {
+   "doc": "handbook",
+   "q": "주차 돼?",
+   "answer": [],
+   "ev": null
+  },
+  {
+   "doc": "handbook",
+   "q": "야근 수당 나와?",
+   "answer": [],
+   "ev": null
+  },
+  {
+   "doc": "english",
+   "q": "Who paid for this study?",
+   "answer": [],
+   "ev": null
+  }
+ ]
+}

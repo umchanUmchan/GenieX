@@ -1,0 +1,383 @@
+GenieX Studio 0.4.2 resource report, 2026-12-28 13:27:48
+
+== PC ==
+Model:   HP Z2 Tower G9
+System:  Windows 11 (26200), 25H2, x64
+RAM:     31.7 GB
+BIOS:    U50 Ver. 03.02.01
+
+== Processor ==
+Name:          Intel(R) Core(TM) i7-12700
+Cores:         12 cores, 20 threads
+Clock:         2.10 GHz
+Instructions:  AVX, AVX2, FMA, F16C, AVX-VNNI
+
+== dGPU ==
+Name:    NVIDIA GeForce RTX 3060
+Memory:  12.0 GB
+Driver:  32.0.15.7688
+
+== iGPU ==
+Name:    Intel(R) UHD Graphics 770
+Memory:  shares the RAM
+Driver:  32.0.101.6078
+
+== Memory in use now ==
+dGPU (NVIDIA GeForce RTX 3060): 4.1/12.0 GB
+iGPU (Intel(R) UHD Graphics 770): 638 MB
+
+== AI speed, 4 replies ==
+Prefill is how fast the engine reads the prompt, decode how fast it writes the reply, both in tokens per second.
+"first token" does not count loading the model, "total" does. "cached" prompt tokens were still in memory and not read again; prefill does not count them.
+
+time      from  target  device  engine                        model                       context  first token ms  prefill tok/s  decode tok/s  prompt tokens  cached  reply tokens  total s  cut off
+13:26:57  chat  x64     auto    x64 llama.cpp b2566-252282aa  unsloth/Qwen3-4B-GGUF:Q4_0     4096            2140          312.5          40.2           1210       0           380     11.6       no
+13:27:13  chat  x64     auto    x64 llama.cpp b2566-252282aa  unsloth/Qwen3-4B-GGUF:Q4_0     4096             310          355.1          41.8           1630    1590           142      3.7       no
+13:27:31  chat  x64     auto    x64 llama.cpp b2566-252282aa  unsloth/Qwen3-4B-GGUF:Q4_0     4096             420          330.7          38.9           1822    1772           264      7.2       no
+13:27:43  chat  x64     auto    x64 llama.cpp b2566-252282aa  unsloth/Qwen3-4B-GGUF:Q4_0     4096             295          348.2          41.1           2120    2086            95      2.6       no
+
+== Model memory by device, from the engine's log ==
+Read at 13:27:48
+device       model MB  context MB  working MB  total MB
+CPU (RAM)         315           0          26       342
+GPU Vulkan0      2376         576         302      3254
+Layers on GPU/NPU: 37 of 37
+
+== Hardware use, 92 samples from 2026-12-28 13:24:45 ==
+Percentages are of the whole PC or device. "mem" is what all programs use, "engine" only the AI engine.
+"n/a" means that the value could not be measured, not that it was 0. Nothing is recorded while the window is minimized or in Easy mode.
+iGPU: no engine readings
+
+time      target  CPU %  engine CPU %  RAM GB  engine RAM MB  dGPU %  dGPU mem MB  dGPU engine MB  iGPU %  iGPU mem MB  iGPU engine MB  prefill tok/s  decode tok/s
+13:24:45     x64      6           n/a    13.1            n/a       2          890             n/a       4          640             n/a              -             -
+13:24:47     x64      7           n/a    13.1            n/a       2          890             n/a       4          641             n/a              -             -
+13:24:49     x64      7           n/a    13.1            n/a       2          890             n/a       5          642             n/a              -             -
+13:24:51     x64      8           n/a    13.1            n/a       2          890             n/a       5          643             n/a              -             -
+13:24:53     x64      8           n/a    13.1            n/a       2          890             n/a       5          644             n/a              -             -
+13:24:55     x64      8           n/a    13.1            n/a       2          890             n/a       5          644             n/a              -             -
+13:24:57     x64      8           n/a    13.1            n/a       2          890             n/a       5          644             n/a              -             -
+13:24:59     x64      7           n/a    13.1            n/a       2          890             n/a       5          643             n/a              -             -
+13:25:01     x64      7           n/a    13.1            n/a       2          890             n/a       5          642             n/a              -             -
+13:25:03     x64      6           n/a    13.1            n/a       2          890             n/a       4          641             n/a              -             -
+13:25:05     x64      6           n/a    13.1            n/a       2          890             n/a       4          639             n/a              -             -
+13:25:07     x64      5           n/a    13.1            n/a       2          890             n/a       3          638             n/a              -             -
+13:25:09     x64      4           n/a    13.1            n/a       2          890             n/a       3          637             n/a              -             -
+13:25:11     x64      4           n/a    13.1            n/a       2          890             n/a       3          636             n/a              -             -
+13:25:13     x64      4           n/a    13.1            n/a       2          890             n/a       3          636             n/a              -             -
+13:25:15     x64      4           n/a    13.1            n/a       2          890             n/a       3          636             n/a              -             -
+13:25:17     x64      4           n/a    13.1            n/a       2          890             n/a       3          637             n/a              -             -
+13:25:19     x64      5           n/a    13.1            n/a       2          890             n/a       3          638             n/a              -             -
+13:25:21     x64      5           n/a    13.1            n/a       2          890             n/a       4          639             n/a              -             -
+13:25:23     x64      6           n/a    13.1            n/a       2          890             n/a       4          640             n/a              -             -
+13:25:25     x64      7           n/a    13.1            n/a       2          890             n/a       4          641             n/a              -             -
+13:25:27     x64      7           n/a    13.1            n/a       2          890             n/a       5          643             n/a              -             -
+13:25:29     x64      8           n/a    13.1            n/a       2          890             n/a       5          643             n/a              -             -
+13:25:31     x64      8           n/a    13.1            n/a       2          890             n/a       5          644             n/a              -             -
+13:25:33     x64      8           n/a    13.1            n/a       2          890             n/a       5          644             n/a              -             -
+13:25:35     x64      8           n/a    13.1            n/a       2          890             n/a       5          644             n/a              -             -
+13:25:37     x64     25           n/a    14.3           1206      91         4218            3310       5          643             n/a              -          43.8
+13:25:39     x64     24            10    14.3           1207      90         4215            3310       5          642             n/a              -          42.6
+13:25:41     x64     22             9    14.3           1208      88         4211            3310       4          640             n/a              -          41.4
+13:25:43     x64     21             9    14.3           1209      87         4207            3310       4          639             n/a              -          40.0
+13:25:45     x64     20             8    14.3           1210      86         4203            3310       3          638             n/a              -          38.8
+13:25:47     x64     19             7    14.3           1211      85         4201            3310       3          637             n/a              -          37.8
+13:25:49     x64     18             7    14.3           1212      84         4199            3310       3          636             n/a              -          37.2
+13:25:51     x64     18             7    14.3           1213      84         4198            3310       3          636             n/a              -          37.0
+13:25:53     x64     18             7    14.3           1214      84         4199            3310       3          636             n/a              -          37.2
+13:25:55     x64     19             7    14.3           1215      85         4201            3310       3          637             n/a              -          37.9
+13:25:57     x64     20             8    14.3           1216      86         4204            3310       3          638             n/a              -          38.9
+13:25:59     x64     21             9    14.3           1217      87         4207            3310       4          639             n/a              -          40.1
+13:26:01     x64     22             9    14.3           1218      88         4211            3310       4          640             n/a              -          41.4
+13:26:03     x64     24            10    14.3           1219      90         4215            3310       5          642             n/a              -          42.7
+13:26:05     x64     25            10    14.3           1220      91         4218            3310       5          643             n/a              -          43.8
+13:26:07     x64     26            11    14.3           1221      92         4221            3310     n/a          644             n/a              -          44.6
+13:26:09     x64     26            11    14.3           1222      92         4222            3310     n/a          644             n/a              -          45.0
+13:26:11     x64     26            11    14.3           1223      92         4222            3310     n/a          644             n/a              -          44.9
+13:26:13     x64     25            11    14.3           1224      91         4220            3310     n/a          643             n/a              -          44.5
+13:26:15     x64     25            10    14.3           1225      91         4218            3310     n/a          643             n/a              -          43.6
+13:26:17     x64     23            10    14.3           1226      89         4214            3310     n/a          641             n/a              -          42.5
+13:26:19     x64     22             9    14.3           1227      88         4210            3310     n/a          640             n/a              -          41.2
+13:26:21     x64     21             8    14.3           1228      87         4207            3310       4          639             n/a              -          39.8
+13:26:23     x64     20             8    14.3           1229      86         4203            3310       3          638             n/a              -          38.7
+13:26:25     x64     19             7    14.3           1230      85         4200            3310       3          637             n/a              -          37.7
+13:26:27     x64     18             7    14.3           1231      84         4198            3310       3          636             n/a              -          37.2
+13:26:29     x64     18             7    14.3           1232      84         4198            3310       3          636             n/a              -          37.0
+13:26:31     x64     18             7    14.3           1233      84         4199            3310       3          636             n/a              -          37.3
+13:26:33     x64     19             7    14.3           1234      85         4201            3310       3          637             n/a              -          38.0
+13:26:35     x64     20             8    14.3           1235      86         4204            3310       3          638             n/a              -          39.0
+13:26:37     x64     21             9    14.3           1236      87         4208            3310       4          639             n/a              -          40.3
+13:26:39     x64     23             9    14.3           1237      89         4212            3310       4          641             n/a              -          41.6
+13:26:41     x64     24            10    14.3           1238      90         4216            3310       5          642             n/a              -          42.9
+13:26:43     x64     25            10    14.3           1239      91         4219            3310       5          643             n/a              -          43.9
+13:26:45     x64     26            11    14.3           1240      92         4221            3310       5          644             n/a              -          44.7
+13:26:47     x64     26            11    14.3           1241      92         4222            3310       5          644             n/a              -          45.0
+13:26:49     x64     26            11    14.3           1242      92         4222            3310       5          644             n/a              -          44.9
+13:26:51     x64     25            11    14.3           1243      91         4220            3310       5          643             n/a              -          44.3
+13:26:53     x64     24            10    14.3           1244      90         4217            3310       5          642             n/a              -          43.4
+13:26:55     x64     23            10    14.3           1245      89         4214            3310       4          641             n/a              -          42.3
+13:26:57     x64     22             9    14.3           1246      88         4210            3310       4          640             n/a              -          41.0
+13:26:59     x64     21             8    14.3           1247      87         4206            3310       4          639             n/a              -          39.7
+13:27:01     x64     19             8    14.3           1248      85         4202            3310       3          637             n/a              -          38.5
+13:27:03     x64     19             7    14.3           1249      85         4200            3310       3          637             n/a              -          37.6
+13:27:05     x64     18             7    14.3           1250      84         4198            3310       3          636             n/a              -          37.1
+13:27:07     x64     18             7    14.3           1251      84         4198            3310       3          636             n/a              -          37.0
+13:27:09     x64     18             7    14.3           1252      84         4199            3310       3          636             n/a              -          37.4
+13:27:11     x64     19             8    14.3           1253      85         4201            3310       3          637             n/a              -          38.1
+13:27:13     x64     20             8    14.3           1254      86         4205            3310       3          638             n/a              -          39.2
+13:27:15     x64     21             9    14.3           1255      87         4208            3310       4          639             n/a              -          40.5
+13:27:17     x64     23             9    14.3           1256      89         4212            3310       4          641             n/a              -          41.8
+13:27:19     x64     24            10    14.3           1257      90         4216            3310       5          642             n/a              -          43.0
+13:27:21     x64     25            11    14.3           1258      91         4219            3310       5          643             n/a              -          44.1
+13:27:23     x64     26            11    14.3           1259      92         4221            3310       5          644             n/a              -          44.7
+13:27:25     x64     26            11    14.3           1260      92         4222            3310       5          644             n/a              -          45.0
+13:27:27     x64     26            11    14.3           1261      92         4221            3310       5          644             n/a              -          44.8
+13:27:29     x64     25            11    14.3           1262      91         4220            3310       5          643             n/a              -          44.2
+13:27:31     x64     24            10    14.3           1263      90         4217            3310       5          642             n/a              -          43.3
+13:27:33     x64     23            10    14.3           1264      89         4213            3310       4          641             n/a              -          42.1
+13:27:35     x64     22             9    14.3           1265      88         4209            3310       4          640             n/a              -          40.8
+13:27:37     x64     20             8    14.3           1266      86         4205            3310       3          638             n/a              -          39.5
+13:27:39     x64     19             8    14.3           1267      85         4202            3310       3          637             n/a              -          38.3
+13:27:41     x64     19             7    14.3           1268      85         4200            3310       3          637             n/a              -          37.5
+13:27:43     x64     18             7    14.3           1269      84         4198            3310       3          636             n/a              -          37.1
+13:27:46     x64     19             8    14.3           1272      85         4202            3310       3          637             n/a              -          38.3
+13:27:48     x64     20             8    14.3           1273      86         4205            3310       3          638             n/a              -          39.4
+
+== Log, 238 lines ==
+[13:27:44] [studio_boot] GenieX Studio Workbench initialized (Dual-backend orchestrator, SQLite, Job Object)
+[13:27:44] [stt] Could not read speech-to-text status: Error: mock: stt_status
+[13:27:44] [stt] Could not read speech-to-text status: Error: mock: stt_status
+[13:27:44] [hardware_probe] OS=Windows 11 (26200) | Arch=x86_64 | CPU=Intel(R) Core(TM) i7-12700 | RAM=13.1/31.7GB | DXCore adapters=2 | geniex=false
+[13:27:44] [dxcore] Adapter[0] kind=dGPU hw=true compute=true gfx=true discrete=true vram=12288MB luid=a name="NVIDIA GeForce RTX 3060"
+[13:27:44] [dxcore] Adapter[1] kind=iGPU hw=true compute=true gfx=true discrete=false vram=128MB luid=b name="Intel(R) UHD Graphics 770"
+[13:27:44] [runtime] Status failed: Error: mock: runtime_status
+[13:27:44] [hardware_probe] OS=Windows 11 (26200) | Arch=x86_64 | CPU=Intel(R) Core(TM) i7-12700 | RAM=13.1/31.7GB | DXCore adapters=2 | geniex=false
+[13:27:44] [dxcore] Adapter[0] kind=dGPU hw=true compute=true gfx=true discrete=true vram=12288MB luid=a name="NVIDIA GeForce RTX 3060"
+[13:27:44] [dxcore] Adapter[1] kind=iGPU hw=true compute=true gfx=true discrete=false vram=128MB luid=b name="Intel(R) UHD Graphics 770"
+[13:27:44] [catalog] Failed to load catalog: TypeError: Cannot read properties of undefined (reading 'map')
+[13:27:44] [runtime] Status failed: Error: mock: runtime_status
+[13:27:44] [stt] Could not read speech-to-text status: Error: mock: stt_status
+[13:27:44] [capabilities] Could not read model capabilities: Error: mock: model_capabilities
+[13:27:44] [catalog] Failed to load catalog: TypeError: Cannot read properties of undefined (reading 'map')
+[13:27:44] [stt] Could not read speech-to-text status: Error: mock: stt_status
+[13:27:44] [capabilities] Could not read model capabilities: Error: mock: model_capabilities
+[13:27:45] [llama-server] 0.00.001.336 I srv  llama_server: initializing ...
+[13:27:45] [llama-server] 0.00.029.134 I cmn  common_param: common_params_print_info: build 2566 (252282aa) with GNU 13.3.0 for Linux x86_64 (debug)
+[13:27:45] [llama-server] 0.00.029.155 I cmn  common_param: common_params_print_info: verbosity = 4 (adjust with the `-lv N` CLI arg)
+[13:27:45] [llama-server] 0.00.029.155 I cmn  common_param: device_info:
+[13:27:45] [llama-server] 0.00.029.281 I cmn  common_param:   - Vulkan0 : llvmpipe (LLVM 20.1.2, 256 bits) (16087 MiB, 15485 MiB free)
+[13:27:45] [llama-server] 0.00.029.294 I cmn  common_param:   - CPU     : Intel(R) Xeon(R) Processor @ 2.10GHz (16087 MiB, 16087 MiB free)
+[13:27:45] [llama-server] 0.00.042.754 I cmn  common_param: system_info: n_threads = 4 (n_threads_batch = 4) / 4 | Vulkan : CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+[13:27:45] [llama-server] 0.00.082.584 I srv  server_prepa: n_parallel is set to auto, using n_parallel = 4 and kv_unified = true
+[13:27:45] [llama-server] 0.00.082.773 I srv  init_listene: running without SSL
+[13:27:45] [llama-server] 0.00.082.861 I srv          init: using 8 threads for HTTP server
+[13:27:45] [llama-server] 0.00.083.022 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[13:27:45] [llama-server] 0.00.084.934 I srv    load_model: loading model 'tiny.gguf'
+[13:27:45] [llama-server] 0.00.084.956 I srv    load_model: local path 'tiny.gguf'
+[13:27:45] [llama-server] 0.00.085.042 I cmn  common_fit_a: fitting params to device memory ...
+[13:27:45] [llama-server] 0.00.085.052 I cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
+[13:27:45] [llama-server] 0.00.085.084 I common_params_fit_impl: getting device memory data for initial parameters:
+[13:27:45] [llama-server] 0.00.292.528 I common_memory_breakdown_print: | memory breakdown [MiB]                         | total    free    self   model   context   compute    unaccounted |
+[13:27:45] [llama-server] 0.00.292.565 I common_memory_breakdown_print: |   - Vulkan0 (llvmpipe (LLVM 20.1.2, 256 bits)) | 16087 = 15418 + (  39 =     7 +      24 +       8) +         628 |
+[13:27:45] [llama-server] 0.00.292.566 I common_memory_breakdown_print: |   - Host                                       |                   154 =   148 +       0 +       6                |
+[13:27:45] [llama-server] 0.00.339.686 I common_params_fit_impl: projected to use 39 MiB of device memory vs. 15418 MiB of free device memory
+[13:27:45] [llama-server] 0.00.339.709 I common_params_fit_impl: will leave 15379 >= 1024 MiB of free device memory, no changes needed
+[13:27:45] [llama-server] 0.00.339.711 I common_fit_params: successfully fit params to free device memory
+[13:27:45] [llama-server] 0.00.339.718 I common_fit_params: fitting params to free memory took 0.25 seconds
+[13:27:45] [llama-server] 0.00.366.753 I llama_model_loader: loaded meta data with 20 key-value pairs and 75 tensors from tiny.gguf (version GGUF V3 (latest))
+[13:27:45] [llama-server] 0.00.366.781 I llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+[13:27:45] [llama-server] 0.00.366.788 I llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+[13:27:45] [llama-server] 0.00.366.788 I llama_model_loader: - kv   1:                       tokenizer.ggml.model str              = gpt2
+[13:27:45] [llama-server] 0.00.366.789 I llama_model_loader: - kv   2:                         tokenizer.ggml.pre str              = qwen2
+[13:27:45] [llama-server] 0.00.366.794 I llama_model_loader: - kv   3:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+[13:27:45] [llama-server] 0.00.366.799 I llama_model_loader: - kv   4:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+[13:27:45] [llama-server] 0.00.366.801 I llama_model_loader: - kv   5:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+[13:27:45] [llama-server] 0.00.366.801 I llama_model_loader: - kv   6:                tokenizer.ggml.eos_token_id u32              = 151643
+[13:27:45] [llama-server] 0.00.366.802 I llama_model_loader: - kv   7:            tokenizer.ggml.padding_token_id u32              = 151643
+[13:27:45] [llama-server] 0.00.366.802 I llama_model_loader: - kv   8:                tokenizer.ggml.bos_token_id u32              = 151643
+[13:27:45] [llama-server] 0.00.366.803 I llama_model_loader: - kv   9:                    tokenizer.chat_template str              = {% for m in messages %}<|im_start|>{{...
+[13:27:45] [llama-server] 0.00.366.804 I llama_model_loader: - kv  10:                               general.name str              = Tiny
+[13:27:45] [llama-server] 0.00.366.804 I llama_model_loader: - kv  11:                       qwen2.context_length u32              = 4096
+[13:27:45] [llama-server] 0.00.366.805 I llama_model_loader: - kv  12:                     qwen2.embedding_length u32              = 256
+[13:27:45] [llama-server] 0.00.366.805 I llama_model_loader: - kv  13:                          qwen2.block_count u32              = 6
+[13:27:45] [llama-server] 0.00.366.806 I llama_model_loader: - kv  14:                  qwen2.feed_forward_length u32              = 512
+[13:27:45] [llama-server] 0.00.366.806 I llama_model_loader: - kv  15:                 qwen2.attention.head_count u32              = 4
+[13:27:45] [llama-server] 0.00.366.806 I llama_model_loader: - kv  16:              qwen2.attention.head_count_kv u32              = 4
+[13:27:45] [llama-server] 0.00.366.812 I llama_model_loader: - kv  17:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+[13:27:45] [llama-server] 0.00.366.815 I llama_model_loader: - kv  18:                       qwen2.rope.freq_base f32              = 1000000.000000
+[13:27:45] [llama-server] 0.00.366.815 I llama_model_loader: - kv  19:                          general.file_type u32              = 1
+[13:27:45] [llama-server] 0.00.366.816 I llama_model_loader: - type  f32:   31 tensors
+[13:27:45] [llama-server] 0.00.366.816 I llama_model_loader: - type  f16:   44 tensors
+[13:27:45] [llama-server] 0.00.366.818 I print_info: file format = GGUF V3 (latest)
+[13:27:45] [llama-server] 0.00.366.818 I print_info: file type   = F16
+[13:27:45] [llama-server] 0.00.366.820 I print_info: file size   = 155.91 MiB (16.00 BPW) 
+[13:27:45] [llama-server] 0.00.367.090 I llama_prepare_model_devices: using device Vulkan0 (llvmpipe (LLVM 20.1.2, 256 bits)) (unknown id) - 15418 MiB free
+[13:27:45] [llama-server] 0.00.458.118 I load: 0 unused tokens
+[13:27:45] [llama-server] 0.00.458.984 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+[13:27:45] [llama-server] 0.00.480.543 I load: printing all EOG tokens:
+[13:27:45] [llama-server] 0.00.480.582 I load:   - 128247 ('</s>')
+[13:27:45] [llama-server] 0.00.480.583 I load:   - 151643 ('<|endoftext|>')
+[13:27:45] [llama-server] 0.00.480.584 I load:   - 151645 ('<|im_end|>')
+[13:27:45] [llama-server] 0.00.481.255 I load: special tokens cache size = 294
+[13:27:45] [llama-server] 0.00.501.703 I load: token to piece cache size = 0.9338 MB
+[13:27:45] [llama-server] 0.00.501.750 I print_info: arch                  = qwen2
+[13:27:45] [llama-server] 0.00.501.751 I print_info: vocab_only            = 0
+[13:27:45] [llama-server] 0.00.501.752 I print_info: no_alloc              = 0
+[13:27:45] [llama-server] 0.00.501.753 I print_info: n_ctx_train           = 4096
+[13:27:45] [llama-server] 0.00.501.753 I print_info: n_embd_inp            = 256
+[13:27:45] [llama-server] 0.00.501.753 I print_info: n_embd                = 256
+[13:27:45] [llama-server] 0.00.501.754 I print_info: n_embd_out            = 256
+[13:27:45] [llama-server] 0.00.501.754 I print_info: n_layer               = 6
+[13:27:45] [llama-server] 0.00.501.754 I print_info: n_layer_all           = 6
+[13:27:45] [llama-server] 0.00.501.767 I print_info: n_head                = 4
+[13:27:45] [llama-server] 0.00.501.769 I print_info: n_head_kv             = 4
+[13:27:45] [llama-server] 0.00.501.769 I print_info: n_rot                 = 64
+[13:27:45] [llama-server] 0.00.501.769 I print_info: n_swa                 = 0
+[13:27:45] [llama-server] 0.00.501.770 I print_info: is_swa_any            = 0
+[13:27:45] [llama-server] 0.00.501.770 I print_info: non_causal_type       = 0
+[13:27:45] [llama-server] 0.00.501.770 I print_info: n_embd_head_k         = 64
+[13:27:45] [llama-server] 0.00.501.770 I print_info: n_embd_head_v         = 64
+[13:27:45] [llama-server] 0.00.501.771 I print_info: n_gqa                 = 1
+[13:27:45] [llama-server] 0.00.501.772 I print_info: n_embd_k_gqa          = 256
+[13:27:45] [llama-server] 0.00.501.774 I print_info: n_embd_v_gqa          = 256
+[13:27:45] [llama-server] 0.00.501.775 I print_info: f_norm_eps            = 0.0e+00
+[13:27:45] [llama-server] 0.00.501.775 I print_info: f_norm_rms_eps        = 1.0e-06
+[13:27:45] [llama-server] 0.00.501.776 I print_info: f_clamp_kqv           = 0.0e+00
+[13:27:45] [llama-server] 0.00.501.776 I print_info: f_max_alibi_bias      = 0.0e+00
+[13:27:45] [llama-server] 0.00.501.776 I print_info: f_logit_scale         = 0.0e+00
+[13:27:45] [llama-server] 0.00.501.776 I print_info: f_attn_scale          = 0.0e+00
+[13:27:45] [llama-server] 0.00.501.776 I print_info: f_attn_value_scale    = 0.0000
+[13:27:45] [llama-server] 0.00.501.777 I print_info: n_ff                  = 512
+[13:27:45] [llama-server] 0.00.501.777 I print_info: n_expert              = 0
+[13:27:45] [llama-server] 0.00.501.778 I print_info: n_expert_used         = 0
+[13:27:45] [llama-server] 0.00.501.778 I print_info: n_expert_groups       = 0
+[13:27:45] [llama-server] 0.00.501.778 I print_info: n_group_used          = 0
+[13:27:45] [llama-server] 0.00.501.779 I print_info: causal attn           = 1
+[13:27:45] [llama-server] 0.00.501.779 I print_info: pooling type          = -1
+[13:27:45] [llama-server] 0.00.501.779 I print_info: rope type             = 2
+[13:27:45] [llama-server] 0.00.501.779 I print_info: rope scaling          = linear
+[13:27:45] [llama-server] 0.00.501.781 I print_info: freq_base_train       = 1000000.0
+[13:27:45] [llama-server] 0.00.501.781 I print_info: freq_scale_train      = 1
+[13:27:45] [llama-server] 0.00.501.781 I print_info: n_ctx_orig_yarn       = 4096
+[13:27:45] [llama-server] 0.00.501.782 I print_info: rope_yarn_log_mul     = 0.0000
+[13:27:45] [llama-server] 0.00.501.782 I print_info: rope_finetuned        = unknown
+[13:27:45] [llama-server] 0.00.501.783 I print_info: model type            = ?B
+[13:27:45] [llama-server] 0.00.501.784 I print_info: model params          = 81.73 M
+[13:27:45] [llama-server] 0.00.501.784 I print_info: general.name          = Tiny
+[13:27:45] [llama-server] 0.00.501.786 I print_info: vocab type            = BPE
+[13:27:45] [llama-server] 0.00.501.786 I print_info: n_vocab               = 151936
+[13:27:45] [llama-server] 0.00.501.787 I print_info: n_merges              = 151387
+[13:27:45] [llama-server] 0.00.501.787 I print_info: BOS token             = 151643 '<|endoftext|>'
+[13:27:45] [llama-server] 0.00.501.787 I print_info: EOS token             = 151643 '<|endoftext|>'
+[13:27:45] [llama-server] 0.00.501.787 I print_info: EOT token             = 151645 '<|im_end|>'
+[13:27:45] [llama-server] 0.00.501.788 I print_info: PAD token             = 151643 '<|endoftext|>'
+[13:27:45] [llama-server] 0.00.501.788 I print_info: LF token              = 198 'Ċ'
+[13:27:45] [llama-server] 0.00.501.788 I print_info: EOG token             = 128247 '</s>'
+[13:27:45] [llama-server] 0.00.501.789 I print_info: EOG token             = 151643 '<|endoftext|>'
+[13:27:45] [llama-server] 0.00.501.790 I print_info: EOG token             = 151645 '<|im_end|>'
+[13:27:45] [llama-server] 0.00.501.790 I print_info: max token length      = 256
+[13:27:45] [llama-server] 0.00.501.994 I load_tensors: loading model tensors, this can take a while... (load_mode = mmap)
+[13:27:45] [llama-server] 0.00.505.348 I load_tensors: offloading output layer to GPU
+[13:27:45] [llama-server] 0.00.505.357 I load_tensors: offloading 5 repeating layers to GPU
+[13:27:45] [llama-server] 0.00.505.357 I load_tensors: offloaded 7/7 layers to GPU
+[13:27:45] [llama-server] 0.00.505.362 I load_tensors:   CPU_Mapped model buffer size =    74.19 MiB
+[13:27:45] [llama-server] 0.00.505.363 I load_tensors:   CPU_Mapped model buffer size =    74.19 MiB
+[13:27:45] [llama-server] 0.00.505.364 I load_tensors:      Vulkan0 model buffer size =     7.53 MiB
+[13:27:45] [llama-server] 0.00.514.680 I cmn  common_init_: added </s> logit bias = -inf
+[13:27:45] [llama-server] 0.00.515.003 I cmn  common_init_: added <|endoftext|> logit bias = -inf
+[13:27:45] [llama-server] 0.00.515.018 I cmn  common_init_: added <|im_end|> logit bias = -inf
+[13:27:45] [llama-server] 0.00.515.320 I llama_context: constructing llama_context
+[13:27:45] [llama-server] 0.00.515.337 I llama_context: n_seq_max             = 4
+[13:27:45] [llama-server] 0.00.515.337 I llama_context: n_ctx                 = 4096
+[13:27:45] [llama-server] 0.00.515.338 I llama_context: n_ctx_seq             = 4096
+[13:27:45] [llama-server] 0.00.515.338 I llama_context: n_batch               = 2048
+[13:27:45] [llama-server] 0.00.515.338 I llama_context: n_ubatch              = 512
+[13:27:45] [llama-server] 0.00.515.338 I llama_context: causal_attn           = 1
+[13:27:45] [llama-server] 0.00.515.339 I llama_context: flash_attn            = auto
+[13:27:45] [llama-server] 0.00.515.339 I llama_context: kv_unified            = true
+[13:27:45] [llama-server] 0.00.515.342 I llama_context: freq_base             = 1000000.0
+[13:27:45] [llama-server] 0.00.515.343 I llama_context: freq_scale            = 1
+[13:27:45] [llama-server] 0.00.515.343 I llama_context: n_rs_seq              = 0
+[13:27:45] [llama-server] 0.00.515.344 I llama_context: rs_replay             = false
+[13:27:45] [llama-server] 0.00.515.344 I llama_context: n_outputs_max         = 4
+[13:27:45] [llama-server] 0.00.515.344 I llama_context: n_outputs_max_per_seq = 1
+[13:27:45] [llama-server] 0.00.516.698 I llama_context: Vulkan_Host  output buffer size =     2.32 MiB
+[13:27:45] [llama-server] 0.00.530.333 I llama_kv_cache:    Vulkan0 KV buffer size =    24.00 MiB
+[13:27:45] [llama-server] 0.00.530.363 I llama_kv_cache: size =   24.00 MiB (  4096 cells,   6 layers,  4/1 seqs), K (f16):   12.00 MiB, V (f16):   12.00 MiB
+[13:27:45] [llama-server] 0.00.530.368 I llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 64
+[13:27:45] [llama-server] 0.00.530.368 I llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 64
+[13:27:45] [llama-server] 0.00.530.389 I sched_reserve: reserving ...
+[13:27:45] [llama-server] 0.00.531.458 I resolve_fused_ops: Flash Attention enabled
+[13:27:45] [llama-server] 0.00.531.976 I resolve_fused_ops: Flash Attention over K/V rows enabled
+[13:27:45] [llama-server] 0.00.531.988 I resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+[13:27:45] [llama-server] 0.00.532.445 I resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+[13:27:45] [llama-server] 0.00.532.911 I resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+[13:27:45] [llama-server] 0.00.533.348 I resolve_fused_ops: fused DeepSeek V4 HC post enabled
+[13:27:45] [llama-server] 0.00.535.163 I sched_reserve:    Vulkan0 compute buffer size =     7.57 MiB
+[13:27:45] [llama-server] 0.00.535.181 I sched_reserve: Vulkan_Host compute buffer size =     6.58 MiB
+[13:27:45] [llama-server] 0.00.535.184 I sched_reserve: graph: nodes = 213, splits = 3, input objects = 4, input tensors = 9
+[13:27:45] [llama-server] 0.00.535.185 I sched_reserve: reserve took 4.79 ms, sched copies = 1
+[13:27:45] [llama-server] 0.00.535.346 I cmn          init: llama threadpool init, n_threads = 4
+[13:27:45] [llama-server] 0.00.535.400 I cmn  common_init_: warming up the model with an empty run - please wait ... (--no-warmup to disable)
+[13:27:45] [llama-server] 0.02.600.894 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 4096, kv_unified = 'true'
+[13:27:45] [llama-server] 0.02.600.977 I spec common_specu: no implementations specified for speculative decoding
+[13:27:45] [llama-server] 0.02.600.981 I srv    load_model: prompt sharing between slots is enabled
+[13:27:45] [llama-server] 0.02.600.985 I slot   load_model: id  0 | task -1 | new slot, n_ctx = 4096
+[13:27:45] [llama-server] 0.02.600.997 I slot   load_model: id  1 | task -1 | new slot, n_ctx = 4096
+[13:27:45] [llama-server] 0.02.600.998 I slot   load_model: id  2 | task -1 | new slot, n_ctx = 4096
+[13:27:45] [llama-server] 0.02.600.999 I slot   load_model: id  3 | task -1 | new slot, n_ctx = 4096
+[13:27:45] [llama-server] 0.02.601.022 I srv    load_model: prompt cache is enabled, size limit: 8192 MiB
+[13:27:45] [llama-server] 0.02.601.022 I srv    load_model: use `--cache-ram 0` to disable the prompt cache
+[13:27:45] [llama-server] 0.02.601.023 I srv    load_model: for more info see https://github.com/ggml-org/llama.cpp/pull/16391
+[13:27:45] [llama-server] 0.02.601.024 I srv    load_model: context checkpoints enabled, max = 32, min spacing = 8192
+[13:27:45] [llama-server] 0.02.601.072 I srv          init: idle slots will be saved to prompt cache and cleared upon starting a new task
+[13:27:45] [llama-server] 0.02.604.801 I srv          init: init: chat template, example_format: '<|im_start|>system
+[13:27:45] [llama-server] You are a helpful assistant<|im_end|>
+[13:27:45] [llama-server] <|im_start|>user
+[13:27:45] [llama-server] Hello<|im_end|>
+[13:27:45] [llama-server] <|im_start|>assistant
+[13:27:45] [llama-server] Hi there<|im_end|>
+[13:27:45] [llama-server] <|im_start|>user
+[13:27:45] [llama-server] How are you?<|im_end|>
+[13:27:45] [llama-server] <|im_start|>assistant'
+[13:27:45] [llama-server] 0.02.604.992 I srv          init: init: chat template, thinking = 0
+[13:27:45] [llama-server] 0.02.605.042 I srv          init: preserve_reasoning kwarg: not supported by template
+[13:27:45] [llama-server] 0.02.605.134 I srv  server_run_i: model loaded
+[13:27:45] [llama-server] 0.02.605.538 I srv  server_on_li: listening on http://localhost:18313
+[13:27:45] [llama-server] 0.02.605.621 I srv  update_slots: all slots are idle
+[13:27:45] [llama-server] 0.03.129.765 I srv  server_strea: conv_id= (empty=1)
+[13:27:45] [llama-server] 0.03.130.657 I slot       select: id  0 | task -1 |  - skipping, slot is empty
+[13:27:45] [llama-server] 0.03.130.674 I slot       select: id  1 | task -1 |  - skipping, slot is empty
+[13:27:45] [llama-server] 0.03.130.674 I slot       select: id  2 | task -1 |  - skipping, slot is empty
+[13:27:45] [llama-server] 0.03.130.675 I slot       select: id  3 | task -1 |  - skipping, slot is empty
+[13:27:45] [llama-server] 0.03.130.686 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+[13:27:45] [llama-server] 0.03.130.690 I srv  update_promp: updating prompt cache
+[13:27:45] [llama-server] 0.03.130.702 I srv   find_better:  - looking for better prompt, base f_keep = -1.000, f_sim = 0.000
+[13:27:45] [llama-server] 0.03.130.742 I srv        update:  - cache state: 0 prompts, 0.000 MiB (limits: 8192.000 MiB, 4096 tokens, 8589934592 est)
+[13:27:45] [llama-server] 0.03.130.746 I srv  update_promp: prompt cache update took 0.05 ms
+[13:27:45] [llama-server] 0.03.130.941 I slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> dist 
+[13:27:45] [llama-server] 0.03.130.994 I slot launch_slot_: id  0 | task -1 | sampler params: 
+[13:27:45] [llama-server] 	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+[13:27:45] [llama-server] 	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+[13:27:45] [llama-server] 	top_k = 40, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.800
+[13:27:45] [llama-server] 	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+[13:27:45] [llama-server] 0.03.131.008 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+[13:27:45] [llama-server] 0.03.131.012 I slot cache_idle_s: id  1 | task -1 | saving idle slot to prompt cache
+[13:27:45] [llama-server] 0.03.131.023 I slot prompt_clear: id  1 | task -1 | clearing prompt with 0 tokens
+[13:27:45] [llama-server] 0.03.131.032 I slot cache_idle_s: id  2 | task -1 | saving idle slot to prompt cache
+[13:27:45] [llama-server] 0.03.131.073 I slot prompt_clear: id  2 | task -1 | clearing prompt with 0 tokens
+[13:27:45] [llama-server] 0.03.131.076 I slot cache_idle_s: id  3 | task -1 | saving idle slot to prompt cache
+[13:27:45] [llama-server] 0.03.131.076 I slot prompt_clear: id  3 | task -1 | clearing prompt with 0 tokens
+[13:27:45] [llama-server] 0.03.131.130 I slot   operator(): id  0 | task 0 | new prompt, n_ctx_slot = 4096, n_keep = 0, task.n_tokens = 13
+[13:27:45] [llama-server] 0.03.131.154 I slot   operator(): id  0 | task 0 | cached n_tokens = 0, memory_seq_rm [0, end)
+[13:27:45] [llama-server] 0.03.131.219 I slot init_sampler: id  0 | task 0 | init sampler, took 0.02 ms, tokens: text = 13, total = 13
+[13:27:45] [llama-server] 0.03.764.654 I slot print_timing: id  0 | task 0 | prompt eval time =     296.15 ms /    13 tokens (   22.78 ms per token,    43.90 tokens per second)
+[13:27:45] [llama-server] 0.03.764.669 I slot print_timing: id  0 | task 0 |        eval time =     337.34 ms /     4 tokens (  112.45 ms per token,     8.89 tokens per second)
+[13:27:45] [llama-server] 0.03.764.671 I slot print_timing: id  0 | task 0 |       total time =     633.49 ms /    17 tokens
+[13:27:45] [llama-server] 0.03.764.680 I slot print_timing: id  0 | task 0 |    graphs reused =          3
+[13:27:45] [llama-server] 0.03.764.681 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[13:27:45] [llama-server] 0.03.764.756 I slot      release: id  0 | task 0 | stop processing: n_tokens = 16, truncated = 0
+[13:27:45] [llama-server] 0.03.764.798 I srv  update_slots: all slots are idle
+[13:27:45] [llama-server] 0.03.769.288 I srv    operator(): operator(): cleaning up before exit...
+[13:27:45] [llama-server] 0.03.770.156 I common_memory_breakdown_print: | memory breakdown [MiB]                         | total    free    self   model   context   compute    unaccounted |
+[13:27:45] [llama-server] 0.03.770.170 I common_memory_breakdown_print: |   - Vulkan0 (llvmpipe (LLVM 20.1.2, 256 bits)) | 16087 = 15446 + (  39 =     7 +      24 +       7) +         601 |
+[13:27:45] [llama-server] 0.03.770.171 I common_memory_breakdown_print: |   - Host                                       |                   154 =   148 +       0 +       6                |

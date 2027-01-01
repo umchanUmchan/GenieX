@@ -1,0 +1,59 @@
+# penguin.png: 이 동물은 펭귄입니다.
+# cat.jpg: 이 사진에는 눈 위에 서 있는 큰 곰 한 마리가 보입니다.
+# car.jpg: 이 사진은 **밝은 민트색 또는 연한 녹색의 클래식한 작은 자동차**를 보여줍니다.  **주요 특징:**  * **자동차:** 매우 작고 둥근 형태의 빈티지 스타일 자동차입니다. 
+# table.png: 제시하신 표는 **"6월 판매 현황"**에 대한 정보입니다.  **표의 항목별 내용은 다음과 같습니다:**  | 품목 | 판매량 (개) | 가격 (원) | | :--- | :---
+
+taken for a picture question: pic should be all, other should be 0
+english                set 1: pic 19/24 other 0/24      set 2: pic 19/22 other 0/22      set 3: pic 17/21 other 0/21      598 ms
+told                   set 1: pic 18/24 other 0/24      set 2: pic 15/22 other 0/22      set 3: pic 14/21 other 0/21      598 ms
+told2                  set 1: pic 15/24 other 0/24      set 2: pic 13/22 other 0/22      set 3: pic 14/21 other 0/21      647 ms
+noDoc2                 set 1: pic 24/24 other 0/24      set 2: pic 22/22 other 0/22      set 3: pic 21/21 other 0/21      512 ms
+look                   set 1: pic 20/24 other 0/24      set 2: pic 17/22 other 0/22      set 3: pic 15/21 other 1/21      3456 ms
+look2                  set 1: pic 24/24 other 0/24      set 2: pic 21/22 other 0/22      set 3: pic 19/21 other 2/21      3459 ms
+look2doc               set 1: pic 3/24 other 0/24       set 2: pic 1/22 other 0/22       set 3: pic 1/21 other 0/21       3595 ms
+
+only when both say so:
+english + told         set 1: pic 17/24 other 0/24      set 2: pic 15/22 other 0/22      set 3: pic 14/21 other 0/21      1196 ms
+english + told2        set 1: pic 14/24 other 0/24      set 2: pic 13/22 other 0/22      set 3: pic 14/21 other 0/21      1245 ms
+english + noDoc2       set 1: pic 19/24 other 0/24      set 2: pic 19/22 other 0/22      set 3: pic 17/21 other 0/21      1110 ms
+english + look         set 1: pic 17/24 other 0/24      set 2: pic 15/22 other 0/22      set 3: pic 13/21 other 0/21      4054 ms
+english + look2        set 1: pic 19/24 other 0/24      set 2: pic 19/22 other 0/22      set 3: pic 16/21 other 0/21      4057 ms
+english + look2doc     set 1: pic 3/24 other 0/24       set 2: pic 1/22 other 0/22       set 3: pic 1/21 other 0/21       4193 ms
+told + told2           set 1: pic 15/24 other 0/24      set 2: pic 13/22 other 0/22      set 3: pic 11/21 other 0/21      1245 ms
+told + noDoc2          set 1: pic 18/24 other 0/24      set 2: pic 15/22 other 0/22      set 3: pic 14/21 other 0/21      1110 ms
+told + look            set 1: pic 16/24 other 0/24      set 2: pic 11/22 other 0/22      set 3: pic 10/21 other 0/21      4054 ms
+told + look2           set 1: pic 18/24 other 0/24      set 2: pic 15/22 other 0/22      set 3: pic 13/21 other 0/21      4057 ms
+told + look2doc        set 1: pic 3/24 other 0/24       set 2: pic 1/22 other 0/22       set 3: pic 1/21 other 0/21       4193 ms
+told2 + noDoc2         set 1: pic 15/24 other 0/24      set 2: pic 13/22 other 0/22      set 3: pic 14/21 other 0/21      1159 ms
+told2 + look           set 1: pic 14/24 other 0/24      set 2: pic 9/22 other 0/22       set 3: pic 10/21 other 0/21      4103 ms
+told2 + look2          set 1: pic 15/24 other 0/24      set 2: pic 13/22 other 0/22      set 3: pic 14/21 other 0/21      4106 ms
+told2 + look2doc       set 1: pic 3/24 other 0/24       set 2: pic 1/22 other 0/22       set 3: pic 1/21 other 0/21       4242 ms
+noDoc2 + look          set 1: pic 20/24 other 0/24      set 2: pic 17/22 other 0/22      set 3: pic 15/21 other 0/21      3968 ms
+noDoc2 + look2         set 1: pic 24/24 other 0/24      set 2: pic 21/22 other 0/22      set 3: pic 19/21 other 0/21      3971 ms
+noDoc2 + look2doc      set 1: pic 3/24 other 0/24       set 2: pic 1/22 other 0/22       set 3: pic 1/21 other 0/21       4107 ms
+look + look2           set 1: pic 20/24 other 0/24      set 2: pic 16/22 other 0/22      set 3: pic 14/21 other 1/21      6915 ms
+look + look2doc        set 1: pic 3/24 other 0/24       set 2: pic 1/22 other 0/22       set 3: pic 1/21 other 0/21       7051 ms
+look2 + look2doc       set 1: pic 3/24 other 0/24       set 2: pic 1/22 other 0/22       set 3: pic 1/21 other 0/21       7054 ms
+
+when either says so:
+english | told         set 1: pic 20/24 other 0/24      set 2: pic 19/22 other 0/22      set 3: pic 17/21 other 0/21      1196 ms
+english | told2        set 1: pic 20/24 other 0/24      set 2: pic 19/22 other 0/22      set 3: pic 17/21 other 0/21      1245 ms
+english | noDoc2       set 1: pic 24/24 other 0/24      set 2: pic 22/22 other 0/22      set 3: pic 21/21 other 0/21      1110 ms
+english | look         set 1: pic 22/24 other 0/24      set 2: pic 21/22 other 0/22      set 3: pic 19/21 other 1/21      4054 ms
+english | look2        set 1: pic 24/24 other 0/24      set 2: pic 21/22 other 0/22      set 3: pic 20/21 other 2/21      4057 ms
+english | look2doc     set 1: pic 19/24 other 0/24      set 2: pic 19/22 other 0/22      set 3: pic 17/21 other 0/21      4193 ms
+told | told2           set 1: pic 18/24 other 0/24      set 2: pic 15/22 other 0/22      set 3: pic 17/21 other 0/21      1245 ms
+told | noDoc2          set 1: pic 24/24 other 0/24      set 2: pic 22/22 other 0/22      set 3: pic 21/21 other 0/21      1110 ms
+told | look            set 1: pic 22/24 other 0/24      set 2: pic 21/22 other 0/22      set 3: pic 19/21 other 1/21      4054 ms
+told | look2           set 1: pic 24/24 other 0/24      set 2: pic 21/22 other 0/22      set 3: pic 20/21 other 2/21      4057 ms
+told | look2doc        set 1: pic 18/24 other 0/24      set 2: pic 15/22 other 0/22      set 3: pic 14/21 other 0/21      4193 ms
+told2 | noDoc2         set 1: pic 24/24 other 0/24      set 2: pic 22/22 other 0/22      set 3: pic 21/21 other 0/21      1159 ms
+told2 | look           set 1: pic 21/24 other 0/24      set 2: pic 21/22 other 0/22      set 3: pic 19/21 other 1/21      4103 ms
+told2 | look2          set 1: pic 24/24 other 0/24      set 2: pic 21/22 other 0/22      set 3: pic 19/21 other 2/21      4106 ms
+told2 | look2doc       set 1: pic 15/24 other 0/24      set 2: pic 13/22 other 0/22      set 3: pic 14/21 other 0/21      4242 ms
+noDoc2 | look          set 1: pic 24/24 other 0/24      set 2: pic 22/22 other 0/22      set 3: pic 21/21 other 1/21      3968 ms
+noDoc2 | look2         set 1: pic 24/24 other 0/24      set 2: pic 22/22 other 0/22      set 3: pic 21/21 other 2/21      3971 ms
+noDoc2 | look2doc      set 1: pic 24/24 other 0/24      set 2: pic 22/22 other 0/22      set 3: pic 21/21 other 0/21      4107 ms
+look | look2           set 1: pic 24/24 other 0/24      set 2: pic 22/22 other 0/22      set 3: pic 20/21 other 2/21      6915 ms
+look | look2doc        set 1: pic 20/24 other 0/24      set 2: pic 17/22 other 0/22      set 3: pic 15/21 other 1/21      7051 ms
+look2 | look2doc       set 1: pic 24/24 other 0/24      set 2: pic 21/22 other 0/22      set 3: pic 19/21 other 2/21      7054 ms

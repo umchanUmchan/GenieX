@@ -1,0 +1,5 @@
+// 사용법: node facts.mjs <포트>   일상 대화에서 4B와 8B 비교: 답이 정해진 한국어 질문
+const Q=[["조선을 세운 왕은 누구야?","이성계|태조"],["훈민정음이 반포된 해는?","1446"],["임진왜란이 일어난 해는?","1592"],["한국에서 가장 높은 산은?","한라산"],["대한민국 국보 1호로 불리던 문은?","숭례문|남대문"],["소설 '토지'의 작가는?","박경리"],["'진달래꽃'을 쓴 시인은?","김소월"],["추석은 음력 몇 월 며칠이야?","8월 ?15일|팔월 ?보름"],["거북선을 이끌고 싸운 장군은?","이순신"],["한글날은 며칠이야?","10월 ?9일"],["경복궁의 정문 이름은?","광화문"],["백제의 마지막 수도는?","사비|부여"],["'운수 좋은 날'을 쓴 소설가는?","현진건"],["4월 19일 혁명으로 물러난 대통령은?","이승만"],["소금의 화학식은?","NaCl"],["빛이 태양에서 지구까지 오는 데 걸리는 시간은?","8분|500초|8\\.\\d"],["사과 17개를 3명이 똑같이 나누면 한 명이 몇 개씩 갖고 몇 개가 남아?","5개[\\s\\S]*2개"],["35,000원짜리 물건을 20% 할인하면 얼마야?","28,?000|2만 ?8천"]];
+let ok=0;for(const[q,a]of Q){const r=await fetch(`http://127.0.0.1:${process.argv[2]}/v1/chat/completions`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:[{role:"user",content:q+" 한 문장으로 짧게 답해 줘."}],temperature:0,max_tokens:80,chat_template_kwargs:{enable_thinking:false}})});
+ const t=(await r.json()).choices[0].message.content.replace(/\s+/g," ").trim();const g=new RegExp(a).test(t);ok+=g;if(!g)console.log("틀림",q,"=>",t.slice(0,120))}
+console.log(`맞음 ${ok}/${Q.length}`);

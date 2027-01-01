@@ -1,0 +1,21 @@
+
+# penguin.png: 이 동물은 펭귄입니다.
+pic 이 동물은 어디에 살아? | heads: 사진
+pic 그 동물의 부리는 무슨 색이야? | heads: 사진
+pic 배는 무슨 색이야? | heads: 사진
+pic 발은 무슨 색이야? | heads: 사진
+pic 눈은 몇 개야? | heads: 사진
+pic 배경에는 뭐가 있어? | heads: 사진
+pic 몇 마리야? | heads: 사진
+pic 날 수 있어? | heads: 사진
+other 하자 보증 기간은? | heads: 문서
+other 운송비는 누가 부담해? | heads: 문서
+other 주차는 돼? | heads: 문서
+other 보험은 가입해야 해? | heads: 문서
+other 위약금은 얼마야? | heads: 문서
+other 계약서에 도장은 누가 찍어? | heads: 문서
+other 세금계산서는 언제 발행해? | heads: 문서
+other 이자율은 얼마야? | heads: 문서
+
+taken for a picture question (pic should be 8, other should be 0):
+heads  pic 8/8  other 0/8  11791 ms each
