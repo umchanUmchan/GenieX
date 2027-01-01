@@ -1,6 +1,6 @@
 [package]
 name = "geniex-studio"
-version = "0.6.0"
+version = "0.6.1"
 description = "Qualcomm GenieX & AI Hub On-Device Multimodal AI Workbench"
 authors = ["Qualcomm GenieX Studio"]
 edition = "2021"
