@@ -5,6 +5,7 @@
  */
 import type { AnswerSources, AttachedDocument, ChatTurn, LibraryFile, LibraryFound, LibraryHit, LibraryStatus, Passage, TargetMode } from "../types/studio";
 import { ASK_TOKENS, NONE, answerSources, cost, forModel, passageText, questionBefore, searchWords, taskOf, withoutCitations, wording, type DocumentRequest } from "./document";
+import { aboutSomething } from "./whichFile";
 
 /** Tried with 130 questions: the right passage was among the first eight for 127 of them. */
 const MAX_PASSAGES = 8;
@@ -35,10 +36,11 @@ const SHORT = 10;
 
 export function libraryQuery(question: string, turns: ChatTurn[], tries = 0, path: string | null = null) {
   const goesOn = question.replace(/\s/g, "").length <= SHORT;
+  const last = questionBefore(aboutSomething(turns));
   return {
-    question: goesOn ? `${questionBefore(turns)} ${question}`.trim() : question,
+    question: goesOn ? `${last} ${question}`.trim() : question,
     words: searchWords(question),
-    before: searchWords(questionBefore(turns)),
+    before: searchWords(last),
     path,
     limit: MAX_PASSAGES * (tries + 1),
   };

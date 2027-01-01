@@ -146,3 +146,38 @@ it("looks at the picture when no document has anything close", async () => {
   expect(fake.asked).toHaveLength(2);
   expect(studio().turns[3]).toMatchObject({ content: "갈색입니다.", sources: { fromPicture: true, library: { others: [] } } });
 });
+
+it("knows itself which file an answer is from", async () => {
+  await studio().sendPrompt("노트북을 잃어버리면 며칠 안에 알려야 해?");
+  await studio().sendPrompt("그럼 그 내용은 어느 파일에 있어?");
+  expect(fake.searched).toHaveLength(1);
+  expect(fake.asked).toHaveLength(1);
+  expect(studio().isStreaming).toBe(false);
+  expect(studio().turns[3]).toMatchObject({ content: expect.stringContaining("**안내서.docx** (업무) [1]"), sources: { basis: "cited", passages: [{ file }], claim: "24시간 이내입니다. [1]" } });
+  expect(JSON.parse(fake.saved[3].sources!)).toEqual(studio().turns[3].sources);
+});
+
+it("answers the question before anew when the file looks wrong", async () => {
+  await studio().sendPrompt("방문객 주차 요금은 어떻게 돼?");
+  await studio().sendPrompt("10분 넘으면 얼마야?");
+  await studio().sendPrompt("방금 말한 내용은 어느 문서에 나와?");
+  await studio().askAgain();
+  // As it was asked the first time, but reading further.
+  expect(fake.searched).toHaveLength(3);
+  expect(fake.searched[2]).toEqual({ ...fake.searched[1], limit: 16 });
+  expect(fake.asked[2].prompt).toContain("질문: 10분 넘으면 얼마야?");
+  expect(JSON.stringify([fake.asked[2].prompt, fake.asked[2].history])).not.toContain("어느 문서");
+  expect(studio().turns.map((t) => t.role).join()).toBe("user,assistant,user,assistant,user,assistant,assistant");
+  expect(studio().turns[6]).toMatchObject({ content: fake.reply, sources: { passages: [{ file }] } });
+});
+
+it("has nothing to search for when no document was asked before", async () => {
+  studio().setLibrary(false);
+  await studio().sendPrompt("안녕?");
+  studio().setLibrary(true);
+  await studio().sendPrompt("어느 파일이야?");
+  await studio().askAgain();
+  expect(fake.searched).toEqual([]);
+  expect(fake.asked).toHaveLength(1);
+  expect(studio().turns[3].content).toContain("파일이 없습니다");
+});
