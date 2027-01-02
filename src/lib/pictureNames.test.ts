@@ -18,6 +18,18 @@ it("takes the longest name, and no part of another word", () => {
   expect(korean("polar, bear")).toEqual(["곰"]);
 });
 
+it("gives no name where the word can mean something else", () => {
+  expect(korean("Volkswagen Beetle, cricket match, kite, calf")).toEqual([]);
+  expect(korean("Apple laptop, wax seal, Puma logo, flag of Turkey")).toEqual([]);
+  expect(korean("salmon pink dress, lime green wall")).toEqual([]);
+  // The usual meaning still gets its name.
+  expect(korean("green apple, seals, roast turkey")).toEqual(["사과", "물범", "칠면조"]);
+});
+
+it("knows the names of two words that mean something else than one of them", () => {
+  expect(korean("sea otter, whale shark, elephant seal, prairie dog, zebra crossing")).toEqual(["해달", "고래상어", "코끼리물범", "프레리도그", "횡단보도"]);
+});
+
 it("has one Korean name for every word of the list", () => {
   expect(korean("coral reef, shark, whale")).toEqual(["산호초", "상어", "고래"]);
   for (const name of korean("tiger, school bus, merry-go-round, high-speed train")) expect(name).toMatch(/^[가-힣][가-힣 ]*$/);

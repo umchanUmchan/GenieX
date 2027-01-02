@@ -15,7 +15,10 @@ export const NAME_THINGS =
 export const NAME_TOKENS = 16;
 
 /**
- * Words with two common meanings in pictures are left out: crane, bat, mouse, slide, pot, bow, orange.
+ * Words with two common meanings in pictures, which have two Korean words, are left out: beetle (with
+ * it, a Volkswagen Beetle got a made-up name 5 times of 5 on a laptop), crane, bat, mouse, slide, pot,
+ * bow, orange, cricket, kite, mole, calf, chick, lamb. "jaguar" and "puma" stay: the car and the
+ * shoes are called the same. Where the other meaning shows in the words around it, see `OTHER_SENSE`.
  * Where the Korean for one thing depends on the kind, the usual word is given.
  */
 const WORDS = `
@@ -29,21 +32,25 @@ ostrich 타조;emu 에뮤;eagle 독수리;bald eagle 흰머리독수리;vulture 
 flamingo 플라밍고;penguin 펭귄;swan 백조;goose 기러기;duck 오리;duckling 새끼 오리;mallard 청둥오리;mandarin duck 원앙;
 crow 까마귀;raven 까마귀;magpie 까치;pigeon 비둘기;dove 비둘기;sparrow 참새;swallow 제비;robin 울새;parrot 앵무새;
 parakeet 잉꼬;macaw 금강앵무;toucan 큰부리새;seagull 갈매기;gull 갈매기;heron 왜가리;egret 백로;stork 황새;ibis 따오기;
-woodpecker 딱따구리;peacock 공작;turkey 칠면조;rooster 수탉;hen 암탉;chicken 닭;chick 병아리;pheasant 꿩;quail 메추라기;
+woodpecker 딱따구리;peacock 공작;turkey 칠면조;rooster 수탉;hen 암탉;chicken 닭;pheasant 꿩;quail 메추라기;
 hummingbird 벌새;kingfisher 물총새;puffin 퍼핀;tiger 호랑이;lion 사자;lioness 암사자;leopard 표범;snow leopard 눈표범;
 jaguar 재규어;cheetah 치타;lynx 스라소니;puma 퓨마;cat 고양이;kitten 새끼 고양이;dog 개;puppy 강아지;bear 곰;
 polar bear 북극곰;brown bear 불곰;teddy bear 곰 인형;panda 판다;red panda 레서판다;wolf 늑대;fox 여우;hyena 하이에나;
 raccoon 너구리;badger 오소리;weasel 족제비;ferret 페럿;otter 수달;beaver 비버;meerkat 미어캣;skunk 스컹크;deer 사슴;
 reindeer 순록;elk 엘크;moose 말코손바닥사슴;antelope 영양;gazelle 가젤;elephant 코끼리;giraffe 기린;zebra 얼룩말;
 rhinoceros 코뿔소;rhino 코뿔소;hippopotamus 하마;hippo 하마;camel 낙타;llama 라마;alpaca 알파카;bison 들소;buffalo 물소;
-cow 소;bull 황소;ox 소;calf 송아지;goat 염소;sheep 양;lamb 새끼 양;pig 돼지;piglet 새끼 돼지;wild boar 멧돼지;horse 말;
+cow 소;bull 황소;ox 소;goat 염소;sheep 양;pig 돼지;piglet 새끼 돼지;wild boar 멧돼지;horse 말;
 pony 조랑말;donkey 당나귀;gorilla 고릴라;chimpanzee 침팬지;monkey 원숭이;baboon 개코원숭이;orangutan 오랑우탄;
 lemur 여우원숭이;koala 코알라;kangaroo 캥거루;platypus 오리너구리;sloth 나무늘보;armadillo 아르마딜로;anteater 개미핥기;
-squirrel 다람쥐;chipmunk 줄무늬다람쥐;rabbit 토끼;bunny 토끼;hedgehog 고슴도치;porcupine 호저;mole 두더지;hamster 햄스터;
+squirrel 다람쥐;chipmunk 줄무늬다람쥐;rabbit 토끼;bunny 토끼;hedgehog 고슴도치;porcupine 호저;hamster 햄스터;
 guinea pig 기니피그;ladybug 무당벌레;ladybird 무당벌레;butterfly 나비;moth 나방;caterpillar 애벌레;dragonfly 잠자리;bee 벌;
-honeybee 꿀벌;bumblebee 호박벌;wasp 말벌;ant 개미;grasshopper 메뚜기;cricket 귀뚜라미;praying mantis 사마귀;mantis 사마귀;
-beetle 딱정벌레;cicada 매미;firefly 반딧불이;mosquito 모기;spider 거미;scorpion 전갈;centipede 지네;snail 달팽이;slug 민달팽이;spider web 거미줄;cobweb 거미줄;
+honeybee 꿀벌;bumblebee 호박벌;wasp 말벌;ant 개미;grasshopper 메뚜기;praying mantis 사마귀;mantis 사마귀;
+cicada 매미;firefly 반딧불이;mosquito 모기;spider 거미;scorpion 전갈;centipede 지네;snail 달팽이;slug 민달팽이;spider web 거미줄;cobweb 거미줄;
 earthworm 지렁이;
+sea otter 해달;sea cucumber 해삼;sea horse 해마;star fish 불가사리;cat fish 메기;lion fish 쏠배감펭;butterfly fish 나비고기;
+whale shark 고래상어;tiger shark 뱀상어;elephant seal 코끼리물범;leopard seal 표범물범;mountain lion 퓨마;prairie dog 프레리도그;
+flying fox 과일박쥐;flying squirrel 하늘다람쥐;chestnut horse 밤색 말;horse chestnut 마로니에;crab apple 꽃사과;
+prickly pear 백년초;tiger lily 참나리;rainbow trout 무지개송어;zebra crossing 횡단보도;monkey bars 구름사다리;
 rose 장미;sunflower 해바라기;tulip 튤립;cherry blossom 벚꽃;plum blossom 매화;lotus 연꽃;water lily 수련;lily pad 수련 잎;daisy 데이지;
 dandelion 민들레;chrysanthemum 국화;cosmos flower 코스모스;forsythia 개나리;azalea 진달래;rhododendron 철쭉;hydrangea 수국;
 lily 백합;lily of the valley 은방울꽃;orchid 난초;carnation 카네이션;lavender 라벤더;poppy 양귀비;iris flower 붓꽃;
@@ -79,7 +86,7 @@ humidifier 가습기;hair dryer 헤어드라이어;candle 양초;lantern 등불;
 fire extinguisher 소화기;fire hydrant 소화전;thermometer 온도계;magnifying glass 돋보기;binoculars 쌍안경;
 telescope 망원경;microscope 현미경;globe 지구본;abacus 주판;typewriter 타자기;violin 바이올린;cello 첼로;harp 하프;pipe organ 파이프 오르간;
 trumpet 트럼펫;saxophone 색소폰;accordion 아코디언;flute 플루트;harmonica 하모니카;xylophone 실로폰;tambourine 탬버린;
-kite 연;seesaw 시소;carousel 회전목마;merry-go-round 회전목마;ferris wheel 대관람차;roller coaster 롤러코스터;
+seesaw 시소;carousel 회전목마;merry-go-round 회전목마;ferris wheel 대관람차;roller coaster 롤러코스터;
 snowman 눈사람;scarecrow 허수아비;trampoline 트램펄린;jump rope 줄넘기;pool table 당구대;billiard table 당구대;
 necklace 목걸이;earring 귀걸이;bracelet 팔찌;scarf 목도리;glove 장갑;mitten 벙어리장갑;slipper 슬리퍼;boot 부츠;
 sandal 샌들;high heels 하이힐;raincoat 비옷;bow tie 나비넥타이;apron 앞치마;wig 가발;mask 마스크;crutch 목발;
@@ -98,6 +105,16 @@ const KOREAN = new Map(
     return [english, korean];
   }),
 );
+
+/** Where these words show the other meaning, no name is given: an Apple laptop is not a 사과. */
+const OTHER_SENSE: [RegExp, RegExp][] = [
+  [/^apples?$/, /\b(laptop|computer|iphone|ipad|macbook|imac|watch|store|device|keyboard)s?\b/],
+  [/^seals?$/, /\b(wax|official|government|state|royal|university|rubber|presidential|national)\b/],
+  [/^turkey$/, /\bflag\b/],
+];
+
+/** "salmon pink" and "lime green" are colors. */
+const COLORS = /^(red|pink|green|blue|yellow|brown|colou?red|colou?r)$/;
 
 const ENDS: [RegExp, string][] = [
   [/ies$/, "y"],
@@ -129,7 +146,12 @@ export function koreanNames(list: string): [string, string][] {
         const name = words.slice(at, at + n);
         const korean = find(name);
         if (!korean) continue;
-        found.set(name.join(" "), korean);
+        const english = name.join(" ");
+        const other =
+          /\b(logo|brand)\b/.test(item) ||
+          COLORS.test(words[at + n] ?? "") ||
+          OTHER_SENSE.some(([word, sign]) => word.test(english) && sign.test(item));
+        if (!other) found.set(english, korean);
         at += n - 1;
         break;
       }
