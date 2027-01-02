@@ -7,7 +7,8 @@ import type { LicenseConsent } from "../types/studio";
 const NOT_BUNDLED = [
   "Qualcomm AI Engine Direct (QAIRT/QNN) runtime, Hexagon binaries and the Genie runtime: Qualcomm's own terms apply, so they are not redistributed. GenieX or AI Hub fetches them for you.",
   "The geniex CLI and geniex-bench: installed or downloaded by you, not shipped in this app.",
-  "llama.cpp and whisper.cpp (MIT): downloaded on request. Model weights: never bundled, each stays under its publisher's license.",
+  "Python (PSF license), PyTorch (BSD), Transformers (Apache-2.0) and the packages they need: downloaded from NuGet and PyPI the first time you convert a model to GGUF.",
+  "llama.cpp and whisper.cpp (MIT): downloaded on request. Only llama.cpp's model converter is carried in this app. Model weights: never bundled, each stays under its publisher's license.",
 ];
 
 /** What this app contains, what it deliberately does not, and the licenses you have agreed to. */

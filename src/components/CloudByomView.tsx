@@ -431,7 +431,7 @@ export function CloudByomView() {
           qai-hub-models export qwen3_0_6b --checkpoint DEFAULT_W4A16 --runtime geniex_qairt --device &quot;Snapdragon X Elite CRD&quot; --skip-inferencing --zip-assets
         </span>
         . Change the model and the device to yours, then{" "}
-        {wos === "show" ? "use Import Local Bundle in the AI Hub Store" : "copy it to a Snapdragon PC and import it in this app there"}. Weights you fine-tuned yourself must first go through Qualcomm's quantize step, which needs a large NVIDIA GPU. Downloads go to the bundles folder; QAIRT runtime files are never bundled by this app.
+        {wos === "show" ? "use Import Local Bundle in the AI Hub Store" : "copy it to a Snapdragon PC and import it in this app there"}. Weights you fine-tuned yourself must first go through Qualcomm's quantize step, which needs a large NVIDIA GPU; to chat with them here, turn them into GGUF instead (AI Hub Store, Import). Downloads go to the bundles folder; QAIRT runtime files are never bundled by this app.
       </p>
     </div>
   );

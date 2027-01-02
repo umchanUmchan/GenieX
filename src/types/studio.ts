@@ -418,6 +418,30 @@ export interface GeniexModelRow {
   precisions?: string[];
 }
 
+/** A model folder picked for conversion to GGUF. `problem` is a code of `lib/ggufConvert`. */
+export interface SourceModel {
+  name: string;
+  modelType: string | null;
+  sizeBytes: number;
+  q4Bytes: number;
+  q8Bytes: number;
+  vision: boolean;
+  problem: string | null;
+  about: string | null;
+}
+
+export interface GgufToolStatus {
+  ready: boolean;
+  onDisk: boolean;
+}
+
+export interface GgufConvertResult {
+  id: string;
+  label: string;
+  /** The model can look at pictures, but that part could not be converted. */
+  picturePartFailed: boolean;
+}
+
 export interface StoreSnapshot {
   catalog: { schema: number; entries: CatalogEntry[] };
   platform: StorePlatform;

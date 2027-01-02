@@ -1,6 +1,7 @@
 mod bench;
 mod capture;
 mod commands_cloud;
+mod commands_convert;
 mod commands_docs;
 mod commands_engine;
 mod commands_library;
@@ -559,6 +560,10 @@ pub fn run() {
             commands_library::library_model_remove,
             commands_store::store_snapshot,
             commands_store::store_cancel_transfer,
+            commands_convert::gguf_tool_status,
+            commands_convert::gguf_tool_remove,
+            commands_convert::gguf_inspect,
+            commands_convert::gguf_convert,
             commands_store::store_download_gguf,
             commands_store::store_import_gguf,
             commands_store::store_remove_gguf,

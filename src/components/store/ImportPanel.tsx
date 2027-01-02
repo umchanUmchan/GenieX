@@ -1,21 +1,11 @@
 import { FileUp, FolderOpen, PackageOpen } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { openModelsDir, pickPath } from "../../lib/tauri";
 import { useModelStore } from "../../stores/useModelStore";
+import { Block } from "./Block";
+import { ConvertGguf } from "./ConvertGguf";
 import { btn, btnPrimary, field } from "./ui";
 import { SnapdragonOnly } from "../SnapdragonOnly";
-
-function Block({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
-  return (
-    <section className="border border-line rounded-[6px] bg-pane">
-      <header className="px-3 py-2 border-b border-line flex items-center gap-2 text-[12px] font-semibold">
-        {icon}
-        {title}
-      </header>
-      <div className="p-3 space-y-2.5 text-[12px]">{children}</div>
-    </section>
-  );
-}
 
 /** Offline import: AI Hub bundle (folder or .zip) into GenieX, or a .gguf into the x64 models folder. */
 export function ImportPanel() {
@@ -42,6 +32,8 @@ export function ImportPanel() {
 
   return (
     <div className="space-y-3 max-w-[760px]">
+      <ConvertGguf />
+
       <SnapdragonOnly>
       <Block title="Import Local Bundle (Qualcomm AI Engine Direct)" icon={<PackageOpen size={14} className="text-npu" />}>
         <p className="text-muted leading-[1.5]">
