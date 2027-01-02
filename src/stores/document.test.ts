@@ -256,8 +256,29 @@ it("asks Qwen3-VL about the document without the earlier picture, and still look
   expect(ahead[0].content).toContain("38,500,000");
   expect(ahead.some((m) => m.images)).toBe(false);
 
-  const [other] = await askedAfterPicture("local-gguf/unsloth__Qwen3.5-4B-GGUF/Qwen3.5-4B-Q4_0.gguf");
+  // It names what is in the picture first.
+  const [, other] = await askedAfterPicture("local-gguf/unsloth__Qwen3.5-4B-GGUF/Qwen3.5-4B-Q4_0.gguf");
   expect(other.history.find((m) => m.images)?.images).toEqual(images);
+});
+
+it("has the document read again after Stop while it looked at the picture", async () => {
+  useStudioStore.setState({ caps: { vision: true } as never });
+  studio().setDocument(doc);
+  fake.next = ["고양이입니다."];
+  await studio().sendPrompt("이 사진은?", { images: ["data:image/png;base64,AA"] });
+  fake.next = ["문서에 없습니다.", "갈색입니다."];
+  const before = fake.read.length;
+  const off = useStudioStore.subscribe((s) => {
+    if (!s.turns[s.turns.length - 1]?.looking) return;
+    off();
+    void s.stopStreaming();
+  });
+  await studio().sendPrompt("무슨 색이야?");
+  expect(studio().turns[3]).toMatchObject({ content: "문서에 없습니다.", sources: { basis: "missing" } });
+  expect(fake.read).toHaveLength(before + 1);
+  fake.next = ["38,500,000원입니다. [1]"];
+  await studio().sendPrompt("금액은 얼마인가요?");
+  expect(fake.asked[fake.asked.length - 1].history).toEqual(fake.read[before].history);
 });
 
 it("asks Qwen3-VL on Snapdragon first whether a question is about the picture, and then only that question", async () => {
