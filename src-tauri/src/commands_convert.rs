@@ -19,6 +19,11 @@ fn folder(path: &str) -> PathBuf {
     PathBuf::from(path.trim().trim_matches('"'))
 }
 
+/// `local/<name>`. The suffix is for `local_model_name`, which takes one off.
+fn geniex_id(name: &str) -> Result<String, String> {
+    geniex_cli::local_model_name(&PathBuf::from(format!("{name}.gguf")))
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GgufToolStatus {
@@ -93,10 +98,9 @@ pub async fn gguf_convert(
         let once = if quant == "q4_0" { model.q4_bytes } else { model.q8_bytes };
         gguf_convert::need_space(&out_dir, once * if geniex.is_some() { 2 } else { 1 } + 500_000_000)?;
 
-        let done = tool.convert(&source, &out_dir, &name, &quant, &sink, guard.cancel.clone(), &log).await?;
-        let label = done.files.first().map(|f| f.trim_end_matches(".gguf").to_string()).unwrap_or_default();
-        let id = match geniex {
-            Some(exe) => {
+        // Chosen before the files are written, because the lists show the file names.
+        let name = match &geniex {
+            Some(_) => {
                 let taken: Vec<String> = state
                     .local
                     .list_models()
@@ -104,8 +108,16 @@ pub async fn gguf_convert(
                     .iter()
                     .filter_map(|m| m["name"].as_str().map(str::to_lowercase))
                     .collect();
-                let base = geniex_cli::local_model_name(&PathBuf::from(format!("{name}.gguf")))?;
-                let id = gguf_convert::free_name(&base, |n| taken.iter().any(|t| t == n));
+                gguf_convert::free_name(&name, |n| geniex_id(n).is_ok_and(|id| taken.contains(&id)))
+            }
+            None => gguf_convert::unused_name(state.x64.models_dir(), &name, &quant),
+        };
+
+        let done = tool.convert(&source, &out_dir, &name, &quant, &sink, guard.cancel.clone(), &log).await?;
+        let label = done.files.first().map(|f| f.trim_end_matches(".gguf").to_string()).unwrap_or_default();
+        let id = match geniex {
+            Some(exe) => {
+                let id = geniex_id(&name)?;
                 let spec = PullSpec {
                     name: id.clone(),
                     hub: Some("localfs".into()),

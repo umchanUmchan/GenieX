@@ -361,8 +361,13 @@ pub fn need_space(path: &Path, bytes: u64) -> Result<(), String> {
     }
 }
 
-/// Moves the finished files into a folder of their own in `models_dir`, with a number behind the
-/// name when it is taken. Returns the model id.
+/// `name`, with a number behind it when the model list already shows one that would look the same.
+pub fn unused_name(models_dir: &Path, name: &str, quant: &str) -> String {
+    let listed: Vec<String> = modelstore::scan_ggufs(models_dir).into_iter().map(|m| m.file_name.to_lowercase()).collect();
+    free_name(name, |n| listed.contains(&format!("{n}-{quant}.gguf").to_lowercase()))
+}
+
+/// Moves the finished files into a folder of their own in `models_dir`. Returns the model id.
 pub fn add_to_models(models_dir: &Path, out_dir: &Path, name: &str, files: &[String]) -> Result<String, String> {
     let model = files.first().ok_or("failed: no file was written")?;
     std::fs::create_dir_all(models_dir).map_err(|e| e.to_string())?;
@@ -473,15 +478,27 @@ mod tests {
         let root = model_dir("move", &[]);
         let models = root.join("models");
         let mut ids = Vec::new();
-        for _ in 0..2 {
+        for quant in ["q4_0", "q4_0", "q8_0"] {
             let out = root.join("out");
             std::fs::create_dir_all(&out).unwrap();
-            std::fs::write(out.join("m-Q4_0.gguf"), "GGUF").unwrap();
-            ids.push(add_to_models(&models, &out, "m", &["m-Q4_0.gguf".into()]).unwrap());
+            let name = unused_name(&models, "m", quant);
+            let file = format!("{name}-{}.gguf", quant.to_uppercase());
+            std::fs::write(out.join(&file), "GGUF").unwrap();
+            ids.push(add_to_models(&models, &out, &name, &[file]).unwrap());
         }
-        assert_eq!(ids, ["local-gguf/m/m-Q4_0.gguf", "local-gguf/m-2/m-Q4_0.gguf"]);
+        // The list shows the file names, so those differ too.
+        assert_eq!(ids, ["local-gguf/m/m-Q4_0.gguf", "local-gguf/m-2/m-2-Q4_0.gguf", "local-gguf/m-3/m-Q8_0.gguf"]);
         assert!(ids.iter().all(|id| modelstore::resolve_gguf(&models, id).is_ok()));
         done(&root);
+    }
+
+    #[test]
+    fn the_picture_part_is_found_beside_the_model() {
+        const PART: &str = "mmproj.gguf";
+        assert!(SCRIPT.contains(&format!("out_dir / \"{PART}\"")), "the script writes another name");
+        let d = model_dir("part", &[("m-Q4_0.gguf", "GGUF".into()), (PART, "GGUF".into())]);
+        assert_eq!(super::super::x64_compat::mmproj_for_model(&d.join("m-Q4_0.gguf")), Some(d.join(PART)));
+        done(&d);
     }
 
     #[test]

@@ -124,7 +124,8 @@ def convert(model_dir, out_dir, stem, quant):
         files.append(out.name)
         if config.get("vision_config"):
             # Without this part the model still chats, it just cannot see.
-            part = out_dir / f"mmproj-{stem}-F16.gguf"
+            # The app and GenieX both look for this name beside the model.
+            part = out_dir / "mmproj.gguf"
             try:
                 export(ModelType.MMPROJ, gguf.LlamaFileType.MOSTLY_F16, part)
                 files.append(part.name)
