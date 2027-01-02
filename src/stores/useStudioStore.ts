@@ -44,6 +44,7 @@ import {
   whichOne,
   withoutDocumentQuestions,
 } from "../lib/pictureAgain";
+import { koreanNames, NAME_THINGS, NAME_TOKENS, namesThingsFirst, withNames } from "../lib/pictureNames";
 import { aboutOther, AGAIN_TEMPERATURE, hasPicture, lastQuestion } from "../lib/askAgain";
 import { asksBriefly, libraryQuery, libraryRequest, librarySources, nothingFound, placesIn, saidBefore, searchable, type LibraryRequest } from "../lib/library";
 import { aboutSomething, asksOnlyWhere, questionMeant, whichFile } from "../lib/whichFile";
@@ -653,6 +654,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     let sent: ChatRequestPayload | undefined;
     let about: DocumentRequest | LibraryRequest | null = null;
     let fromPicture = false;
+    let stoppedLooking = false;
     // "어느 파일에 있어?" asked again: the answer it was about looks wrong, so that one is given anew.
     const meant = (inLibrary || doc) && tries ? questionMeant(clean, past, !inLibrary) : -1;
     const asked = meant < 0 ? clean : past[meant].content;
@@ -692,6 +694,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       }
       const answer = isAboutIt ? await askQuietly(request) : null;
       patch({ looking: undefined });
+      stoppedLooking = stopPressed;
       if (answer === null || cannotTell(splitAnswer(answer))) return;
       fromPicture = true;
       patch({ content: answer, reasoning: undefined, truncated: undefined });
@@ -748,9 +751,21 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         // room left for an answer, and was no more often right. Later questions send the picture too.
         if (hasImage || history.some((m) => m.images?.length)) request.enableThink = false;
         sent = request;
+        let waited = 0;
+        if (hasImage && !hasAudio && namesThingsFirst(target, activeModelId, asked)) {
+          const started = performance.now();
+          // The question with its picture comes first in both, so the picture is read only once.
+          const shown = { images: [], history: [...history, { role: "user" as const, content: asked, images }] };
+          const seen = await askQuietly({ ...request, ...shown, prompt: NAME_THINGS, temperature: 0, maxTokens: NAME_TOKENS });
+          looped = false;
+          const names = koreanNames(seen ?? "");
+          if (names.length) Object.assign(request, shown, { prompt: withNames(asked, names) });
+          waited = Math.round(performance.now() - started);
+        }
         const record = replyRecorder({ source: "chat", target, model: activeModelId, device: request.device, contextLength: request.nCtx });
-        await streamChat(target, request, (chunk) => {
-          apply(chunk);
+        const answer = (chunk: StreamChunk) => {
+          // The user waited for the names too.
+          apply(waited && typeof chunk.ttftMs === "number" ? { ...chunk, ttftMs: chunk.ttftMs + waited } : chunk);
           record(chunk);
           if (chunk.done && chunk.error) {
             get().appendLog("orchestrator", `Stream failed: ${chunk.error}`);
@@ -761,7 +776,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
               `Stream finished: engine="${chunk.engineBadge}" ttft=${chunk.ttftMs ?? 0}ms decode=${chunk.decodeTps ?? 0} tok/s prefill=${chunk.promptTps ?? "n/a"} tok/s tokens=${chunk.totalTokens}`,
             );
           }
-        });
+        };
+        if (!stopPressed) await streamChat(target, request, answer);
       }
       const ended = get().turns.find((t) => t.id === assistantId);
       const thought = ended?.reasoning?.trim() || ended?.content.includes("<think>");
@@ -845,8 +861,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       }
       set({ isStreaming: false });
       // After Stop the PC should go quiet, and the efficiency mode saves the work in case no
-      // question follows.
-      if (sent && final?.content.trim() && !final.error && !stopPressed && sent.powerMode !== "efficiency") {
+      // question follows. Stopped while it looked at the picture, the engine has the chat about the
+      // picture at hand and may have to read the one about the document again: 14 to 22 s on a CPU.
+      if (sent && final?.content.trim() && !final.error && (!stopPressed || stoppedLooking) && sent.powerMode !== "efficiency") {
         // The next question is taken to be about as long as this one.
         const next = about
           ? documentHistory(about, get().turns, get().caps?.vision, sent.nCtx, sent.model)
