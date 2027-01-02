@@ -4,7 +4,7 @@ export type Quant = "q4_0" | "q8_0";
 
 /** What the first use downloads, and what it then takes on the disk. */
 export const TOOL_DOWNLOAD = "180 MB";
-export const TOOL_ON_DISK = "0.7 GB";
+export const TOOL_ON_DISK = "0.9 GB";
 
 const PROBLEMS: Record<string, [ko: string, en: string]> = {
   lora: [

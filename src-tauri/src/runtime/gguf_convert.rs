@@ -83,6 +83,21 @@ fn architectures(config: &Value) -> Vec<&str> {
         .collect()
 }
 
+/// What the folder is called. Hugging Face's cache keeps a model in
+/// `models--<owner>--<name>/snapshots/<commit>`, where only `<name>` says which model it is.
+fn folder_name(dir: &Path) -> String {
+    let name = |p: Option<&Path>| p.and_then(Path::file_name).map(|n| n.to_string_lossy().into_owned());
+    let cached = dir
+        .parent()
+        .filter(|p| name(Some(p)).as_deref() == Some("snapshots"))
+        .and_then(|p| name(p.parent()));
+    match cached.as_deref().and_then(|repo| repo.strip_prefix("models--")) {
+        // Hugging Face allows no "--" inside an owner's or a model's name.
+        Some(repo) => repo.rsplit("--").next().unwrap_or_default().to_string(),
+        None => name(Some(dir)).unwrap_or_default(),
+    }
+}
+
 /// Reads only the small files of the folder, so it answers at once and before any download.
 pub fn inspect(dir: &Path) -> Result<SourceModel, String> {
     let entries = std::fs::read_dir(dir).map_err(|e| format!("cannot open {}: {e}", dir.display()))?;
@@ -129,7 +144,7 @@ pub fn inspect(dir: &Path) -> Result<SourceModel, String> {
     });
     let weights = size_bytes / if dtype == Some("float32") { 4 } else { 2 };
     Ok(SourceModel {
-        name: clean_name(&dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()),
+        name: clean_name(&folder_name(dir)),
         model_type: archs.last().map(|a| a.to_string()),
         size_bytes,
         // 4.5 and 8.5 bits per weight; small models are larger because their word table stays at 8 bits.
@@ -471,6 +486,21 @@ mod tests {
             assert_eq!(clean_name(raw), clean, "{raw}");
         }
         assert_eq!(clean_name(&"a".repeat(300)).len(), 80);
+    }
+
+    #[test]
+    fn a_model_in_hugging_faces_cache_gets_its_own_name() {
+        let commit = "c1899de289a04d12100db370d81485cdf75e47ca";
+        for (path, name) in [
+            (vec!["models--Qwen--Qwen3-0.6B", "snapshots", commit], "Qwen3-0.6B"),
+            (vec!["models--gpt2", "snapshots", commit], "gpt2"),
+            // Only that layout: other folders keep their own name.
+            (vec!["my-tune", "snapshots", "step-500"], "step-500"),
+            (vec!["models--Qwen--Qwen3-0.6B", "merged"], "merged"),
+        ] {
+            let dir: PathBuf = path.iter().collect();
+            assert_eq!(folder_name(&dir), name, "{}", dir.display());
+        }
     }
 
     #[test]
